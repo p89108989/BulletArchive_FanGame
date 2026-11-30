@@ -171,6 +171,8 @@ public static class BattleHudBuilder
     private static readonly Color HealthFill = new Color(0.729f, 0.957f, 0.027f, 1f);
     private static readonly Color HealthTrail = new Color(1f, 1f, 1f, 0.76f);
     private static readonly Color HealthDivider = new Color(0f, 0f, 0f, 0.78f);
+    // 額外血量 (補血超過上限的部分)：半透明淡紫色疊在綠色血量上
+    public static readonly Color HealthOverheal = new Color(0.82f, 0.62f, 1f, 0.6f);
 
     private static void BuildPlayerStatus(RectTransform bottomLeft)
     {
@@ -201,6 +203,8 @@ public static class BattleHudBuilder
         Sprite gaugeSprite = SolidWhiteSprite();
         Image trail = AddFilledImage(NewRect("DamageTrail", gauge), gaugeSprite, HealthTrail);
         Image fill = AddFilledImage(NewRect("Fill", gauge), gaugeSprite, HealthFill);
+        Image overheal = AddFilledImage(NewRect("Overheal", gauge), gaugeSprite, HealthOverheal);
+        overheal.fillAmount = 0f;
 
         Sprite lineSprite = Sprite("Common", "Common_Line_Dot");
         for (int i = 1; i < HealthSegments; i++)
@@ -219,6 +223,7 @@ public static class BattleHudBuilder
         SerializedObject serialized = new SerializedObject(ui);
         serialized.FindProperty("fill").objectReferenceValue = fill;
         serialized.FindProperty("damageTrail").objectReferenceValue = trail;
+        serialized.FindProperty("overhealFill").objectReferenceValue = overheal;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 

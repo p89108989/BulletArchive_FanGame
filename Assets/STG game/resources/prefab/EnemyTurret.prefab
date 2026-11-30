@@ -99,6 +99,7 @@ GameObject:
   - component: {fileID: 3221150463616103828}
   - component: {fileID: 3239012670936818038}
   - component: {fileID: 6758588595109783716}
+  - component: {fileID: 2528587742033946672}
   m_Layer: 0
   m_Name: EnemyTurret
   m_TagString: Untagged
@@ -176,6 +177,9 @@ MonoBehaviour:
   effectOffset: {x: 0, y: 3.5, z: 0}
   effectScale: 0.6
   effectLifetime: 3
+  respawnEffectPrefab: {fileID: 1882606949435570763, guid: 473cf6f45dcacb549b43a417f6325932, type: 3}
+  respawnRevealDelay: 0.4
+  respawnEffectLifetime: 3
 --- !u!114 &6758588595109783716
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -192,6 +196,26 @@ MonoBehaviour:
   holdDuration: 0.06
   fadeDuration: 0.08
   pulseInterval: 0.25
+--- !u!114 &2528587742033946672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8731321667003501582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0838a16f9cd76946ae449d3f0aa3063, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  healPackPrefab: {fileID: 56259804903005315, guid: 550dc8cd8fb34b243a329e79c7e3b05d, type: 3}
+  dropChance: 0.5
+  player: {fileID: 0}
+  minDistance: 6
+  maxDistance: 12
+  areaMin: {x: -95, y: 0}
+  areaMax: {x: -5, y: 79}
+  groundHeight: 0.31
 --- !u!1001 &1483059214134660613
 PrefabInstance:
   m_ObjectHideFlags: 0

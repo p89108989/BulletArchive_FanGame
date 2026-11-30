@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &116931277599791540
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2256831826405763833}
+  - component: {fileID: 4084943683627279992}
+  m_Layer: 0
+  m_Name: Burst
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2256831826405763833
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116931277599791540}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8565852675615826971}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4084943683627279992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116931277599791540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19dd1c910bcce5042b49b76628e584fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  emitters:
+  - material: {fileID: 2100000, guid: 7bc4593bf17c18643b39ee74b064f2aa, type: 2}
+    colorA: {r: 1, g: 1, b: 1, a: 1}
+    colorB: {r: 0.75, g: 1, b: 0.8, a: 1}
+    count: 10
+    delay: 0.15
+    lifetime: 0.35
+    startRadius: {x: 0.5, y: 1}
+    startHeight: 2
+    outwardSpeed: {x: 25, y: 40}
+    upwardSpeed: {x: 5, y: 15}
+    gravity: 0
+    drag: 6
+    startSize: {x: 3, y: 5}
+    endScale: 0.3
+    popTime: 0.04
+    spinSpeed: 0
+    fadeStart: 0.4
+    erodeStart: 1
+    flatOnGround: 0
+  - material: {fileID: 2100000, guid: aab1d01b5f95f33459638a7dffe5bdc7, type: 2}
+    colorA: {r: 1, g: 0.3, b: 0.72, a: 1}
+    colorB: {r: 1, g: 0.3, b: 0.72, a: 1}
+    count: 1
+    delay: 0.15
+    lifetime: 0.5
+    startRadius: {x: 0, y: 0}
+    startHeight: 0.2
+    outwardSpeed: {x: 0, y: 0}
+    upwardSpeed: {x: 0, y: 0}
+    gravity: 0
+    drag: 0
+    startSize: {x: 4, y: 4}
+    endScale: 3
+    popTime: 0
+    spinSpeed: 0
+    fadeStart: 0.3
+    erodeStart: 1
+    flatOnGround: 1
+  - material: {fileID: 2100000, guid: 37650bc2acb7f314690a417b6aae953f, type: 2}
+    colorA: {r: 1, g: 0.3, b: 0.72, a: 1}
+    colorB: {r: 1, g: 0.86, b: 0.3, a: 1}
+    count: 7
+    delay: 0.2
+    lifetime: 1.1
+    startRadius: {x: 1, y: 2}
+    startHeight: 2
+    outwardSpeed: {x: 6, y: 12}
+    upwardSpeed: {x: 10, y: 18}
+    gravity: 18
+    drag: 2
+    startSize: {x: 1.4, y: 2.2}
+    endScale: 0.7
+    popTime: 0.08
+    spinSpeed: 180
+    fadeStart: 0.6
+    erodeStart: 1
+    flatOnGround: 0
+  - material: {fileID: 2100000, guid: 209fa7b00ab776f47aa59cdcc5f1347c, type: 2}
+    colorA: {r: 1, g: 1, b: 1, a: 1}
+    colorB: {r: 1, g: 1, b: 1, a: 1}
+    count: 8
+    delay: 0.18
+    lifetime: 1.4
+    startRadius: {x: 2.5, y: 4}
+    startHeight: 1.5
+    outwardSpeed: {x: 4, y: 7}
+    upwardSpeed: {x: 1, y: 3}
+    gravity: 0
+    drag: 3
+    startSize: {x: 3.2, y: 4.4}
+    endScale: 1.35
+    popTime: 0.12
+    spinSpeed: 20
+    fadeStart: 0.85
+    erodeStart: 0.35
+    flatOnGround: 0
+  finish: 0
+  playbackSpeed: 1
+--- !u!1 &1882606949435570763
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8565852675615826971}
+  - component: {fileID: 8122791788854727654}
+  m_Layer: 0
+  m_Name: Turret_RespawnFx
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8565852675615826971
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882606949435570763}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2256831826405763833}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8122791788854727654
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882606949435570763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b96622588acc1b5489430acac9edc90f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  material: {fileID: 2100000, guid: a00ae08fd3fb70244a0f9ccab7ced681, type: 2}
+  height: 80
+  width: 3
+  dropTime: 0.15
+  holdTime: 0.2
+  fadeTime: 0.25
+  playbackSpeed: 1

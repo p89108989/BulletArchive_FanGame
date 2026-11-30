@@ -16,6 +16,11 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
     [SerializeField, Tooltip("特效縮放 (爆炸特效以半徑 10 的範圍設計)")] private float effectScale = 0.6f;
     [SerializeField, Tooltip("特效存在多久後刪除 (秒)")] private float effectLifetime = 3f;
 
+    [Header("Respawn Effect")]
+    [SerializeField, Tooltip("重生時在原地播放的特效 Prefab (例如光柱落下)，可留空 (留空則直接出現)")] private GameObject respawnEffectPrefab;
+    [SerializeField, Min(0f), Tooltip("播放重生特效後幾秒才讓本體出現 (光柱打到地面的時間)")] private float respawnRevealDelay = 0.4f;
+    [SerializeField, Tooltip("重生特效存在多久後刪除 (秒)")] private float respawnEffectLifetime = 3f;
+
     private EnemyHealth health;
     private bool isRespawnPaused;
 
@@ -67,7 +72,7 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
             if (!isRespawnPaused) remaining -= Time.deltaTime;
             yield return null;
         }
-        Respawn();
+        yield return RespawnWithEffect();
     }
 
     // Boss 戰期間不重生；Boss 戰結束時等待中的立刻重生 (砲台在 Boss 戰開始時全部拆除，結束後直接回來)
@@ -78,6 +83,20 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
         if (respawnDelay <= 0f || disableTarget == null || disableTarget == gameObject) return;
 
         StopAllCoroutines();
+        StartCoroutine(RespawnWithEffect());
+    }
+
+    // 有重生特效時先播特效 (本體還是死亡、看不到)，光柱打到地面時本體才出現
+    private IEnumerator RespawnWithEffect()
+    {
+        if (respawnEffectPrefab != null)
+        {
+            GameObject effect = Instantiate(respawnEffectPrefab, transform.position, Quaternion.identity);
+            effect.SetActive(true);
+            Destroy(effect, respawnEffectLifetime);
+            if (respawnRevealDelay > 0f) yield return new WaitForSeconds(respawnRevealDelay);
+        }
+
         Respawn();
     }
 

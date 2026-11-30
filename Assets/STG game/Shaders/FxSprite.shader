@@ -1,0 +1,147 @@
+// 特效用的發光圖形，在四邊形上用程式畫形狀，不需要貼圖。
+// 用一般的半透明混合而不是加亮：場地地板很亮，加亮會把粉紅、黃色都洗成白色。
+// 0 柔光圓、1 星星、2 十字閃光 (火花)、3 圓環、4 加號 (補血)、5 光柱 (橫向中間白、兩側粉)。
+// 朝向：0 = 照物件本身 (例如平放在地上的圓環)、1 = 完全面向鏡頭、2 = 只繞垂直軸面向鏡頭 (直立的光柱)。
+// 每個面片的顏色、透明度、旋轉由 FxSpriteBurst / FxBeamDrop 用 MaterialPropertyBlock 設定
+Shader "STG/FxSprite"
+{
+    Properties
+    {
+        [HDR] _Color ("Color", Color) = (1, 1, 1, 1)
+        _Alpha ("Alpha (透明度，腳本控制)", Range(0, 1)) = 1
+        _Spin ("Spin (旋轉，弧度，腳本控制)", Float) = 0
+        [Enum(Glow,0,Star,1,Spark,2,Ring,3,Cross,4,Beam,5)] _Shape ("Shape", Float) = 0
+        [Enum(Object,0,Billboard,1,Axial,2)] _Billboard ("Facing", Float) = 1
+        _RingWidth ("Ring Width (圓環粗細，佔半徑比例)", Range(0.01, 1)) = 0.18
+        _WhiteCore ("White Core (中心變白的程度)", Range(0, 1)) = 0.6
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" }
+
+        Pass
+        {
+            Name "FxSprite"
+            Tags { "LightMode" = "UniversalForward" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                half _Alpha;
+                float _Spin;
+                float _Shape;
+                float _Billboard;
+                half _RingWidth;
+                half _WhiteCore;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output;
+                float3 center = TransformObjectToWorld(float3(0, 0, 0));
+                float sx = length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x));
+                float sy = length(float3(UNITY_MATRIX_M[0].y, UNITY_MATRIX_M[1].y, UNITY_MATRIX_M[2].y));
+                float s, c;
+                sincos(_Spin, s, c);
+                float2 local = float2(input.positionOS.x * c - input.positionOS.y * s, input.positionOS.x * s + input.positionOS.y * c);
+
+                float3 positionWS;
+                if (_Billboard > 1.5)
+                {
+                    float3 toCamera = _WorldSpaceCameraPos - center;
+                    toCamera.y = 0;
+                    float3 right = normalize(cross(float3(0, 1, 0), normalize(toCamera + float3(0.0001, 0, 0))));
+                    positionWS = center + right * input.positionOS.x * sx + float3(0, 1, 0) * input.positionOS.y * sy;
+                }
+                else if (_Billboard > 0.5)
+                {
+                    float3 right = UNITY_MATRIX_V[0].xyz;
+                    float3 up = UNITY_MATRIX_V[1].xyz;
+                    positionWS = center + right * local.x * sx + up * local.y * sy;
+                }
+                else
+                {
+                    positionWS = TransformObjectToWorld(float3(local, input.positionOS.z));
+                }
+
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.uv = input.uv;
+                return output;
+            }
+
+            half4 frag(Varyings input) : SV_Target
+            {
+                float2 p = input.uv * 2 - 1;
+                float r = length(p);
+                half a = 0;
+                half core = 0;
+
+                if (_Shape < 0.5)
+                {
+                    a = saturate(1 - r);
+                    a *= a;
+                    core = a * a;
+                }
+                else if (_Shape < 1.5)
+                {
+                    float theta = atan2(p.y, p.x);
+                    float spikes = pow(abs(cos(theta * 2.5 + 1.5708)), 3);
+                    float edge = lerp(0.42, 0.98, spikes);
+                    a = smoothstep(edge, edge - 0.08, r);
+                    core = smoothstep(0.45, 0.1, r);
+                }
+                else if (_Shape < 2.5)
+                {
+                    float rays = exp(-abs(p.y) * 18) * saturate(1 - abs(p.x)) + exp(-abs(p.x) * 18) * saturate(1 - abs(p.y));
+                    float glow = saturate(1 - r * 2.2);
+                    a = saturate(rays + glow);
+                    core = saturate(glow * 2);
+                }
+                else if (_Shape < 3.5)
+                {
+                    float inner = 1 - _RingWidth;
+                    a = smoothstep(inner - 0.04, inner + 0.02, r) * smoothstep(1.0, 0.94, r);
+                    core = a * 0.3;
+                }
+                else if (_Shape < 4.5)
+                {
+                    float2 q = abs(p);
+                    float bar = max(step(q.x, 0.28) * step(q.y, 0.82), step(q.y, 0.28) * step(q.x, 0.82));
+                    a = bar;
+                    core = bar * smoothstep(0.6, 0.0, r);
+                }
+                else
+                {
+                    float coreLine = exp(-pow(p.x / 0.18, 2));
+                    float glowLine = exp(-pow(p.x / 0.55, 2));
+                    a = saturate(coreLine + glowLine * 0.7);
+                    core = coreLine;
+                }
+
+                half3 color = lerp(_Color.rgb, max(_Color.rgb, half3(1, 1, 1)), core * _WhiteCore);
+                return half4(color, saturate(a * _Alpha * _Color.a));
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -154,6 +154,7 @@ public static class GameplayAudioSetup
         }
 
         Configure(Find<EnemyBulletSpawner>(), so => SetSound(so, "fireSound", "SE_Laser_01", 0.35f, 0.05f));
+        Configure(Find<CornerBarrage>(), so => SetSound(so, "fireSound", "SE_Laser_01", 0.35f, 0.05f));
 
         ApacheGunship apache = Find<ApacheGunship>();
         if (apache == null) return;

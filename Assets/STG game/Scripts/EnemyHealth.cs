@@ -25,6 +25,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     public event Action OnDamaged;
     // 血量歸零時觸發一次
     public event Action OnDied;
+    // 這個敵人被玩家打倒時觸發 (掉落補血包等)；用 Demolish 直接清掉的不算
+    public event Action OnKilled;
     // 任何敵人被打倒時觸發 (結算的擊殺數)；用 Demolish 直接清掉的不算
     public static event Action<EnemyHealth> OnAnyKilled;
 
@@ -69,6 +71,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         }
 
         Die();
+        OnKilled?.Invoke();
         OnAnyKilled?.Invoke(this);
     }
 
