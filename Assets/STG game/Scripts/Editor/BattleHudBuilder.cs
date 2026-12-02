@@ -58,6 +58,8 @@ public static class BattleHudBuilder
             BuildSkillCards(bottomRight, font);
             BuildSkillDialog(topLeft);
             BuildBossHealthBar(topCenter, font);
+            // 最後建：蓋在所有 HUD 上面
+            BuildSkillCutIn(root.transform);
 
             EnsureFolder(System.IO.Path.GetDirectoryName(PrefabPath).Replace('\\', '/'));
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -68,6 +70,175 @@ public static class BattleHudBuilder
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    // ── 技能特寫 (Rio 的無人機轟炸)：滿版臉部特寫帶 + 瞄準框 + 六角形閃光，平常關著，SkillCutIn.Play 時才打開 ──
+    private const string CutInFacePath = "Assets/STG game/resources/model/BattleUI/charaterfullimg/Rio_(Winter)_00.png";
+    private const string CutInFxFolder = "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/Characters/CH0331/Effect/Texture/";
+    private const string CutInSoundPath = "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/Characters/CH0331/Audio_CH0331/SFX_CH0331_Cutin.ogg";
+    private const string CutInFolder = "Assets/STG game/resources/prefab/UI/CutIn";
+    private const float CutInBandHeight = 380f;
+    // 立繪中眼睛一帶 (像素，左上原點)；特寫帶比這個範圍扁，上下被遮掉，只露出眼睛
+    private static readonly RectInt CutInFaceRect = new RectInt(360, 235, 190, 66);
+    private static readonly Color CutInRed = new Color(0.85f, 0.08f, 0.12f, 1f);
+
+    private static void BuildSkillCutIn(Transform root)
+    {
+        RectTransform cutIn = NewRect("SkillCutIn", root);
+        Stretch(cutIn, Vector2.zero, Vector2.zero);
+
+        RectTransform backdrop = NewRect("Backdrop", cutIn);
+        Stretch(backdrop, Vector2.zero, Vector2.zero);
+        AddImage(backdrop.gameObject, null, new Color(0f, 0f, 0f, 0.45f));
+        CanvasGroup backdropGroup = backdrop.gameObject.AddComponent<CanvasGroup>();
+
+        // 特寫帶：整個畫面寬、置中；RectMask2D 把放大的臉裁在帶子裡
+        RectTransform band = NewRect("Band", cutIn);
+        band.anchorMin = new Vector2(0f, 0.5f);
+        band.anchorMax = new Vector2(1f, 0.5f);
+        band.pivot = new Vector2(0.5f, 0.5f);
+        band.sizeDelta = new Vector2(0f, CutInBandHeight);
+        band.anchoredPosition = Vector2.zero;
+        band.gameObject.AddComponent<RectMask2D>();
+        CanvasGroup bandGroup = band.gameObject.AddComponent<CanvasGroup>();
+        AddImage(NewStretched("BandBg", band).gameObject, null, new Color(0.12f, 0.01f, 0.03f, 0.85f));
+
+        RectTransform faceRect = NewRect("Face", band);
+        float faceWidth = ReferenceResolution.x * 1.05f;
+        PlaceCentered(faceRect, new Vector2(faceWidth, faceWidth * CutInFaceRect.height / CutInFaceRect.width));
+        RawImage face = faceRect.gameObject.AddComponent<RawImage>();
+        face.color = new Color(1f, 0.82f, 0.82f, 0.9f);
+        face.raycastTarget = false;
+
+        // 上下的紅線與兩側的瞄準框 (Rio 技能的 HUD 貼圖)
+        foreach (float y in new[] { 0.5f, -0.5f })
+        {
+            RectTransform line = NewRect(y > 0f ? "LineTop" : "LineBottom", band);
+            line.anchorMin = new Vector2(0f, 0.5f + y);
+            line.anchorMax = new Vector2(1f, 0.5f + y);
+            line.pivot = new Vector2(0.5f, 0.5f);
+            line.sizeDelta = new Vector2(0f, 8f);
+            line.anchoredPosition = Vector2.zero;
+            AddImage(line.gameObject, null, CutInRed);
+        }
+
+        RectTransform brackets = NewRect("Brackets", band);
+        PlaceCentered(brackets, new Vector2(1150f, CutInBandHeight * 0.9f));
+        AddRawImage(brackets.gameObject, BakeBrightnessAsAlpha(CutInFxFolder + "FX_TEX_CH0331_UIHUD_01.png", CutInFolder + "/CutIn_Brackets.png"), new Color(1f, 0.35f, 0.35f, 0.85f));
+
+        // 六角形閃光：特寫結束 (無人機起飛) 時從畫面中央擴散
+        RectTransform flash = NewRect("Flash", cutIn);
+        PlaceCentered(flash, new Vector2(520f, 520f));
+        AddRawImage(flash.gameObject, AssetDatabase.LoadAssetAtPath<Texture>(CutInFxFolder + "FX_TEX_CH0331_squareline.png"), new Color(1f, 0.55f, 0.55f, 1f));
+        CanvasGroup flashGroup = flash.gameObject.AddComponent<CanvasGroup>();
+        flashGroup.alpha = 0f;
+
+        SkillCutIn component = cutIn.gameObject.AddComponent<SkillCutIn>();
+        SerializedObject settings = new SerializedObject(component);
+        Texture2D eyes = BakeCutInFace();
+        settings.FindProperty("face").objectReferenceValue = face;
+        settings.FindProperty("faceTexture").objectReferenceValue = eyes;
+        settings.FindProperty("facePixelRect").rectIntValue = eyes != null ? new RectInt(0, 0, eyes.width, eyes.height) : CutInFaceRect;
+        settings.FindProperty("band").objectReferenceValue = band;
+        settings.FindProperty("bandGroup").objectReferenceValue = bandGroup;
+        settings.FindProperty("backdrop").objectReferenceValue = backdropGroup;
+        settings.FindProperty("flash").objectReferenceValue = flash;
+        settings.FindProperty("flashGroup").objectReferenceValue = flashGroup;
+        settings.FindProperty("cutInSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(CutInSoundPath);
+        settings.FindProperty("cutInSound.volume").floatValue = 0.9f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+
+        cutIn.gameObject.SetActive(false);
+    }
+
+    // 立繪匯入時是壓縮格式，放大十幾倍會看到 4×4 的壓縮方塊：從原始 PNG 裁出眼睛一帶另存一張不壓縮的小圖給特寫用
+    private static Texture2D BakeCutInFace()
+    {
+        Texture2D source = LoadPngFile(CutInFacePath);
+        if (source == null) return null;
+
+        // 圖片列從下往上存，左上原點的像素範圍要換算
+        RectInt r = CutInFaceRect;
+        Texture2D crop = new Texture2D(r.width, r.height, TextureFormat.RGBA32, false);
+        crop.SetPixels(source.GetPixels(r.x, source.height - r.y - r.height, r.width, r.height));
+        crop.Apply();
+        Object.DestroyImmediate(source);
+        return SaveUncompressed(crop, CutInFolder + "/CutIn_Rio_Eyes.png");
+    }
+
+    // 技能 HUD 貼圖是黑底 (加亮混合用)，UI 用一般混合會變成黑色方塊：改成白色、亮度當透明度
+    private static Texture2D BakeBrightnessAsAlpha(string sourcePath, string targetPath)
+    {
+        Texture2D source = LoadPngFile(sourcePath);
+        if (source == null) return null;
+
+        Color[] pixels = source.GetPixels();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            Color c = pixels[i];
+            pixels[i] = new Color(1f, 1f, 1f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)) * c.a);
+        }
+
+        Texture2D result = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+        result.SetPixels(pixels);
+        result.Apply();
+        Object.DestroyImmediate(source);
+        return SaveUncompressed(result, targetPath);
+    }
+
+    private static Texture2D LoadPngFile(string assetPath)
+    {
+        string file = System.IO.Path.GetFullPath(assetPath);
+        if (!System.IO.File.Exists(file))
+        {
+            Debug.LogWarning("[BattleHudBuilder] 找不到圖片 " + assetPath);
+            return null;
+        }
+
+        Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        texture.LoadImage(System.IO.File.ReadAllBytes(file));
+        return texture;
+    }
+
+    private static Texture2D SaveUncompressed(Texture2D texture, string assetPath)
+    {
+        EnsureFolder(CutInFolder);
+        System.IO.File.WriteAllBytes(System.IO.Path.GetFullPath(assetPath), texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+        importer.textureType = TextureImporterType.Default;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.mipmapEnabled = false;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.filterMode = FilterMode.Bilinear;
+        importer.alphaIsTransparency = true;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+    }
+
+    private static RectTransform NewStretched(string name, Transform parent)
+    {
+        RectTransform rect = NewRect(name, parent);
+        Stretch(rect, Vector2.zero, Vector2.zero);
+        return rect;
+    }
+
+    private static void PlaceCentered(RectTransform rect, Vector2 size)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = size;
+    }
+
+    private static void AddRawImage(GameObject target, Texture texture, Color color)
+    {
+        if (texture == null) Debug.LogWarning("[BattleHudBuilder] 找不到技能特寫的貼圖 (" + target.name + ")");
+        RawImage image = target.AddComponent<RawImage>();
+        image.texture = texture;
+        image.color = color;
+        image.raycastTarget = false;
     }
 
     private static GameObject CreateRoot()
@@ -570,7 +741,7 @@ public static class BattleHudBuilder
             new CardSpec { kind = SkillCardUI.SkillKind.Dash, name = "Dash", key = "Shift", icon = CleanDashIcon() },
             new CardSpec { isShield = true, name = "Shield", key = "Space", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_SHIELD.png") },
             new CardSpec { kind = SkillCardUI.SkillKind.Burst, name = "Burst", key = "F", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_EN0004_SCENARIOEXSKILL01.png") },
-            new CardSpec { kind = SkillCardUI.SkillKind.Special, name = "Special", key = null, icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_CROSS.png") },
+            new CardSpec { kind = SkillCardUI.SkillKind.Special, name = "Drone", key = "Q", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_CROSS.png") },
         };
 
         float gaugesHeight = BadgeSize.y * 2f + GaugeRowSpacing;
@@ -701,6 +872,15 @@ public static class BattleHudBuilder
         serialized.FindProperty("secondsLabel").objectReferenceValue = seconds;
         serialized.FindProperty("lockIcon").objectReferenceValue = lockRect.gameObject;
         serialized.FindProperty("activeHighlight").objectReferenceValue = glow.gameObject;
+        // 特殊技能 (無人機轟炸) 有次數限制：右上角顯示剩餘次數
+        if (spec.kind == SkillCardUI.SkillKind.Special)
+        {
+            Text charges = AddText(NewRect("Label_Charges", card), font, "3", CardFont(34f), TextAnchor.UpperRight);
+            Stretch(charges.rectTransform, Vector2.zero, new Vector2(-6f * SkillCardScale, -4f * SkillCardScale));
+            AddOutline(charges.gameObject, new Color(0f, 0f, 0f, 0.8f), 2f);
+            serialized.FindProperty("chargesLabel").objectReferenceValue = charges;
+        }
+
         serialized.ApplyModifiedPropertiesWithoutUndo();
 
         // 預設狀態 (可用)：遮罩類先關掉，執行時由 SkillCardUI 依狀態開關
@@ -894,8 +1074,51 @@ public static class BattleHudBuilder
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        RewireToHud(instance);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
+    }
+
+    // HUD 以外的物件指向 HUD 的連結 (以及 HUD 指向外面的)：舊 HUD 刪掉後會斷，全部接到新的實例
+    private static void RewireToHud(GameObject hud)
+    {
+        PauseController pause = hud.GetComponentInChildren<PauseController>(true);
+        PauseMenu menu = Object.FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        if (pause != null && menu != null)
+        {
+            Transform panel = menu.transform.Find("Panel");
+            SetObject(pause, "menu", panel != null ? panel.gameObject : null);
+            SetObject(menu, "pauseController", pause);
+        }
+
+        BattleFlow flow = Object.FindFirstObjectByType<BattleFlow>(FindObjectsInactive.Include);
+        Transform stage = FindDeep(hud.transform, "Label_Stage");
+        if (flow != null && stage != null) SetObject(flow, "stageLabel", stage.GetComponent<Text>());
+
+        PlayerDroneStrike strike = Object.FindFirstObjectByType<PlayerDroneStrike>(FindObjectsInactive.Include);
+        if (strike != null) SetObject(strike, "cutIn", hud.GetComponentInChildren<SkillCutIn>(true));
+
+        // 計時器接上階段控制才會倒數到 Boss 戰
+        BattleTimerUI timer = hud.GetComponentInChildren<BattleTimerUI>(true);
+        CombatPhaseController phase = Object.FindFirstObjectByType<CombatPhaseController>(FindObjectsInactive.Include);
+        if (timer != null && phase != null) SetObject(timer, "phaseController", phase);
+    }
+
+    private static void SetObject(Object target, string field, Object value)
+    {
+        SerializedObject serialized = new SerializedObject(target);
+        serialized.FindProperty(field).objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static Transform FindDeep(Transform root, string name)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == name) return t;
+        }
+
+        return null;
     }
 
     private static float Ba(float value) => value * BaScale;

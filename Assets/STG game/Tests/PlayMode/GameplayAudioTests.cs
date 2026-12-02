@@ -186,6 +186,30 @@ public class GameplayAudioTests
         Assert.AreSame(rio.Dash.Clip, GameAudio.CurrentVoice);
     }
 
+    // 發動特殊技能 (無人機轟炸) 講 EX 技能語音
+    [UnityTest]
+    public IEnumerator Player_DroneStrike_SaysTheExSkillLine()
+    {
+        CharacterVoiceSet rio = NewVoiceSet("CH0331");
+        TestUtil.SetField(rio, "exSkill", new SoundEffect(Clip("CH0331_ex"), 1f));
+        GameObject go = NewInactive("Player");
+        go.AddComponent<CapsuleCollider>();
+        PlayerDroneStrike strike = go.AddComponent<PlayerDroneStrike>();
+        PlayerVoice voice = go.AddComponent<PlayerVoice>();
+        TestUtil.SetField(voice, "voiceSets", new[] { rio });
+        go.SetActive(true);
+        GameObject enemy = NewInactive("Enemy");
+        enemy.AddComponent<BoxCollider>();
+        enemy.AddComponent<EnemyHealth>();
+        enemy.transform.position = new Vector3(10f, 0f, 0f);
+        enemy.SetActive(true);
+        yield return null;
+
+        strike.TryStrike();
+
+        Assert.AreSame(rio.ExSkill.Clip, GameAudio.CurrentVoice);
+    }
+
     // 倒下那一下講的是落敗語音 (戰鬥流程負責)，不講受傷
     [UnityTest]
     public IEnumerator Player_FatalHit_DoesNotSayDamage()

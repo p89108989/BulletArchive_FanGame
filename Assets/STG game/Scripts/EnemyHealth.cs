@@ -6,6 +6,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 {
     [Header("Health")]
     [SerializeField, Min(1), Tooltip("最大血量")] private int maxHealth = 100;
+    [SerializeField, Tooltip("被打倒時算不算玩家的擊殺 (結算擊殺數、掉落)；例如盾兵的能量盾不算")] private bool countsAsKill = true;
 
     [Header("Sound")]
     [SerializeField, Tooltip("受到傷害的聲音 (連射時用最短間隔避免太吵)")] private SoundEffect hurtSound = new SoundEffect();
@@ -14,6 +15,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     public int CurrentHealth { get; private set; }
     public int MaxHealth => maxHealth;
     public bool IsDead { get; private set; }
+    // 是不是「敵方單位」本身 (盾兵的能量盾這類附屬物是 false)
+    public bool CountsAsKill => countsAsKill;
     // 受到傷害的倍率 (例如 Boss 暈眩時 ×1.5)；小數部分累積到下一次，每發 1 點也能正確得到 1.5 倍
     public float DamageMultiplier { get; set; } = 1f;
 
@@ -71,6 +74,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         }
 
         Die();
+        if (!countsAsKill) return;
+
         OnKilled?.Invoke();
         OnAnyKilled?.Invoke(this);
     }

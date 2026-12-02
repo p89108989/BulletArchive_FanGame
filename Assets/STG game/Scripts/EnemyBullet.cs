@@ -12,19 +12,29 @@ public class EnemyBullet : MonoBehaviour
 
     private Vector3 moveDirection;
     private float lifeTimer;
+    private int baseDamage;
     private Action<EnemyBullet> onDespawn;
     private BulletPolarityVisual polarityVisual;
 
     public BulletPolarity Polarity { get; private set; }
+    public int Damage => damage;
 
     private void Awake()
     {
         TryGetComponent(out polarityVisual);
+        baseDamage = damage;
     }
 
     // 由 Spawner 在從物件池取出後呼叫，設定飛行方向、速度、屬性與歸還物件池的回呼
     public void Launch(Vector3 direction, float launchSpeed, BulletPolarity polarity, Action<EnemyBullet> despawnCallback)
     {
+        Launch(direction, launchSpeed, polarity, baseDamage, despawnCallback);
+    }
+
+    // 指定這一發的傷害 (例如盾兵反彈的子彈 ×2)；物件池重複使用時每次發射都會重設
+    public void Launch(Vector3 direction, float launchSpeed, BulletPolarity polarity, int launchDamage, Action<EnemyBullet> despawnCallback)
+    {
+        damage = launchDamage;
         moveDirection = direction.normalized;
         speed = launchSpeed;
         onDespawn = despawnCallback;

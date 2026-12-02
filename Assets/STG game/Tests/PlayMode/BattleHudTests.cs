@@ -41,6 +41,55 @@ public class BattleHudTests
         Assert.Greater(timer.Elapsed, 1f);
     }
 
+    private CombatPhaseController CreatePhase(float bossStartDelay)
+    {
+        GameObject go = new GameObject("Phase");
+        go.transform.SetParent(hud.transform);
+        go.SetActive(false);
+        CombatPhaseController phase = go.AddComponent<CombatPhaseController>();
+        TestUtil.SetField(phase, "bossStartDelay", bossStartDelay);
+        go.SetActive(true);
+        return phase;
+    }
+
+    // 一般戰鬥：倒數到 Boss 戰 (90 秒 → 01:30 開始往下)
+    [UnityTest]
+    public IEnumerator Timer_CountsDownToTheBoss()
+    {
+        BattleTimerUI timer = CreateTimer(out Text label);
+        hud.SetActive(false);
+        TestUtil.SetField(timer, "phaseController", CreatePhase(90f));
+        hud.SetActive(true);
+        yield return null;
+        Assert.AreEqual("01:30", label.text);
+
+        yield return new WaitForSeconds(1.2f);
+        Assert.AreEqual("01:29", label.text, "1.2s gone: 88.8 left, rounded up like a countdown");
+    }
+
+    // 進入 Boss 戰後改成從 00:00 往上數 (無盡模式回到一般戰鬥時再重新倒數)
+    [UnityTest]
+    public IEnumerator Timer_CountsUpDuringTheBoss_ThenCountsDownAgain()
+    {
+        BattleTimerUI timer = CreateTimer(out Text label);
+        hud.SetActive(false);
+        CombatPhaseController phase = CreatePhase(90f);
+        TestUtil.SetField(timer, "phaseController", phase);
+        hud.SetActive(true);
+        yield return null;
+
+        phase.EnterPhase(CombatPhase.Boss);
+        yield return null;
+        Assert.AreEqual("00:00", label.text);
+        yield return new WaitForSeconds(1.2f);
+        Assert.AreEqual("00:01", label.text);
+
+        phase.EnterPhase(CombatPhase.Normal);
+        phase.RestartBossCountdown();
+        yield return null;
+        Assert.AreEqual("01:30", label.text);
+    }
+
     [UnityTest]
     public IEnumerator Timer_StopsWhileGameIsPaused()
     {

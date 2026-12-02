@@ -42,6 +42,24 @@ public class SkillCardStatusTests
     }
 
     [Test]
+    public void Charges_ReadyWithChargesLeft_ShowsTheCount()
+    {
+        SkillCardStatus status = SkillCardStatus.ForCharges(2);
+
+        Assert.AreEqual(SkillCardState.Ready, status.state);
+        Assert.AreEqual(2, status.charges);
+    }
+
+    [Test]
+    public void Charges_NoneLeft_Unavailable()
+    {
+        SkillCardStatus status = SkillCardStatus.ForCharges(0);
+
+        Assert.AreEqual(SkillCardState.Unavailable, status.state);
+        Assert.AreEqual(0, status.charges);
+    }
+
+    [Test]
     public void Special_IsLocked()
     {
         Assert.AreEqual(SkillCardState.Locked, SkillCardStatus.Locked().state);

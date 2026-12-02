@@ -1,0 +1,243 @@
+{
+  "Files": [
+    {
+      "Name": "cab-59d63f3a12adc5e9024cc26155789f4b",
+      "Assets": [
+        {
+          "PathID": -8892303328979880856,
+          "Name": "MarkerTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -8804139043950659742,
+          "Name": "TimelineAsset",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -6349987425448969248,
+          "Name": "ControlTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -4058141264602947336,
+          "Name": "AnimationTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -3816228908269151932,
+          "Name": "ControlPlayableAsset",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 2085147891589762624,
+          "Name": "AnimationPlayableAsset",
+          "Type": "MonoScript"
+        }
+      ]
+    },
+    {
+      "Name": "cab-957524173bbbfc49fa95fec538cdee83",
+      "Assets": [
+        {
+          "PathID": -1046777974926087672,
+          "Name": "CharacterAnimationEventReceiver",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -775930849511222913,
+          "Name": "CharacterPrefabInfo",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 899072315935755860,
+          "Name": "CharacterVisual",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 1635519738239498734,
+          "Name": "AudioPlayer",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 4306233788094582361,
+          "Name": "DynamicCharacter",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 5037999304528067504,
+          "Name": "EntityAudioController",
+          "Type": "MonoScript"
+        }
+      ]
+    },
+    {
+      "Name": "cab-7eec49b615fb720c37b3b703179cdcaf",
+      "Assets": []
+    },
+    {
+      "Name": "cab-cf0468a8882c0dd969b2fb1d885fca9f",
+      "Assets": [
+        {
+          "PathID": -8892303328979880856,
+          "Name": "MarkerTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -8804139043950659742,
+          "Name": "TimelineAsset",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -6349987425448969248,
+          "Name": "ControlTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -4058141264602947336,
+          "Name": "AnimationTrack",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -3816228908269151932,
+          "Name": "ControlPlayableAsset",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 2085147891589762624,
+          "Name": "AnimationPlayableAsset",
+          "Type": "MonoScript"
+        }
+      ]
+    },
+    {
+      "Name": "cab-f0f06cdb69c0efd1b92cfcd76ae62612",
+      "Assets": [
+        {
+          "PathID": -1046777974926087672,
+          "Name": "CharacterAnimationEventReceiver",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": -775930849511222913,
+          "Name": "CharacterPrefabInfo",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 899072315935755860,
+          "Name": "CharacterVisual",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 1635519738239498734,
+          "Name": "AudioPlayer",
+          "Type": "MonoScript"
+        },
+        {
+          "PathID": 4306233788094582361,
+          "Name": "DynamicCharacter",
+          "Type": "MonoScript"
+        }
+      ]
+    },
+    {
+      "Name": "cab-ab75f6ee70c3a038cef2d42f9cab42ef",
+      "Assets": []
+    },
+    {
+      "Name": "cab-5009452d829149843d283e97953fa703",
+      "Assets": []
+    },
+    {
+      "Name": "cab-b8ebb76d31b036155ec5f86cd0792943",
+      "Assets": [
+        {
+          "PathID": -3462921632378921392,
+          "Name": "StoryObstacle_Droid_Blackmarket_Shield",
+          "Type": "Mesh"
+        }
+      ]
+    },
+    {
+      "Name": "cab-9bf6380564be66ae38f48e1cc4d553fd",
+      "Assets": [
+        {
+          "PathID": -4522464270558870463,
+          "Name": "Droid_Yoheki_Shield",
+          "Type": "Texture2D"
+        },
+        {
+          "PathID": -2253730166816237818,
+          "Name": "Droid_Yoheki_Shield_Mask",
+          "Type": "Texture2D"
+        }
+      ]
+    },
+    {
+      "Name": "cab-375da4dab9410ba2d1759ec260ff3bf6",
+      "Assets": [
+        {
+          "PathID": 1635519738239498734,
+          "Name": "AudioPlayer",
+          "Type": "MonoScript"
+        }
+      ]
+    },
+    {
+      "Name": "cab-708fc451d8b4015952d96ec02ef55279",
+      "Assets": [
+        {
+          "PathID": -2704372222420022945,
+          "Name": "Droid_Yoheki_Shield",
+          "Type": "Mesh"
+        },
+        {
+          "PathID": 5416013553307746589,
+          "Name": "OL_Droid_Yoheki_Shield",
+          "Type": "Mesh"
+        }
+      ]
+    },
+    {
+      "Name": "cab-cfb8a542cc8efb604aac1524305a753a",
+      "Assets": []
+    },
+    {
+      "Name": "cab-e2f47db74100785a88bc45c903334fe2",
+      "Assets": []
+    },
+    {
+      "Name": "cab-0ec19467b46597c00b20327e501b1106",
+      "Assets": [
+        {
+          "PathID": -8813887464675352330,
+          "Name": "Droid_Blackmarket_Shield_Mask",
+          "Type": "Texture2D"
+        },
+        {
+          "PathID": -3380839992544767231,
+          "Name": "Droid_Blackmarket_Shield",
+          "Type": "Texture2D"
+        }
+      ]
+    },
+    {
+      "Name": "cab-e11a8d92009e5a8177d434f66be98a48",
+      "Assets": [
+        {
+          "PathID": -1138542332137586385,
+          "Name": "OL_Droid_Blackmarket_Shield_Body",
+          "Type": "Mesh"
+        },
+        {
+          "PathID": -296477124158445548,
+          "Name": "Droid_Blackmarket_Shield_Body",
+          "Type": "Mesh"
+        }
+      ]
+    },
+    {
+      "Name": "cab-5a5cfcc7033d4d8edce683305c44c83b",
+      "Assets": []
+    }
+  ]
+}

@@ -9,7 +9,7 @@ using UnityEngine;
 public class CombatPhaseController : MonoBehaviour
 {
     [Header("Timing")]
-    [SerializeField, Min(0f), Tooltip("遊戲開始後幾秒進入 Boss 戰")] private float bossStartDelay = 60f;
+    [SerializeField, Min(0f), Tooltip("遊戲開始後幾秒進入 Boss 戰")] private float bossStartDelay = 90f;
 
     [Header("Listeners")]
     [SerializeField, Tooltip("切換階段時要通知的元件 (需實作 ICombatPhaseListener)")]
@@ -21,6 +21,11 @@ public class CombatPhaseController : MonoBehaviour
     public event Action<CombatPhase> OnPhaseChanged;
 
     private Coroutine countdown;
+    private float countdownEndTime;
+
+    // 距離進入 Boss 戰還有幾秒 (一般戰鬥且正在倒數時；其他情況為 0)，給 HUD 倒數計時器
+    public float BossCountdownRemaining => countdown != null ? Mathf.Max(0f, countdownEndTime - Time.time) : 0f;
+    public float BossStartDelay => bossStartDelay;
 
     private void Awake()
     {
@@ -62,6 +67,7 @@ public class CombatPhaseController : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
         if (countdown != null) StopCoroutine(countdown);
+        countdownEndTime = Time.time + bossStartDelay;
         countdown = StartCoroutine(BossCountdown());
     }
 

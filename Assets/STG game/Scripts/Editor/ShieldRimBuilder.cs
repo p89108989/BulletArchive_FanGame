@@ -17,8 +17,9 @@ public static class ShieldRimBuilder
     // 要包上外皮的角色網格
     private static readonly string[] CoveredRenderers = { "CH0331_Body", "CH0331_Weapon" };
 
-    private static readonly Color BlueRim = new Color(0.3f, 0.65f, 1.6f, 1f);
-    private static readonly Color YellowRim = new Color(1.6f, 1.15f, 0.2f, 1f);
+    // 半透明混合 (不是加亮)：深藍在亮地板上才看得出來
+    private static readonly Color BlueRim = new Color(0.05f, 0.3f, 0.95f, 1f);
+    private static readonly Color YellowRim = new Color(1f, 0.78f, 0.05f, 1f);
 
     [MenuItem("Tools/STG/Build Shield Rim")]
     private static void BuildMenu()

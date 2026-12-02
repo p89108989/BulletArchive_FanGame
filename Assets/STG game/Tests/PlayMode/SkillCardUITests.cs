@@ -79,8 +79,38 @@ public class SkillCardUITests
         Assert.AreEqual(Mathf.CeilToInt(movement.DashCooldown).ToString(), seconds.text);
     }
 
+    // 特殊技能 (無人機轟炸)：卡上顯示剩餘次數；用完變暗
     [UnityTest]
-    public IEnumerator SpecialCard_IsLocked()
+    public IEnumerator SpecialCard_ShowsTheChargesLeft_DimWhenOut()
+    {
+        PlayerDroneStrike strike = player.AddComponent<PlayerDroneStrike>();
+        GameObject target = new GameObject("Target");
+        target.AddComponent<BoxCollider>();
+        target.AddComponent<EnemyHealth>();
+        target.transform.position = new Vector3(10f, 0f, 0f);
+        SkillCardUI ui = CreateCard(SkillCardUI.SkillKind.Special, out Image dim, out _, out _, out GameObject lockIcon);
+        Text charges = new GameObject("Charges").AddComponent<Text>();
+        charges.transform.SetParent(card.transform);
+        TestUtil.SetField(ui, "playerDroneStrike", strike);
+        TestUtil.SetField(ui, "chargesLabel", charges);
+        yield return null;
+
+        Assert.IsFalse(lockIcon.activeSelf, "unlocked");
+        Assert.IsFalse(dim.gameObject.activeSelf);
+        Assert.AreEqual("3", charges.text);
+
+        strike.TryStrike();
+        strike.TryStrike();
+        strike.TryStrike();
+        yield return null;
+
+        Assert.AreEqual("0", charges.text);
+        Assert.IsTrue(dim.gameObject.activeSelf, "out of charges");
+        Object.Destroy(target);
+    }
+
+    [UnityTest]
+    public IEnumerator SpecialCard_WithoutTheSkill_IsLocked()
     {
         CreateCard(SkillCardUI.SkillKind.Special, out Image dim, out _, out Text seconds, out GameObject lockIcon);
         yield return null;

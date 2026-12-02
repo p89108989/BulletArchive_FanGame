@@ -16,6 +16,7 @@ public class PlayerShotVolley
         public float range;
         public float length;
         public int damage;
+        public BulletPolarity polarity;
         public LineRenderer line;
     }
 
@@ -26,6 +27,7 @@ public class PlayerShotVolley
     private readonly LayerMask enemyLayers;
     private readonly RaycastHit[] hits = new RaycastHit[HitBufferSize];
     private readonly Dictionary<Collider, EnemyHealth> enemyCache = new Dictionary<Collider, EnemyHealth>();
+    private readonly Dictionary<Collider, EnergyShield> shieldCache = new Dictionary<Collider, EnergyShield>();
 
     public int ActiveCount { get; private set; }
 
@@ -47,8 +49,8 @@ public class PlayerShotVolley
         }
     }
 
-    // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住
-    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color)
+    // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住。polarity = 子彈的顏色 (打到同色能量盾會被反彈)
+    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color, BulletPolarity polarity = BulletPolarity.None)
     {
         int index = FindSlot();
         if (!shots[index].active) ActiveCount++;
@@ -61,6 +63,7 @@ public class PlayerShotVolley
         shots[index].range = range;
         shots[index].length = length;
         shots[index].damage = damage;
+        shots[index].polarity = polarity;
 
         LineRenderer line = shots[index].line;
         if (line == null) return;
@@ -79,9 +82,11 @@ public class PlayerShotVolley
             if (!shots[i].active) continue;
 
             float step = Mathf.Min(shots[i].speed * deltaTime, shots[i].range - shots[i].traveled);
-            if (TryHit(shots[i].head, shots[i].direction, step, out EnemyHealth enemy))
+            if (TryHit(shots[i].head, shots[i].direction, step, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
             {
-                enemy.TakeDamage(shots[i].damage);
+                // 同色的能量盾把子彈反彈回去，不受傷害
+                EnergyShield shield = GetShield(hitCollider);
+                if (shield == null || !shield.TryDeflect(shots[i].polarity, hitPoint)) enemy.TakeDamage(shots[i].damage);
                 Deactivate(ref shots[i]);
                 continue;
             }
@@ -114,9 +119,11 @@ public class PlayerShotVolley
         }
     }
 
-    private bool TryHit(Vector3 from, Vector3 direction, float distance, out EnemyHealth target)
+    private bool TryHit(Vector3 from, Vector3 direction, float distance, out EnemyHealth target, out Collider hitCollider, out Vector3 hitPoint)
     {
         target = null;
+        hitCollider = null;
+        hitPoint = from;
         if (distance <= 0f) return false;
 
         int count = Physics.SphereCastNonAlloc(from, hitRadius, direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
@@ -129,10 +136,22 @@ public class PlayerShotVolley
             if (enemy == null || enemy.IsDead) continue;
 
             target = enemy;
+            hitCollider = hits[i].collider;
+            // 一開始就重疊的碰撞 point 為 0，改用起點
+            hitPoint = hits[i].distance > 0f ? hits[i].point : from;
             nearest = hits[i].distance;
         }
 
         return target != null;
+    }
+
+    private EnergyShield GetShield(Collider collider)
+    {
+        if (shieldCache.TryGetValue(collider, out EnergyShield shield)) return shield;
+
+        shield = collider.GetComponent<EnergyShield>();
+        shieldCache[collider] = shield;
+        return shield;
     }
 
     // 敵人的血量元件可能在父物件上 (碰撞體掛在子物件)

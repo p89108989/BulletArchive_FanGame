@@ -183,7 +183,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener
         HideBeam();
         if (Time.time < nextShotTime) return;
 
-        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, shotDamage, ShotColor());
+        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, shotDamage, ShotColor(), playerPolarity.CurrentPolarity);
         nextShotTime = Time.time + 1f / shotsPerSecond;
         OnShotFired?.Invoke();
     }

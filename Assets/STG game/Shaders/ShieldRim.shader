@@ -1,10 +1,11 @@
 // 護盾外皮：貼在角色身上的一層發光外殼 (複製角色的蒙皮網格，頂點沿法線往外推一點)。
-// 正對鏡頭的地方幾乎透明，越靠近輪廓越亮 (菲涅耳)，用加亮混合疊在角色上，看起來像一圈發光的外框；亮度會微微脈動
+// 正對鏡頭的地方幾乎透明，越靠近輪廓越不透明 (菲涅耳)，看起來像一圈貼在角色外的光框；亮度會微微脈動。
+// 用一般的半透明混合而不是加亮：場地地板很亮，加亮的顏色 (尤其是深藍) 會被洗掉看不出來
 Shader "STG/ShieldRim"
 {
     Properties
     {
-        [HDR] _Color ("Color (外框顏色)", Color) = (0.3, 0.65, 1.6, 1)
+        _Color ("Color (外框顏色)", Color) = (0.05, 0.3, 0.95, 1)
         _RimPower ("Rim Power (越大光邊越細)", Range(0.5, 8)) = 2.5
         _Intensity ("Intensity (光邊亮度)", Range(0, 4)) = 1.6
         _BaseAlpha ("Base Alpha (正面也帶一點顏色)", Range(0, 0.5)) = 0.06
@@ -21,7 +22,7 @@ Shader "STG/ShieldRim"
         {
             Name "ShieldRim"
             Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha One
+            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             Cull Back
 

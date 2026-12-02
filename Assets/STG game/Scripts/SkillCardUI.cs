@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 // HUD 右下的技能卡 (蔚藍檔案 EX 技能卡風格)：依技能目前的狀態切換外觀。
 // 衝刺 — 冷卻中顯示圓形倒數 (暗色扇形像時鐘一樣退掉) 與剩餘秒數；
-// F 大招 — 能量夠才亮，發動中顯示綠色外框與剩餘秒數；特殊技能 — 尚未開放，變暗加鎖頭。
+// F 大招 — 能量夠才亮，發動中顯示綠色外框與剩餘秒數；特殊技能 (無人機轟炸) — 顯示剩餘次數，用完變暗；角色沒有這個技能時變暗加鎖頭。
 // 狀態每幀換算，但外觀只在狀態、秒數或進度改變時才寫入
 public class SkillCardUI : MonoBehaviour
 {
@@ -18,6 +18,7 @@ public class SkillCardUI : MonoBehaviour
     [SerializeField, Tooltip("這張卡顯示哪個技能")] private SkillKind kind;
     [SerializeField, Tooltip("衝刺來源，留空時會自動抓場景中 Tag 為 Player 的角色")] private PlayerMovement playerMovement;
     [SerializeField, Tooltip("F 大招來源，留空時會自動抓場景中 Tag 為 Player 的角色")] private PlayerLaser playerLaser;
+    [SerializeField, Tooltip("特殊技能 (無人機轟炸) 來源，留空時會自動抓場景中 Tag 為 Player 的角色；角色沒有這個技能時卡片上鎖")] private PlayerDroneStrike playerDroneStrike;
 
     [Header("Visuals")]
     [SerializeField, Tooltip("不能使用時蓋在卡片上的暗色")] private GameObject dimOverlay;
@@ -25,6 +26,7 @@ public class SkillCardUI : MonoBehaviour
     [SerializeField, Tooltip("剩餘秒數")] private Text secondsLabel;
     [SerializeField, Tooltip("尚未開放時顯示的鎖頭")] private GameObject lockIcon;
     [SerializeField, Tooltip("發動中顯示的外框，可留空")] private GameObject activeHighlight;
+    [SerializeField, Tooltip("剩餘次數 (有次數限制的技能才顯示)，可留空")] private Text chargesLabel;
 
     // 秒數只顯示整數，預先做好字串避免每次產生
     private static readonly string[] SecondTexts = BuildSecondTexts(100);
@@ -34,18 +36,20 @@ public class SkillCardUI : MonoBehaviour
 
     private void Awake()
     {
-        if (playerMovement != null && playerLaser != null) return;
+        if (playerMovement != null && playerLaser != null && playerDroneStrike != null) return;
 
         GameObject player = GameObject.FindWithTag("Player");
         if (player == null) return;
         if (playerMovement == null) playerMovement = player.GetComponentInParent<PlayerMovement>();
         if (playerLaser == null) playerLaser = player.GetComponentInParent<PlayerLaser>();
+        if (playerDroneStrike == null) playerDroneStrike = player.GetComponentInParent<PlayerDroneStrike>();
     }
 
     private void Update()
     {
         SkillCardStatus status = CurrentStatus();
-        if (hasShown && status.state == shown.state && status.seconds == shown.seconds && Mathf.Approximately(status.progress, shown.progress)) return;
+        if (hasShown && status.state == shown.state && status.seconds == shown.seconds && status.charges == shown.charges
+            && Mathf.Approximately(status.progress, shown.progress)) return;
 
         Apply(status);
     }
@@ -63,7 +67,9 @@ public class SkillCardUI : MonoBehaviour
                     ? SkillCardStatus.ForBurst(playerLaser.IsBurstActive, playerLaser.BurstTimeRemaining, playerLaser.BurstDuration, playerLaser.CanStartBurst)
                     : SkillCardStatus.Locked();
             default:
-                return SkillCardStatus.Locked();
+                return playerDroneStrike != null
+                    ? SkillCardStatus.ForCharges(playerDroneStrike.Charges)
+                    : SkillCardStatus.Locked();
         }
     }
 
@@ -88,6 +94,13 @@ public class SkillCardUI : MonoBehaviour
         {
             SetActive(secondsLabel.gameObject, timed);
             secondsLabel.text = SecondTexts[Mathf.Clamp(status.seconds, 0, SecondTexts.Length - 1)];
+        }
+
+        if (chargesLabel != null)
+        {
+            bool showCharges = kind == SkillKind.Special && status.state != SkillCardState.Locked;
+            SetActive(chargesLabel.gameObject, showCharges);
+            if (showCharges) chargesLabel.text = SecondTexts[Mathf.Clamp(status.charges, 0, SecondTexts.Length - 1)];
         }
     }
 
