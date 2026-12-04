@@ -1,7 +1,9 @@
 // 特效用的發光圖形，在四邊形上用程式畫形狀，不需要貼圖。
 // 用一般的半透明混合而不是加亮：場地地板很亮，加亮會把粉紅、黃色都洗成白色。
-// 0 柔光圓、1 星星、2 十字閃光 (火花)、3 圓環、4 加號 (補血)、5 光柱 (橫向中間白、兩側粉)。
-// 朝向：0 = 照物件本身 (例如平放在地上的圓環)、1 = 完全面向鏡頭、2 = 只繞垂直軸面向鏡頭 (直立的光柱)。
+// 0 柔光圓、1 星星、2 十字閃光 (火花)、3 圓環、4 加號 (補血)、5 光柱 (橫向中間白、兩側粉)、
+// 6 火舌 (槍口火光：從槍口的細尖往前越噴越寬，邊緣帶起伏，槍口那端淡黃、外圍是 _Color 的橘色)。
+// 朝向：0 = 照物件本身 (例如平放在地上的圓環)、1 = 完全面向鏡頭、2 = 只繞垂直軸面向鏡頭 (直立的光柱)、
+// 3 = 沿物件前方 (forward) 延伸、繞這條軸轉向鏡頭 (槍口火光：底部在物件中心，往開火方向噴出)。
 // 每個面片的顏色、透明度、旋轉由 FxSpriteBurst / FxBeamDrop 用 MaterialPropertyBlock 設定
 Shader "STG/FxSprite"
 {
@@ -10,8 +12,8 @@ Shader "STG/FxSprite"
         [HDR] _Color ("Color", Color) = (1, 1, 1, 1)
         _Alpha ("Alpha (透明度，腳本控制)", Range(0, 1)) = 1
         _Spin ("Spin (旋轉，弧度，腳本控制)", Float) = 0
-        [Enum(Glow,0,Star,1,Spark,2,Ring,3,Cross,4,Beam,5)] _Shape ("Shape", Float) = 0
-        [Enum(Object,0,Billboard,1,Axial,2)] _Billboard ("Facing", Float) = 1
+        [Enum(Glow,0,Star,1,Spark,2,Ring,3,Cross,4,Beam,5,Flame,6)] _Shape ("Shape", Float) = 0
+        [Enum(Object,0,Billboard,1,Axial,2,Forward,3)] _Billboard ("Facing", Float) = 1
         _RingWidth ("Ring Width (圓環粗細，佔半徑比例)", Range(0.01, 1)) = 0.18
         _WhiteCore ("White Core (中心變白的程度)", Range(0, 1)) = 0.6
     }
@@ -62,11 +64,21 @@ Shader "STG/FxSprite"
                 float sx = length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x));
                 float sy = length(float3(UNITY_MATRIX_M[0].y, UNITY_MATRIX_M[1].y, UNITY_MATRIX_M[2].y));
                 float s, c;
-                sincos(_Spin, s, c);
+                // 火舌的 _Spin 只拿來讓邊緣起伏每片不同，不旋轉面片
+                sincos(_Shape > 5.5 ? 0 : _Spin, s, c);
                 float2 local = float2(input.positionOS.x * c - input.positionOS.y * s, input.positionOS.x * s + input.positionOS.y * c);
 
                 float3 positionWS;
-                if (_Billboard > 1.5)
+                if (_Billboard > 2.5)
+                {
+                    // 沿物件 forward 延伸 (四邊形的 y 從 -0.5 → 0.5 對應火舌的底 → 尖，底部在物件中心)，繞這條軸轉向鏡頭
+                    float3 axis = normalize(float3(UNITY_MATRIX_M[0].z, UNITY_MATRIX_M[1].z, UNITY_MATRIX_M[2].z));
+                    float3 toCamera = _WorldSpaceCameraPos - center;
+                    float3 right = cross(axis, toCamera);
+                    right = dot(right, right) > 1e-6 ? normalize(right) : float3(1, 0, 0);
+                    positionWS = center + right * input.positionOS.x * sx + axis * (input.positionOS.y + 0.5) * sy;
+                }
+                else if (_Billboard > 1.5)
                 {
                     float3 toCamera = _WorldSpaceCameraPos - center;
                     toCamera.y = 0;
@@ -130,15 +142,27 @@ Shader "STG/FxSprite"
                     a = bar;
                     core = bar * smoothstep(0.6, 0.0, r);
                 }
-                else
+                else if (_Shape < 5.5)
                 {
                     float coreLine = exp(-pow(p.x / 0.18, 2));
                     float glowLine = exp(-pow(p.x / 0.55, 2));
                     a = saturate(coreLine + glowLine * 0.7);
                     core = coreLine;
                 }
+                else
+                {
+                    // 火舌：t = 0 槍口 → 1 前端；從槍口的細尖往前越噴越寬，前端圓鈍淡出，邊緣加一點起伏；淡黃核心在槍口那端
+                    float t = (p.y + 1) * 0.5;
+                    float s = 1 - t;
+                    float width = 0.55 * pow(saturate(1 - s), 0.7) * saturate(s * 5 + 0.35);
+                    width *= 1 + 0.18 * sin(t * 17 + _Spin * 3);
+                    a = smoothstep(width, width * 0.55, abs(p.x)) * smoothstep(1.0, 0.85, t);
+                    core = smoothstep(width * 0.85, 0, abs(p.x)) * saturate(1.15 - t * 1.1);
+                }
 
-                half3 color = lerp(_Color.rgb, max(_Color.rgb, half3(1, 1, 1)), core * _WhiteCore);
+                // 火舌的中心是淡黃色 (不是純白)，其他形狀的中心變白
+                half3 coreColor = _Shape > 5.5 ? half3(1, 0.93, 0.55) : max(_Color.rgb, half3(1, 1, 1));
+                half3 color = lerp(_Color.rgb, coreColor, core * _WhiteCore);
                 return half4(color, saturate(a * _Alpha * _Color.a));
             }
             ENDHLSL

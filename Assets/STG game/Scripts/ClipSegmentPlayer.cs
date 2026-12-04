@@ -13,6 +13,13 @@ public class ClipSegmentPlayer : MonoBehaviour
 
     private float time;
 
+    // 播放速度倍率 (例如無人機轟炸依設定加速演出)
+    public float Speed
+    {
+        get => speed;
+        set => speed = Mathf.Max(0.01f, value);
+    }
+
     private void OnEnable()
     {
         if (target == null) target = gameObject;

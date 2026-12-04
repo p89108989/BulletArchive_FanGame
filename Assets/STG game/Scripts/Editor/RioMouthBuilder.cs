@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 // Rio 嘴巴破圖的修正：模型的嘴巴 (EyeMouth 子網格裡的嘴巴片) 取樣自家 128×128 EyeMouth 貼圖的左下角，
-// 但那一格是空的 — 原作是在遊戲中把共用嘴型圖集 (Character_Mouth_High，8×8 格) 的某一格疊上去。
+// 但那一格是空的 — 原作是在遊戲中把共用嘴型圖集 (Character_Mouth，8×8 格) 的某一格疊上去。
 // 這裡把指定嘴型 (BA 編號，見 MouthTile) 烘進放大的 EyeMouth 貼圖 (嘴巴那格 256px)，套到 Rio 的 EyeMouth 材質，
 // 沿用原本 glTF 的光照與不透明材質設定，不需要另寫 Shader。
 // 嘴型圖集的背景是透明的，但這個材質不能用 Alpha 裁切 (網格的頂點色 Alpha 另有用途，開裁切會把整片眼睛嘴巴切掉)，
@@ -13,7 +13,7 @@ using UnityEngine;
 public static class RioMouthBuilder
 {
     private const string SourceEyeMouthPath = "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/Characters/CH0331/Model/Texture/CH0331_EyeMouth.png";
-    private const string MouthAtlasPath = "Assets/STG game/resources/model/Common_Character_Mouth/Character_Mouth_High.png";
+    private const string MouthAtlasPath = "Assets/STG game/resources/model/Common_Character_Mouth/Character_Mouth.png";
     private const string OutputFolder = "Assets/STG game/resources/prefab/Materials";
     private static readonly string[] EyeMouthMaterialPaths =
     {
@@ -21,8 +21,7 @@ public static class RioMouthBuilder
         OutputFolder + "/Rio_FX_CH0331_EyeMouth.mat",
     };
 
-    // 待機、走路等動畫使用的嘴型
-    private const int DefaultMouthCode = 401;
+    // Rio 原始 EyeMouth 材質的預設嘴型 (MouthDefaultUV)
     private const int OutputSize = 1024;
     // 模型的嘴巴 UV 落在貼圖左下角 0~0.25 的區域 (中心約 0.125, 0.13)
     private const float MouthUvSize = 0.25f;
@@ -32,7 +31,7 @@ public static class RioMouthBuilder
     [MenuItem("Tools/STG/Build Rio Mouth")]
     private static void Build()
     {
-        Texture2D baked = BakeEyeMouth(DefaultMouthCode);
+        Texture2D baked = BakeEyeMouth(CharacterMouthBaker.DefaultMouthCode("CH0331"));
         if (baked == null) return;
 
         foreach (string path in EyeMouthMaterialPaths)
@@ -53,7 +52,7 @@ public static class RioMouthBuilder
         }
 
         AssetDatabase.SaveAssets();
-        Debug.Log("[RioMouthBuilder] 已套用嘴型 " + DefaultMouthCode);
+        Debug.Log("[RioMouthBuilder] 已套用嘴型 " + CharacterMouthBaker.DefaultMouthCode("CH0331"));
     }
 
     // 放大原本的 EyeMouth 貼圖 (最近點取樣，眼睛的色塊維持原樣)，再把嘴型圖集的那一格貼進左下角的嘴巴區

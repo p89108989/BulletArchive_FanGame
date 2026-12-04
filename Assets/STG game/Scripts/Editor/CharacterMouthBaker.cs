@@ -6,15 +6,38 @@ using UnityEngine;
 
 // 角色嘴巴破圖的通用修正 (RioMouthBuilder 的做法推廣到每個角色)：
 // 模型的嘴巴片取樣自 EyeMouth 貼圖左下角 (UV 0~0.25)，但那一格在原檔是空的 — 原作是遊戲中把共用嘴型圖集
-// (Character_Mouth_High，8×8 格) 的某一格疊上去。這裡把指定嘴型烘進放大的 EyeMouth 貼圖，另存一份材質換到模型上。
+// (Character_Mouth，8×8 格；從各角色 BA 資料夾 _MXCommon/Mouth 複製) 的某一格疊上去。每個角色預設用哪一格寫在
+// 原始 EyeMouth 材質的 MouthDefaultUV。這裡把那一格烘進放大的 EyeMouth 貼圖，另存一份材質換到模型上。
 // 嘴型圖集背景透明、材質又不能開 Alpha 裁切，所以嘴巴區先填滿膚色 (從臉部貼圖上最靠近嘴巴的點取色) 再疊嘴型
 public static class CharacterMouthBaker
 {
-    private const string MouthAtlasPath = "Assets/STG game/resources/model/Common_Character_Mouth/Character_Mouth_High.png";
+    private const string MouthAtlasPath = "Assets/STG game/resources/model/Common_Character_Mouth/Character_Mouth.png";
     private const string TextureProperty = "baseColorTexture";
     private const int OutputSize = 1024;
     // 所有角色的嘴巴 UV 都落在貼圖左下角 0~0.25 的區域
     private const float MouthUvSize = 0.25f;
+
+    // 各角色原始 EyeMouth 材質的 MouthDefaultUV (BA 匯出專案 _MX/Characters/<角色>/Model 裡的材質)；新角色加在這裡
+    private static readonly Dictionary<string, Vector2> DefaultMouthUv = new Dictionary<string, Vector2>
+    {
+        { "CH0331", new Vector2(0.125f, 0.5f) },
+        { "CH0187", new Vector2(0.125f, 0.5f) },
+        { "CH0334", new Vector2(0.875f, 0.75f) },
+        { "CH0175", new Vector2(0f, 0.375f) },
+    };
+    // 表裡沒有的角色用 Rio 的預設 (閉嘴小線)
+    private const int FallbackMouthCode = 103;
+
+    public static int DefaultMouthCode(string characterId)
+    {
+        return characterId != null && DefaultMouthUv.TryGetValue(characterId, out Vector2 uv) ? MouthTile.FromUvOffset(uv) : FallbackMouthCode;
+    }
+
+    // 用角色自己的預設嘴型
+    public static void ApplyTo(GameObject model, string characterId, string outputFolder)
+    {
+        ApplyTo(model, DefaultMouthCode(characterId), outputFolder);
+    }
 
     // 把 model 底下所有 EyeMouth 材質換成烘好指定嘴型的版本 (烘好的貼圖與材質存到 outputFolder，重複執行會覆寫)
     public static void ApplyTo(GameObject model, int mouthCode, string outputFolder)

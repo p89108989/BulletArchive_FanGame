@@ -1,0 +1,24 @@
+using System;
+using UnityEngine;
+
+// 一個角色的武器數值 (CharacterProfile 裡一份，戰鬥開始時由 PlayerLoadout 套到 PlayerLaser)
+[Serializable]
+public struct CharacterWeaponStats
+{
+    [Header("Normal Shot")]
+    [Tooltip("連射 (按住一直射) 或三連射 (半自動)")] public PlayerShotMode shotMode;
+    [Min(0.1f), Tooltip("連射時每秒射出幾發")] public float shotsPerSecond;
+    [Min(1), Tooltip("每發的傷害")] public int shotDamage;
+    [Min(1), Tooltip("三連射：一組幾發")] public int volleyCount;
+    [Min(0.01f), Tooltip("三連射：同一組每發的間隔 (秒)")] public float volleyShotInterval;
+    [Min(0f), Tooltip("三連射：一組射完到下一組的間隔 (秒)")] public float volleyCooldown;
+
+    [Header("Burst (F)")]
+    [Tooltip("綠色光束或綠色全自動子彈")] public PlayerBurstMode burstMode;
+    [Min(0.1f), Tooltip("按下 F 後大招持續的時間 (秒)")] public float burstDuration;
+    [Min(0f), Tooltip("開啟時藍、黃能量各扣多少 (%)")] public float burstEnergyCost;
+    [Min(1), Tooltip("大招每次判定造成的傷害")] public int burstDamagePerTick;
+    [Min(0.01f), Tooltip("大招傷害判定間隔 (秒)")] public float burstTickInterval;
+    [Min(0.1f), Tooltip("綠色子彈：每秒射出幾發")] public float burstShotsPerSecond;
+    [Min(1), Tooltip("綠色子彈：每發的傷害")] public int burstShotDamage;
+}

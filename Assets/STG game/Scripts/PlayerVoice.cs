@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 戰鬥中的角色語音與槍聲：依選到的角色 (GameSelection) 從 voiceSets 挑一組 CharacterVoiceSet。
-// 衝刺、特殊技能 (EX)、受傷 (倒下那一下不算，交給落敗語音)、一般射擊每一發、每隔 moveCheckInterval 秒檢查一次「這段時間有移動」就講移動語音；
+// 衝刺、F 技能 (大招)、Q 技能 (特殊技能)、受傷 (倒下那一下不算，交給落敗語音)、一般射擊每一發、每隔 moveCheckInterval 秒檢查一次「這段時間有移動」就講移動語音；
 // 戰鬥開始 (START)、落敗、勝利結算面板由 BattleFlow 的事件觸發
 public class PlayerVoice : MonoBehaviour
 {
@@ -20,7 +20,8 @@ public class PlayerVoice : MonoBehaviour
     private PlayerMovement movement;
     private PlayerHealth health;
     private PlayerLaser laser;
-    private PlayerDroneStrike droneStrike;
+    // 每個角色的 Q 技能 (只有選到的角色的會觸發)
+    private IChargedSkill[] specialSkills = System.Array.Empty<IChargedSkill>();
     private float moveTimer;
     private float movedDistance;
     private Vector3 lastPosition;
@@ -32,7 +33,7 @@ public class PlayerVoice : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         health = GetComponent<PlayerHealth>();
         laser = GetComponent<PlayerLaser>();
-        droneStrike = GetComponent<PlayerDroneStrike>();
+        specialSkills = GetComponents<IChargedSkill>();
         string id = gameSelection != null && gameSelection.HasSelection ? gameSelection.CharacterId : null;
         voices = CharacterVoiceSet.Find(voiceSets, id);
         lastPosition = transform.position;
@@ -43,7 +44,8 @@ public class PlayerVoice : MonoBehaviour
         if (movement != null) movement.OnDashStarted += HandleDash;
         if (health != null) health.OnDamaged += HandleDamaged;
         if (laser != null) laser.OnShotFired += HandleShot;
-        if (droneStrike != null) droneStrike.OnStrikeStarted += HandleStrike;
+        if (laser != null) laser.OnBurstStarted += HandleBurst;
+        for (int i = 0; i < specialSkills.Length; i++) specialSkills[i].OnSkillStarted += HandleStrike;
         if (battleFlow == null) return;
 
         battleFlow.OnBattleStarted += HandleBattleStarted;
@@ -56,7 +58,8 @@ public class PlayerVoice : MonoBehaviour
         if (movement != null) movement.OnDashStarted -= HandleDash;
         if (health != null) health.OnDamaged -= HandleDamaged;
         if (laser != null) laser.OnShotFired -= HandleShot;
-        if (droneStrike != null) droneStrike.OnStrikeStarted -= HandleStrike;
+        if (laser != null) laser.OnBurstStarted -= HandleBurst;
+        for (int i = 0; i < specialSkills.Length; i++) specialSkills[i].OnSkillStarted -= HandleStrike;
         if (battleFlow == null) return;
 
         battleFlow.OnBattleStarted -= HandleBattleStarted;
@@ -84,6 +87,7 @@ public class PlayerVoice : MonoBehaviour
 
     private void HandleDash() => Say(voices != null ? voices.Dash : null);
     private void HandleStrike() => Say(voices != null ? voices.ExSkill : null);
+    private void HandleBurst() => Say(voices != null ? voices.BurstSkill : null);
 
     private void HandleDamaged()
     {

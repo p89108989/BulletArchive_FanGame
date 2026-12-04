@@ -138,6 +138,35 @@ public static class HealPackBuilder
         return spawn;
     }
 
+    // Toki 的 Q 變身 / 變回時罩住角色的藍色光柱 (同醫療箱的光柱落下，較粗、停留較久) + 地面藍色光環與白藍火花，存成 Prefab
+    public static GameObject BuildArmorTransformFx(string path)
+    {
+        Color blue = new Color(0.3f, 0.7f, 1f, 1f);
+        GameObject root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
+        FxBeamDrop beam = root.AddComponent<FxBeamDrop>();
+        SetFields(beam, ("material", FxMaterial("Fx_Beam_Blue", Shape.Beam, Facing.Axial, blue, 0.7f)), ("height", 80f), ("width", 12f),
+            ("dropTime", Impact), ("holdTime", 0.35f), ("fadeTime", 0.3f), ("playbackSpeed", 1f));
+
+        GameObject burstObject = new GameObject("Burst");
+        burstObject.transform.SetParent(root.transform, false);
+        FxSpriteBurst burst = burstObject.AddComponent<FxSpriteBurst>();
+        SerializedObject burstSettings = new SerializedObject(burst);
+        SerializedProperty emitters = burstSettings.FindProperty("emitters");
+        emitters.arraySize = 2;
+        Emitter(emitters.GetArrayElementAtIndex(0), FxMaterial("Fx_Spark", Shape.Spark, Facing.Billboard, Color.white, 0.8f), Color.white, blue,
+            count: 14, delay: Impact, lifetime: 0.4f, radius: new Vector2(1f, 2f), height: 3f, outward: new Vector2(25f, 45f), upward: new Vector2(5f, 20f),
+            gravity: 0f, drag: 6f, size: new Vector2(3f, 5f), endScale: 0.3f, popTime: 0.04f, spin: 0f, fadeStart: 0.4f, erodeStart: 1f, flat: false);
+        Emitter(emitters.GetArrayElementAtIndex(1), FxMaterial("Fx_Ring_Blue", Shape.Ring, Facing.Object, blue, 0.3f), blue, blue,
+            count: 1, delay: Impact, lifetime: 0.6f, radius: Vector2.zero, height: 0.2f, outward: Vector2.zero, upward: Vector2.zero,
+            gravity: 0f, drag: 0f, size: new Vector2(8f, 8f), endScale: 3f, popTime: 0f, spin: 0f, fadeStart: 0.3f, erodeStart: 1f, flat: true);
+        burstSettings.FindProperty("finish").enumValueIndex = (int)FxSpriteBurst.Finish.Disable;
+        burstSettings.ApplyModifiedPropertiesWithoutUndo();
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+        Object.DestroyImmediate(root);
+        return prefab;
+    }
+
     // 模型縮放到 ModelHeight 高、底部貼地，換上有貼圖的材質
     private static Transform CreateModel(Transform parent)
     {

@@ -60,6 +60,7 @@ public static class BattleHudBuilder
             BuildBossHealthBar(topCenter, font);
             // 最後建：蓋在所有 HUD 上面
             BuildSkillCutIn(root.transform);
+            AddCharacterView(root);
 
             EnsureFolder(System.IO.Path.GetDirectoryName(PrefabPath).Replace('\\', '/'));
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -152,18 +153,20 @@ public static class BattleHudBuilder
     }
 
     // 立繪匯入時是壓縮格式，放大十幾倍會看到 4×4 的壓縮方塊：從原始 PNG 裁出眼睛一帶另存一張不壓縮的小圖給特寫用
-    private static Texture2D BakeCutInFace()
+    private static Texture2D BakeCutInFace() => BakeCutInEyes(CutInFacePath, CutInFaceRect, "CutIn_Rio_Eyes.png");
+
+    // 從立繪 (sourcePath) 裁出眼睛一帶 (像素，左上原點) 另存成不壓縮的小圖 (CutIn 資料夾下的 fileName)；各角色的設定檔也用這個
+    public static Texture2D BakeCutInEyes(string sourcePath, RectInt r, string fileName)
     {
-        Texture2D source = LoadPngFile(CutInFacePath);
+        Texture2D source = LoadPngFile(sourcePath);
         if (source == null) return null;
 
         // 圖片列從下往上存，左上原點的像素範圍要換算
-        RectInt r = CutInFaceRect;
         Texture2D crop = new Texture2D(r.width, r.height, TextureFormat.RGBA32, false);
         crop.SetPixels(source.GetPixels(r.x, source.height - r.y - r.height, r.width, r.height));
         crop.Apply();
         Object.DestroyImmediate(source);
-        return SaveUncompressed(crop, CutInFolder + "/CutIn_Rio_Eyes.png");
+        return SaveUncompressed(crop, CutInFolder + "/" + fileName);
     }
 
     // 技能 HUD 貼圖是黑底 (加亮混合用)，UI 用一般混合會變成黑色方塊：改成白色、亮度當透明度
@@ -740,8 +743,8 @@ public static class BattleHudBuilder
         {
             new CardSpec { kind = SkillCardUI.SkillKind.Dash, name = "Dash", key = "Shift", icon = CleanDashIcon() },
             new CardSpec { isShield = true, name = "Shield", key = "Space", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_SHIELD.png") },
-            new CardSpec { kind = SkillCardUI.SkillKind.Burst, name = "Burst", key = "F", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_EN0004_SCENARIOEXSKILL01.png") },
-            new CardSpec { kind = SkillCardUI.SkillKind.Special, name = "Drone", key = "Q", icon = LoadSpriteFile(SkillIconFolder + "COMMON_SKILLICON_CROSS.png") },
+            new CardSpec { kind = SkillCardUI.SkillKind.Burst, name = "Burst", key = "F", icon = LoadSpriteFile(SkillIconFolder + "調月リオ/COMMON_SKILLICON_EN0004_SCENARIOEXSKILL01.png") },
+            new CardSpec { kind = SkillCardUI.SkillKind.Special, name = "Drone", key = "Q", icon = LoadSpriteFile(SkillIconFolder + "調月リオ/COMMON_SKILLICON_CROSS.png") },
         };
 
         float gaugesHeight = BadgeSize.y * 2f + GaugeRowSpacing;
@@ -1077,6 +1080,44 @@ public static class BattleHudBuilder
         RewireToHud(instance);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
+    }
+
+    // 依這場戰鬥的角色換圖的元件：接上頭像 (左下、對話框)、F / Q 技能卡的圖示與名稱、Q 的特寫。
+    // 重建 HUD 時加在 Prefab 上；已經在場景裡的舊 HUD 也可以直接呼叫 (PlayerLoadoutBuilder)
+    public static CharacterHudView AddCharacterView(GameObject hud)
+    {
+        CharacterHudView view = hud.GetComponent<CharacterHudView>();
+        if (view == null) view = hud.AddComponent<CharacterHudView>();
+
+        SerializedObject settings = new SerializedObject(view);
+        SerializedProperty portraits = settings.FindProperty("portraits");
+        Transform[] portraitObjects = { FindPath(hud.transform, "BottomLeft/PlayerStatus/Portrait"), FindPath(hud.transform, "TopLeft/SkillDialog/Panel/Portrait/Inner/Face") };
+        portraits.arraySize = portraitObjects.Length;
+        for (int i = 0; i < portraitObjects.Length; i++)
+        {
+            portraits.GetArrayElementAtIndex(i).objectReferenceValue = portraitObjects[i] != null ? portraitObjects[i].GetComponent<Image>() : null;
+        }
+
+        settings.FindProperty("burstIcon").objectReferenceValue = FindComponent<Image>(hud.transform, "BottomRight/SkillCards/Card_Burst/Card/Icon");
+        settings.FindProperty("burstName").objectReferenceValue = FindComponent<Text>(hud.transform, "BottomRight/SkillCards/Card_Burst/Card/Label_Name");
+        settings.FindProperty("specialIcon").objectReferenceValue = FindComponent<Image>(hud.transform, "BottomRight/SkillCards/Card_Drone/Card/Icon");
+        settings.FindProperty("specialName").objectReferenceValue = FindComponent<Text>(hud.transform, "BottomRight/SkillCards/Card_Drone/Card/Label_Name");
+        settings.FindProperty("cutIn").objectReferenceValue = hud.GetComponentInChildren<SkillCutIn>(true);
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return view;
+    }
+
+    private static Transform FindPath(Transform root, string path)
+    {
+        Transform found = root.Find(path);
+        if (found == null) Debug.LogWarning("[BattleHudBuilder] HUD 裡找不到 " + path);
+        return found;
+    }
+
+    private static T FindComponent<T>(Transform root, string path) where T : Component
+    {
+        Transform found = FindPath(root, path);
+        return found != null ? found.GetComponent<T>() : null;
     }
 
     // HUD 以外的物件指向 HUD 的連結 (以及 HUD 指向外面的)：舊 HUD 刪掉後會斷，全部接到新的實例

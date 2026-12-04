@@ -5,32 +5,30 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // 建立 Rio 的特殊技能「無人機轟炸」(Tools/STG/Build Drone Strike)：
-// 1. 無人機 Prefab：CH0158 (Rio) 的無人機模型；登場演出 Prefab：CH0158 原作無人機動畫的開頭
+// 1. 無人機組 Prefab：CH0158 (Rio) 的兩台無人機 + 原作演出動畫 (降下 → 繞圈 → 飛走)，白色材質
 // 2. 次數道具 Prefab (青色發光方塊，浮動旋轉)；盾兵的掉落由 ShieldTrooperBuilder 接上
 // 3. 戰鬥場景的玩家掛上 PlayerDroneStrike (爆炸特效、音效)，並重建盾兵讓它掉道具
 // 戰鬥場景有未存的修改時只建 Prefab、不動場景；可重複執行
 public static class DroneStrikeBuilder
 {
     private const string Folder = "Assets/STG game/resources/prefab/DroneStrike";
-    private const string DronePath = Folder + "/Drone_CH0158.prefab";
-    private const string EscortPath = Folder + "/DroneEscort_CH0158.prefab";
+    private const string SortiePath = Folder + "/DroneSortie_CH0158.prefab";
+    private const string MuzzleFirePath = Folder + "/Drone_MuzzleFire.prefab";
     private const string Ch0158Folder = "Assets/STG game/resources/model/CH0331_調月リオ/CH0158_調月リオ/";
     private const string DroneModelPath = Ch0158Folder + "bundles/Assets/_MX/Characters/CH0158/Animation/CH0158_Exs_Drone.glb";
     private const string DroneClipPath = Ch0158Folder + "Animation/CH0158_Exs_Drone.anim";
     // 模型裡動畫套用的節點 (動畫路徑從這裡算起)
     private const string DroneRig = "CH0158_Exs_Drone";
-    // 攻擊無人機約 5m 寬、登場演出放大 15 倍：俯視鏡頭很遠，照角色比例 (原作角色約 1.6m，這裡 Rio 約 11m) 會小到只剩一個點
-    private const float DroneScale = 30f;
-    private const float EscortScale = 15f;
-    // 登場演出播原作動畫的前 1 秒 (兩台無人機從上方降到角色身邊)，對上特寫的長度
-    private const float EscortEndTime = 1f;
+    // 自發光強度 (乘在貼圖上)：太高會變成整片白光，看不出機身的明暗
+    private const float DroneEmission = 0.45f;
+    // 無人機機身的放大倍率 (疊在依目標體型的縮放上)：約 8~10m 寬，和砲台差不多大
+    private const float DroneBodyScale = 5f;
     public const string PickupPath = Folder + "/DroneChargePickup.prefab";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
     private const string ExplosionPrefabPath = "Assets/STG game/resources/prefab/EnemyExplosion.prefab";
     private const string PickupEffectPath = "Assets/STG game/resources/prefab/HealPack/HealPack_Pickup.prefab";
     private const string AudioFolder = "Assets/STG game/resources/Audio/";
     private const string RioAudioFolder = "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/Characters/CH0331/Audio_CH0331/";
-    private const string RioVoicePath = "Assets/STG game/resources/Audio/Voices/Voice_CH0331.asset";
     private static readonly Color DroneCyan = new Color(0.2f, 0.85f, 1f);
 
     [MenuItem("Tools/STG/Build Drone Strike")]
@@ -39,57 +37,61 @@ public static class DroneStrikeBuilder
         if (EditorApplication.isPlaying) return;
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/STG game/resources/prefab", "DroneStrike");
 
-        GameObject drone = BuildDrone();
-        GameObject escort = BuildEscort();
+        GameObject sortie = BuildSortie();
+        // 舊版：從 Rio 飛過去的單台無人機、Rio 身邊的登場演出
         AssetDatabase.DeleteAsset(Folder + "/Drone_Placeholder.prefab");
+        AssetDatabase.DeleteAsset(Folder + "/Drone_CH0158.prefab");
+        AssetDatabase.DeleteAsset(Folder + "/DroneEscort_CH0158.prefab");
         BuildPickup();
-        SetRioExSkillVoice();
+        // 各角色 F / Q 技能語音 (Rio 的 Q = ch0331_exskill_2) 統一由 GameplayAudioSetup 設定
+        GameplayAudioSetup.GetOrCreateVoiceSets();
         AssetDatabase.SaveAssets();
-        WirePlayer(drone, escort);
+        WirePlayer(sortie);
         ShieldTrooperBuilder.Build();
         Debug.Log("[DroneStrikeBuilder] 已建立無人機轟炸");
     }
 
-    // 攻擊用的無人機：CH0158 (Rio) 的無人機模型，模型裡有左右兩台 (綁在 bone_dron_L / R)，只留左邊那台、放到原點
-    private static GameObject BuildDrone()
+    // 一組無人機 (左右兩台)：CH0158 原作的無人機演出 (從上方降下 → 繞圈 → 往上飛走) 整段播完後移除；
+    // 實際大小由 PlayerDroneStrike 依目標體型縮放 (這裡是 1 倍)
+    private static GameObject BuildSortie()
     {
-        GameObject root = new GameObject("Drone_CH0158");
+        GameObject root = new GameObject("DroneSortie_CH0158");
         try
         {
             GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(DroneModelPath));
             model.transform.SetParent(root.transform, false);
-            model.transform.localScale = Vector3.one * DroneScale;
-            Transform right = model.transform.Find(DroneRig + "/bone_root/bone_dron_R");
-            if (right != null) right.localScale = Vector3.zero;
-            Transform left = model.transform.Find(DroneRig + "/bone_root/bone_dron_L");
-            if (left != null) model.transform.localPosition = -root.transform.InverseTransformPoint(left.position);
-            NoShadows(model);
-            return PrefabUtility.SaveAsPrefabAsset(root, DronePath);
-        }
-        finally
-        {
-            Object.DestroyImmediate(root);
-        }
-    }
+            Material body = DroneBodyMaterial();
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.sharedMaterial = body;
+            }
 
-    // 發動時在 Rio 身邊播的登場演出：CH0158 原作的無人機動畫開頭 (兩台從上方降到角色身邊)，配合 Rio 的身高放大，播完自己移除
-    private static GameObject BuildEscort()
-    {
-        GameObject root = new GameObject("DroneEscort_CH0158");
-        try
-        {
-            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(DroneModelPath));
-            model.transform.SetParent(root.transform, false);
-            model.transform.localScale = Vector3.one * EscortScale;
-            NoShadows(model);
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(DroneClipPath);
             ClipSegmentPlayer player = root.AddComponent<ClipSegmentPlayer>();
             SerializedObject settings = new SerializedObject(player);
-            settings.FindProperty("clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AnimationClip>(DroneClipPath);
+            settings.FindProperty("clip").objectReferenceValue = clip;
             settings.FindProperty("target").objectReferenceValue = model.transform.Find(DroneRig).gameObject;
             settings.FindProperty("startTime").floatValue = 0f;
-            settings.FindProperty("endTime").floatValue = EscortEndTime;
+            settings.FindProperty("endTime").floatValue = clip != null ? clip.length : 6.33f;
             settings.ApplyModifiedPropertiesWithoutUndo();
-            return PrefabUtility.SaveAsPrefabAsset(root, EscortPath);
+
+            // 繞圈半徑收緊 + 開火火光 (沿用盾兵的槍口火光)
+            DroneSortieVisual visual = root.AddComponent<DroneSortieVisual>();
+            SerializedObject visualSettings = new SerializedObject(visual);
+            // 模型裡左右兩台共用一個網格：只用左邊那台，右邊那台每幀縮成 0
+            SerializedProperty drones = visualSettings.FindProperty("drones");
+            drones.arraySize = 1;
+            drones.GetArrayElementAtIndex(0).objectReferenceValue = model.transform.Find(DroneRig + "/bone_root/bone_dron_L");
+            SerializedProperty hidden = visualSettings.FindProperty("hiddenDrones");
+            hidden.arraySize = 1;
+            hidden.GetArrayElementAtIndex(0).objectReferenceValue = model.transform.Find(DroneRig + "/bone_root/bone_dron_R");
+            visualSettings.FindProperty("muzzleFlashPrefab").objectReferenceValue = BuildMuzzleFire();
+            visualSettings.FindProperty("flashScale").floatValue = 1f;
+            // 機身另外放大 (繞圈路徑與高度不變)：俯視鏡頭很遠，照動畫比例只有一個小白點
+            visualSettings.FindProperty("bodyScale").floatValue = DroneBodyScale;
+            visualSettings.ApplyModifiedPropertiesWithoutUndo();
+            return PrefabUtility.SaveAsPrefabAsset(root, SortiePath);
         }
         finally
         {
@@ -97,9 +99,76 @@ public static class DroneStrikeBuilder
         }
     }
 
-    private static void NoShadows(GameObject target)
+    // 無人機開火的火光：往開火方向噴出的橘色火舌 (STG/FxSprite 的 Flame 形狀、Forward 朝向) + 槍口一小團橘色光暈，播完刪除
+    private static GameObject BuildMuzzleFire()
     {
-        foreach (Renderer renderer in target.GetComponentsInChildren<Renderer>(true)) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        GameObject root = new GameObject("Drone_MuzzleFire");
+        try
+        {
+            FxSpriteBurst burst = root.AddComponent<FxSpriteBurst>();
+            SerializedObject settings = new SerializedObject(burst);
+            SerializedProperty emitters = settings.FindProperty("emitters");
+            emitters.arraySize = 2;
+            Color orange = new Color(1f, 0.56f, 0.1f, 1f);
+            Color amber = new Color(1f, 0.76f, 0.2f, 1f);
+            ShieldTrooperBuilder.Emitter(emitters.GetArrayElementAtIndex(0), FxMaterial("Fx_Flame", 6, 3, 0.85f), orange, amber,
+                2, 0f, 0.12f, Vector2.zero, 0f, Vector2.zero, Vector2.zero, 0f, new Vector2(3.5f, 4.8f), 1.3f, 0.025f, 0f, 0.35f);
+            ShieldTrooperBuilder.Emitter(emitters.GetArrayElementAtIndex(1), FxMaterial("Fx_FireGlow", 0, 1, 0.25f), amber, orange,
+                1, 0f, 0.09f, Vector2.zero, 0f, Vector2.zero, Vector2.zero, 0f, new Vector2(2f, 2f), 1.2f, 0.02f, 0f, 0.3f);
+            settings.FindProperty("finish").enumValueIndex = (int)FxSpriteBurst.Finish.Destroy;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            return PrefabUtility.SaveAsPrefabAsset(root, MuzzleFirePath);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static Material FxMaterial(string name, int shape, int facing, float whiteCore)
+    {
+        string path = Folder + "/" + name + ".mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("STG/FxSprite"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+
+        material.SetFloat("_Shape", shape);
+        material.SetFloat("_Billboard", facing);
+        material.SetFloat("_WhiteCore", whiteCore);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    // glb 的材質是金屬度 1，在 URP 光照下幾乎全黑：改用同一張調色盤貼圖、金屬度 0 的 Lit，加一點同貼圖的自發光讓陰影面也是白的
+    private static Material DroneBodyMaterial()
+    {
+        Texture texture = null;
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(DroneModelPath))
+        {
+            if (asset is Texture2D found) texture = found;
+        }
+
+        string path = Folder + "/Drone_CH0158_Body.mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+
+        material.SetTexture("_BaseMap", texture);
+        material.SetColor("_BaseColor", Color.white);
+        material.SetFloat("_Metallic", 0f);
+        material.SetFloat("_Smoothness", 0.35f);
+        material.SetTexture("_EmissionMap", texture);
+        material.SetColor("_EmissionColor", Color.white * DroneEmission);
+        material.EnableKeyword("_EMISSION");
+        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     private static void BuildPickup()
@@ -133,27 +202,8 @@ public static class DroneStrikeBuilder
         }
     }
 
-    // Rio 發動 EX 技能的語音
-    private static void SetRioExSkillVoice()
-    {
-        CharacterVoiceSet rio = AssetDatabase.LoadAssetAtPath<CharacterVoiceSet>(RioVoicePath);
-        if (rio == null)
-        {
-            Debug.LogWarning("[DroneStrikeBuilder] 找不到 Rio 的語音設定 " + RioVoicePath);
-            return;
-        }
-
-        string voice = RioAudioFolder.Replace("Audio_CH0331/", "") + "ch0331_exskill_1.ogg";
-        string[] found = AssetDatabase.FindAssets("ch0331_exskill_1 t:AudioClip", new[] { "Assets/STG game/resources/model/CH0331_調月リオ" });
-        if (found.Length > 0) voice = AssetDatabase.GUIDToAssetPath(found[0]);
-        SerializedObject settings = new SerializedObject(rio);
-        SetSound(settings, "exSkill", voice, 1f, 0f);
-        settings.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(rio);
-    }
-
     // 戰鬥場景的玩家 (有 PlayerLaser 的物件) 掛上無人機轟炸
-    private static void WirePlayer(GameObject drone, GameObject escort)
+    private static void WirePlayer(GameObject sortie)
     {
         Scene scene = SceneManager.GetSceneByPath(ScenePath);
         bool wasOpen = scene.IsValid() && scene.isLoaded;
@@ -184,8 +234,9 @@ public static class DroneStrikeBuilder
             if (strike == null) strike = laser.gameObject.AddComponent<PlayerDroneStrike>();
             SerializedObject settings = new SerializedObject(strike);
             settings.FindProperty("cutIn").objectReferenceValue = cutIn;
-            settings.FindProperty("dronePrefab").objectReferenceValue = drone;
-            settings.FindProperty("escortPrefab").objectReferenceValue = escort;
+            settings.FindProperty("sortiePrefab").objectReferenceValue = sortie;
+            // 俯視鏡頭很遠：照角色比例會小到只剩一個點
+            settings.FindProperty("scaleRange").vector2Value = new Vector2(16f, 36f);
             settings.FindProperty("impactEffectPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPrefabPath);
             SetSound(settings, "launchSound", RioAudioFolder + "SFX_CH0331_Ex_Cast.ogg", 0.8f, 0f);
             SetSound(settings, "impactSound", RioAudioFolder + "SFX_CH0331_Ex_Hit_01.ogg", 0.6f, 0.05f);

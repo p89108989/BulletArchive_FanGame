@@ -26,7 +26,6 @@ Material:
     m_Ints: []
     m_Floats:
     - _BoltCount: 6
-    - _CustomTime: 0
     - _FlickerRate: 14
     - _Jitter: 0.1
     - _RimWidth: 2.2
@@ -34,7 +33,6 @@ Material:
     - _Speed: 9.375
     - _Thickness: 0.045
     - _Twist: 0.002
-    - _UseCustomTime: 1
     - _Visible: 0.85
     m_Colors:
     - _BoltColor: {r: 0.04, g: 0.01, b: 0.02, a: 0.95}

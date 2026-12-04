@@ -634,7 +634,7 @@ public static class ShieldTrooperBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void Emitter(SerializedProperty emitter, Material material, Color colorA, Color colorB, int count, float delay, float lifetime,
+    internal static void Emitter(SerializedProperty emitter, Material material, Color colorA, Color colorB, int count, float delay, float lifetime,
         Vector2 radius, float height, Vector2 outward, Vector2 upward, float drag, Vector2 size, float endScale, float popTime, float spin, float fadeStart)
     {
         emitter.FindPropertyRelative("material").objectReferenceValue = material;

@@ -16,6 +16,9 @@ public static class TankPrefabBuilder
     private const string ModelPath = "Assets/STG game/resources/model/Enemy_HelmetTank_Cannon/bundles/Assets/_MX/AddressableAsset/Character/HeavyTank01_Helmet_Cannon/HeavyTank01_Helmet_Cannon.glb";
     private const string ControllerPath = "Assets/STG game/resources/prefab/Tank.controller";
     private const string AppearClipPath = "Assets/STG game/resources/prefab/Tank_Appear_Once.anim";
+    private const string DestroyClipPath = "Assets/STG game/resources/prefab/Tank/Tank_Destroy_Once.anim";
+    private const string FireClipPath = "Assets/STG game/resources/prefab/Tank/Tank_Fire_Once.anim";
+    private const string WeaponMaskPath = "Assets/STG game/resources/prefab/Tank/Tank_Weapon.mask";
     private const string ClipPrefix = "HeavyTank01_Helmet_Cannon_";
     private const string SmokeMaterialPath = "Assets/STG game/resources/prefab/AreaStrike/Explosion_Smoke.mat";
     private const string DeathEffectPath = "Assets/STG game/resources/prefab/EnemyExplosion.prefab";
@@ -151,6 +154,17 @@ public static class TankPrefabBuilder
         return animator;
     }
 
+    // 只重建動畫控制器 (就地更新同一個檔案)：Prefab 與場景上的戰車都不用動
+    [MenuItem("Tools/STG/Build Tank Animator")]
+    private static void BuildAnimatorOnly()
+    {
+        if (EditorApplication.isPlaying) return;
+
+        BuildController();
+        AssetDatabase.SaveAssets();
+        Debug.Log("[TankPrefabBuilder] 已重建 " + ControllerPath);
+    }
+
     private static AnimatorController BuildController()
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
@@ -158,8 +172,13 @@ public static class TankPrefabBuilder
 
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
         foreach (ChildAnimatorState child in machine.states) machine.RemoveState(child.state);
+        foreach (AnimatorStateTransition transition in machine.anyStateTransitions) machine.RemoveAnyStateTransition(transition);
+        while (controller.layers.Length > 1) controller.RemoveLayer(controller.layers.Length - 1);
         while (controller.parameters.Length > 0) controller.RemoveParameter(0);
         controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
+        controller.AddParameter("IsAiming", AnimatorControllerParameterType.Bool);
+        controller.AddParameter("Fire", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Destroyed", AnimatorControllerParameterType.Trigger);
 
         AnimatorState idle = machine.AddState("Idle");
         idle.motion = FindClip("Normal_Idle");
@@ -180,8 +199,85 @@ public static class TankPrefabBuilder
         AddBoolTransition(idle, move, true);
         AddBoolTransition(move, idle, false);
 
+        // 鎖定玩家時瞄準 (Normal_Attack_Delay 循環)，衝出去時 IsAiming 關掉、IsMoving 打開
+        AnimatorState aim = machine.AddState("Aim");
+        aim.motion = FindClip("Normal_Attack_Delay");
+        AddCondition(idle.AddTransition(aim), 0.2f, "IsAiming", true);
+        AddCondition(appear.AddTransition(aim), 0.2f, "IsAiming", true);
+        AddCondition(aim.AddTransition(idle), 0.15f, "IsAiming", false);
+        AddBoolTransition(aim, move, true);
+
+        // 被擊毀：殘骸原地播損毀動作 (播一次停在最後)
+        AnimatorState destroy = machine.AddState("Destroy");
+        destroy.motion = AnimationClipCopies.CreateNonLoopingCopy(FindClip("Vital_Destroy"), DestroyClipPath);
+        AnimatorStateTransition toDestroy = machine.AddAnyStateTransition(destroy);
+        toDestroy.hasExitTime = false;
+        toDestroy.hasFixedDuration = true;
+        toDestroy.duration = 0.1f;
+        toDestroy.canTransitionToSelf = false;
+        toDestroy.AddCondition(AnimatorConditionMode.If, 0f, "Destroyed");
+        // 下一輪重新出場時 TankCharge 直接 Play(Appear)，不需要離開 Destroy 的過渡
+
+        BuildWeaponLayer(controller);
         EditorUtility.SetDirty(controller);
         return controller;
+    }
+
+    // 砲塔層 (只蓋砲塔骨骼 Bone_Weapon_Head 以下)：衝撞開始時開一砲 (Normal_Attack_Ing 的砲管後座)，履帶照跑移動動畫
+    private static void BuildWeaponLayer(AnimatorController controller)
+    {
+        AnimatorStateMachine machine = new AnimatorStateMachine { name = "Weapon", hideFlags = HideFlags.HideInHierarchy };
+        AssetDatabase.AddObjectToAsset(machine, controller);
+        AnimatorState empty = machine.AddState("Empty");
+        AnimatorState fire = machine.AddState("Fire");
+        fire.motion = AnimationClipCopies.CreateNonLoopingCopy(FindClip("Normal_Attack_Ing"), FireClipPath);
+        machine.defaultState = empty;
+
+        AnimatorStateTransition toFire = machine.AddAnyStateTransition(fire);
+        toFire.hasExitTime = false;
+        toFire.hasFixedDuration = true;
+        toFire.duration = 0.05f;
+        toFire.canTransitionToSelf = false;
+        toFire.AddCondition(AnimatorConditionMode.If, 0f, "Fire");
+        AnimatorStateTransition done = fire.AddTransition(empty);
+        done.hasExitTime = true;
+        done.exitTime = 0.9f;
+        done.hasFixedDuration = true;
+        done.duration = 0.2f;
+
+        controller.AddLayer(new AnimatorControllerLayer
+        {
+            name = "Weapon",
+            stateMachine = machine,
+            avatarMask = BuildWeaponMask(),
+            blendingMode = AnimatorLayerBlendingMode.Override,
+            defaultWeight = 1f,
+        });
+    }
+
+    // 遮罩路徑相對於 Animator 所在的 glb 根物件
+    private static AvatarMask BuildWeaponMask()
+    {
+        AvatarMask mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(WeaponMaskPath);
+        if (mask == null)
+        {
+            mask = new AvatarMask();
+            AssetDatabase.CreateAsset(mask, WeaponMaskPath);
+        }
+
+        mask.transformCount = 0;
+        mask.AddTransformPath(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath).transform, true);
+        for (int i = 0; i < mask.transformCount; i++) mask.SetTransformActive(i, mask.GetTransformPath(i).Contains("Bone_Weapon_Head"));
+        EditorUtility.SetDirty(mask);
+        return mask;
+    }
+
+    private static void AddCondition(AnimatorStateTransition transition, float duration, string parameter, bool value)
+    {
+        transition.hasExitTime = false;
+        transition.hasFixedDuration = true;
+        transition.duration = duration;
+        transition.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, parameter);
     }
 
     private static void AddBoolTransition(AnimatorState from, AnimatorState to, bool moving)

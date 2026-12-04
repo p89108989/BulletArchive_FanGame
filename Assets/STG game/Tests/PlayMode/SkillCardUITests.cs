@@ -119,4 +119,18 @@ public class SkillCardUITests
         Assert.IsTrue(dim.gameObject.activeSelf);
         Assert.IsFalse(seconds.gameObject.activeSelf);
     }
+
+    // 玩家身上有無人機轟炸，但這場選的是別的角色 (PlayerLoadout 把它停用了)：一樣上鎖
+    [UnityTest]
+    public IEnumerator SpecialCard_WhenTheSkillIsDisabled_IsLocked()
+    {
+        PlayerDroneStrike strike = player.AddComponent<PlayerDroneStrike>();
+        strike.enabled = false;
+        SkillCardUI ui = CreateCard(SkillCardUI.SkillKind.Special, out Image dim, out _, out _, out GameObject lockIcon);
+        TestUtil.SetField(ui, "playerDroneStrike", strike);
+        yield return null;
+
+        Assert.IsTrue(lockIcon.activeSelf);
+        Assert.IsTrue(dim.gameObject.activeSelf);
+    }
 }

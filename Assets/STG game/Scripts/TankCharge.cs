@@ -4,7 +4,8 @@ using UnityEngine;
 // 戰車衝撞攻擊 (每隔固定時間一輪)：
 // 在場內挑一個落點並顯示落地警示 → 播放 Appear 動畫從高空墜落、落地揚起煙塵 (落點內的玩家受傷) →
 // 鎖定玩家數秒 (車身轉向玩家，前方顯示長條形衝撞警示區) → 方向定住後直線衝刺，撞到玩家造成傷害 →
-// 衝出場地邊界後往下墜落並隱藏，等下一輪。被擊毀時播放爆炸並提早結束這一輪。
+// 衝出場地邊界後往下墜落並隱藏，等下一輪。鎖定時播瞄準動作、衝出去的瞬間砲塔開一砲。
+// 被擊毀時爆炸、殘骸原地播損毀動作後隱藏，提早結束這一輪。
 // Boss 戰期間不再出場，若正在場上則揚起煙塵後撤離 (直接隱藏)
 [RequireComponent(typeof(EnemyHealth))]
 public class TankCharge : MonoBehaviour, ICombatPhaseListener
@@ -17,6 +18,7 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
     [SerializeField, Tooltip("被擊毀或撞牆時生成的爆炸特效 Prefab，可留空")] private GameObject deathEffectPrefab;
     [SerializeField, Tooltip("爆炸特效縮放 (特效以半徑 10 的範圍設計)")] private float deathEffectScale = 1f;
     [SerializeField, Tooltip("爆炸特效存在多久後刪除 (秒)")] private float deathEffectLifetime = 4f;
+    [SerializeField, Min(0f), Tooltip("被擊毀後殘骸留在原地播損毀動作的時間 (秒)，之後才隱藏")] private float wreckDuration = 2.2f;
     [SerializeField, Tooltip("鎖定目標，留空時會自動抓場景中 Tag 為 Player 的角色")] private Transform target;
 
     [Header("Schedule")]
@@ -67,6 +69,9 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
 
     private static readonly int AppearStateHash = Animator.StringToHash("Appear");
     private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
+    private static readonly int IsAimingHash = Animator.StringToHash("IsAiming");
+    private static readonly int FireHash = Animator.StringToHash("Fire");
+    private static readonly int DestroyedHash = Animator.StringToHash("Destroyed");
 
     private readonly Collider[] overlapBuffer = new Collider[8];
     private readonly Collider[] crushBuffer = new Collider[16];
@@ -185,9 +190,15 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
         if (moveSound != null) moveSound.SetPlaying(moving);
     }
 
-    // 車身持續轉向玩家，前方的衝撞警示區跟著轉並隨倒數填滿；倒數結束後方向定住再停頓一下
+    private void SetAiming(bool aiming)
+    {
+        if (animator != null && animator.isActiveAndEnabled) animator.SetBool(IsAimingHash, aiming);
+    }
+
+    // 車身持續轉向玩家，前方的衝撞警示區跟著轉並隨倒數填滿；倒數結束後方向定住再停頓一下 (這段播瞄準動作)
     private IEnumerator LockOn()
     {
+        SetAiming(true);
         warning.Show(transform.position, transform.forward, LaneLength(), bodyWidth, polarity);
 
         for (float elapsed = 0f; elapsed < lockDuration; elapsed += Time.deltaTime)
@@ -214,6 +225,9 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
         hasHitTarget = false;
         float speed = 0f;
         Vector3 forward = transform.forward;
+        // 衝出去的瞬間砲塔開一砲 (砲管後座，只蓋砲塔層，履帶照跑)
+        SetAiming(false);
+        if (animator != null && animator.isActiveAndEnabled) animator.SetTrigger(FireHash);
         SetMoving(true);
 
         while (IsInsideArena(transform.position))
@@ -307,16 +321,33 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
         warning.Hide();
     }
 
-    // 被擊毀：播放爆炸、隱藏車身並結束這一輪，間隔後再出場
+    // 被擊毀：爆炸、殘骸原地播損毀動作 wreckDuration 秒後隱藏，結束這一輪，間隔後再出場
     private void HandleDied()
     {
-        if (modelRoot.activeSelf) SpawnExplosion();
+        bool onField = modelRoot.activeSelf;
+        if (onField) SpawnExplosion();
 
         StopAllCoroutines();
         SetMoving(false);
-        modelRoot.SetActive(false);
+        SetAiming(false);
         warning.Hide();
+        if (onField && animator != null && animator.isActiveAndEnabled)
+        {
+            animator.SetTrigger(DestroyedHash);
+            StartCoroutine(HideWreck());
+        }
+        else
+        {
+            modelRoot.SetActive(false);
+        }
+
         if (!isBossPhase) StartCoroutine(AppearLoop(appearInterval));
+    }
+
+    private IEnumerator HideWreck()
+    {
+        yield return new WaitForSeconds(wreckDuration);
+        modelRoot.SetActive(false);
     }
 
     // Boss 戰：取消這一輪 (在場上的話揚起煙塵後消失) 並停止出場；回到一般戰鬥後隔一個出場間隔再出場
@@ -335,6 +366,8 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
             return;
         }
 
+        // 殘骸還在 (損毀動作被中斷) 就直接收掉
+        modelRoot.SetActive(false);
         StartCoroutine(AppearLoop(appearInterval));
     }
 

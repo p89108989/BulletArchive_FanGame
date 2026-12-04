@@ -22,6 +22,15 @@ public class MouthTileTests
         Assert.AreEqual(new RectInt(384, 0, 128, 128), rect);
     }
 
+    // BA 的 EyeMouth 材質用 _MouthTileTex 的位移 (MouthDefaultUV，左下為原點、一格 0.125) 指定預設嘴型
+    [Test]
+    public void FromUvOffset_ConvertsBottomLeftOffsetsToCodes()
+    {
+        Assert.AreEqual(103, MouthTile.FromUvOffset(new Vector2(0.125f, 0.5f)), "Rio / Toki");
+        Assert.AreEqual(701, MouthTile.FromUvOffset(new Vector2(0.875f, 0.75f)), "Arisu");
+        Assert.AreEqual(4, MouthTile.FromUvOffset(new Vector2(0f, 0.375f)), "Wakamo");
+    }
+
     [Test]
     public void InvalidCodes_AreRejected()
     {

@@ -49,6 +49,9 @@ public static class GameplayAudioSetup
             SetSound(serialized, "defeat", lower + "_tactic_defeat_1", 1f);
             SetSound(serialized, "damage", lower + "_battle_damage_1", 1f);
             SetSound(serialized, "basicAttack", "SFX_Common_HG_Suppressed_01", 0.25f);
+            // F 技能 = EX 語音 1、Q 技能 = EX 語音 2 (Arisu 的檔名多一段變化編號，例如 ch0334_exskill_1_1)
+            SetSound(serialized, "burstSkill", ExSkillLine(lower, 1), 1f);
+            SetSound(serialized, "exSkill", ExSkillLine(lower, 2), 1f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(set);
             sets[i] = set;
@@ -218,6 +221,18 @@ public static class GameplayAudioSetup
         sound.FindPropertyRelative("clip").objectReferenceValue = FindClip(clipName);
         sound.FindPropertyRelative("volume").floatValue = volume;
         sound.FindPropertyRelative("minInterval").floatValue = minInterval;
+    }
+
+    // chxxxx_exskill_n，沒有的話用第一個變化 chxxxx_exskill_n_1
+    private static string ExSkillLine(string lowerId, int index)
+    {
+        string name = lowerId + "_exskill_" + index;
+        foreach (string guid in AssetDatabase.FindAssets(name + " t:AudioClip"))
+        {
+            if (System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)) == name) return name;
+        }
+
+        return name + "_1";
     }
 
     // 依檔名 (不含副檔名) 在整個專案找音檔

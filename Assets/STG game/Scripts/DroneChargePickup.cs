@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// 無人機轟炸的次數道具：特殊敵人 (盾兵等) 被打倒時掉在原地 (DroneChargeDrop)，
-// 玩家碰到就回復 chargeAmount 次並消失；次數已滿時留在地上，等用掉再撿。
+// Q 特殊技能的次數道具 (Rio 的無人機轟炸、Toki 的外骨骼裝甲都用它)：特殊敵人 (盾兵等) 被打倒時掉在原地 (DroneChargeDrop)，
+// 玩家碰到就回復這場角色的 Q 技能 chargeAmount 次並消失；次數已滿時留在地上，等用掉再撿。
 // 用 OnTriggerStay：玩家站在上面時用掉次數，也能馬上撿到
 [RequireComponent(typeof(Collider))]
 public class DroneChargePickup : MonoBehaviour
@@ -18,6 +18,7 @@ public class DroneChargePickup : MonoBehaviour
     [SerializeField, Tooltip("被撿起時生成的特效 Prefab，可留空")] private GameObject pickupEffect;
     [SerializeField, Tooltip("撿起的聲音")] private SoundEffect pickupSound = new SoundEffect();
 
+    private static readonly System.Collections.Generic.List<IChargedSkill> skillBuffer = new System.Collections.Generic.List<IChargedSkill>();
     private Vector3 modelBase;
     private float age;
 
@@ -39,11 +40,23 @@ public class DroneChargePickup : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
-        PlayerDroneStrike strike = other.GetComponentInParent<PlayerDroneStrike>();
-        if (strike == null || !strike.AddCharges(chargeAmount)) return;
+        IChargedSkill skill = EquippedSkill(other);
+        if (skill == null || !skill.AddCharges(chargeAmount)) return;
 
         pickupSound.Play();
         if (pickupEffect != null) Instantiate(pickupEffect, transform.position, Quaternion.identity).SetActive(true);
         Destroy(gameObject);
+    }
+
+    // 玩家身上可能同時有幾個角色的 Q 元件，只有這場選到的角色的是開著的
+    private static IChargedSkill EquippedSkill(Collider other)
+    {
+        other.GetComponentsInParent(false, skillBuffer);
+        for (int i = 0; i < skillBuffer.Count; i++)
+        {
+            if (skillBuffer[i].IsEquipped) return skillBuffer[i];
+        }
+
+        return null;
     }
 }

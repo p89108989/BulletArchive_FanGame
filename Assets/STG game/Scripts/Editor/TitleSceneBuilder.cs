@@ -26,8 +26,6 @@ public static class TitleSceneBuilder
     private const string SkyMeshPath = "Assets/STG game/resources/skybox/SM_Skybox.FBX";
     private const string SkyMaterialPath = "Assets/STG game/resources/skybox/Materials/MI_Skybox_v3_Inst.mat";
     private const string NextSceneName = "CharacterSelect";
-    // 待機時的嘴型 (與選角場景相同)
-    private const int MouthCode = 401;
 
     // ---- 鏡頭：放低、略微仰視，讓後方的 Boss 有壓迫感 ----
     private static readonly Vector3 CameraPosition = new Vector3(0f, 4f, 0f);
@@ -341,7 +339,8 @@ public static class TitleSceneBuilder
         root.transform.SetPositionAndRotation(RioPlacement.position, Quaternion.Euler(0f, RioRootYaw, 0f));
         GameObject model = Spawn(RioPath, "CH0331", RioPlacement);
         model.transform.SetParent(root.transform, true);
-        CharacterMouthBaker.ApplyTo(model, MouthCode, MouthFolder);
+        FxMeshHider.ApplyTo(model);
+        CharacterMouthBaker.ApplyTo(model, "CH0331", MouthFolder);
         NonMetalMaterials.ApplyTo(model, MaterialFolder);
         BakePose(model, RioPath, RioPose, RioPoseTime);
         model.transform.localPosition = Vector3.zero;
@@ -722,7 +721,8 @@ public static class TitleSceneBuilder
         GameObject wakamo = (GameObject)PrefabUtility.InstantiatePrefab(asset);
         wakamo.name = "Wakamo";
         wakamo.transform.SetParent(model.transform, false);
-        CharacterMouthBaker.ApplyTo(wakamo, MouthCode, MouthFolder);
+        FxMeshHider.ApplyTo(wakamo);
+        CharacterMouthBaker.ApplyTo(wakamo, "CH0175", MouthFolder);
         NonMetalMaterials.ApplyTo(wakamo, MaterialFolder);
         BakePose(wakamo, WakamoPath, WakamoPose, WakamoPoseTime);
         wakamo.transform.localPosition = WakamoDeckPosition;

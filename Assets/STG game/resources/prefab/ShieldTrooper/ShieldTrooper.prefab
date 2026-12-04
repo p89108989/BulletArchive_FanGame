@@ -95,7 +95,7 @@ MonoBehaviour:
   - {fileID: 2750994698405527829}
   blueColor: {r: 0.25, g: 0.6, b: 1, a: 0.55}
   yellowColor: {r: 1, g: 0.8, b: 0.15, a: 0.55}
-  reflectedBulletPrefab: {fileID: 3744837953728060953, guid: ec6934cb8ec0e404bbccfbc6e534c04b, type: 3}
+  reflectedBulletPrefab: {fileID: 3744837953728060953, guid: 37a4f47aae716904da69758c432cc085, type: 3}
   reflectSpeed: 37.5
   reflectDamage: 2
   aimHeight: 5.8

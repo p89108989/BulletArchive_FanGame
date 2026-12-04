@@ -39,6 +39,8 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     public event System.Action OnDefeated;
     // 勝利後結算面板出現時
     public event System.Action OnVictoryResultsShown;
+    // 打完最後一隻 Boss、VICTORY 字卡出現時 (勝利動作；這時遊戲時間已暫停)
+    public event System.Action OnVictoryStarted;
 
     private bool victory;
 
@@ -109,6 +111,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
         victory = true;
         GameAudio.PlayMusic(victoryMusic);
         End(victoryWord);
+        OnVictoryStarted?.Invoke();
     }
 
     // 落敗沒有專屬 BGM：戰鬥 BGM 淡出

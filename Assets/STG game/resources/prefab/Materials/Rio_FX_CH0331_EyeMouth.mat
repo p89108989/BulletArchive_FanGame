@@ -40,7 +40,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - baseColorTexture:
-        m_Texture: {fileID: 2800000, guid: b1ec050db02c07f449680f9b7310f1dd, type: 3}
+        m_Texture: {fileID: 2800000, guid: 729c08158fe217543b77bd6d2d68ca39, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - emissiveTexture:

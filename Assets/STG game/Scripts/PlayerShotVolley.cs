@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 玩家的一般射擊 (純邏輯 + 外觀池，不含輸入)：每發子彈只是一小段往前飛的光束，沒有剛體或碰撞體，
-// 每幀用 SphereCast 檢查這一步會不會打到敵人 (只查敵人 Layer，所以不會消除敵方子彈)。
+// 玩家的射擊子彈 (純邏輯 + 外觀池，不含輸入)：每發子彈只是一小段往前飛的光束，沒有剛體或碰撞體，
+// 每幀用 SphereCast 檢查這一步會不會打到敵人。一般子彈不消除敵方子彈；
+// 「消彈」子彈 (Toki 的綠色大招) 會順便消掉路上的藍、黃子彈並繼續飛，紅色 (無極性) 攻擊不受影響。
 // 外觀是預先生成的 LineRenderer 池，發射/命中只開關物件，不產生 GC
 public class PlayerShotVolley
 {
@@ -17,6 +18,7 @@ public class PlayerShotVolley
         public float length;
         public int damage;
         public BulletPolarity polarity;
+        public bool cancelsBullets;
         public LineRenderer line;
     }
 
@@ -25,18 +27,21 @@ public class PlayerShotVolley
     private readonly Shot[] shots;
     private readonly float hitRadius;
     private readonly LayerMask enemyLayers;
+    private readonly LayerMask bulletLayers;
     private readonly RaycastHit[] hits = new RaycastHit[HitBufferSize];
     private readonly Dictionary<Collider, EnemyHealth> enemyCache = new Dictionary<Collider, EnemyHealth>();
     private readonly Dictionary<Collider, EnergyShield> shieldCache = new Dictionary<Collider, EnergyShield>();
+    private readonly Dictionary<Collider, EnemyBullet> bulletCache = new Dictionary<Collider, EnemyBullet>();
 
     public int ActiveCount { get; private set; }
 
-    // shotPrefab：帶 LineRenderer 的外觀 (可為 null，只算判定不顯示)
-    public PlayerShotVolley(GameObject shotPrefab, int capacity, float hitRadius, LayerMask enemyLayers)
+    // shotPrefab：帶 LineRenderer 的外觀 (可為 null，只算判定不顯示)；bulletLayers：消彈子彈要找的敵方子彈 Layer
+    public PlayerShotVolley(GameObject shotPrefab, int capacity, float hitRadius, LayerMask enemyLayers, LayerMask bulletLayers = default)
     {
         shots = new Shot[Mathf.Max(1, capacity)];
         this.hitRadius = hitRadius;
         this.enemyLayers = enemyLayers;
+        this.bulletLayers = bulletLayers;
         if (shotPrefab == null) return;
 
         for (int i = 0; i < shots.Length; i++)
@@ -49,8 +54,9 @@ public class PlayerShotVolley
         }
     }
 
-    // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住。polarity = 子彈的顏色 (打到同色能量盾會被反彈)
-    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color, BulletPolarity polarity = BulletPolarity.None)
+    // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住。polarity = 子彈的顏色 (打到同色能量盾會被反彈)；
+    // cancelsBullets = 消掉飛行路上的藍、黃子彈
+    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color, BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false)
     {
         int index = FindSlot();
         if (!shots[index].active) ActiveCount++;
@@ -64,6 +70,7 @@ public class PlayerShotVolley
         shots[index].length = length;
         shots[index].damage = damage;
         shots[index].polarity = polarity;
+        shots[index].cancelsBullets = cancelsBullets;
 
         LineRenderer line = shots[index].line;
         if (line == null) return;
@@ -82,6 +89,7 @@ public class PlayerShotVolley
             if (!shots[i].active) continue;
 
             float step = Mathf.Min(shots[i].speed * deltaTime, shots[i].range - shots[i].traveled);
+            if (shots[i].cancelsBullets) CancelBullets(shots[i].head, shots[i].direction, step);
             if (TryHit(shots[i].head, shots[i].direction, step, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
             {
                 // 同色的能量盾把子彈反彈回去，不受傷害
@@ -143,6 +151,28 @@ public class PlayerShotVolley
         }
 
         return target != null;
+    }
+
+    // 這一步掃過的藍、黃子彈全部消掉 (子彈繼續飛)；紅色 (None) 只能閃避
+    private void CancelBullets(Vector3 from, Vector3 direction, float distance)
+    {
+        if (distance <= 0f || bulletLayers.value == 0) return;
+
+        int count = Physics.SphereCastNonAlloc(from, hitRadius, direction, hits, distance, bulletLayers, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < count; i++)
+        {
+            EnemyBullet bullet = GetBullet(hits[i].collider);
+            if (bullet != null && bullet.Polarity != BulletPolarity.None) bullet.Intercept();
+        }
+    }
+
+    private EnemyBullet GetBullet(Collider collider)
+    {
+        if (bulletCache.TryGetValue(collider, out EnemyBullet bullet)) return bullet;
+
+        bullet = collider.GetComponent<EnemyBullet>();
+        bulletCache[collider] = bullet;
+        return bullet;
     }
 
     private EnergyShield GetShield(Collider collider)

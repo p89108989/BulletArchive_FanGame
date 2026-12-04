@@ -45,6 +45,7 @@ public class PlayerMovement : MonoBehaviour
     private float pushEndTime;
 
     private bool hasFacingOverride;
+    private bool controlLocked;
     private Vector3 facingOverride;
 
     // 跟隨角色的視角 (相機掛在角色身上) 改用「W/S 沿面向前後、A/D 轉向」，否則角色轉向會帶著相機一起轉，方向鍵跟著改變
@@ -96,6 +97,14 @@ public class PlayerMovement : MonoBehaviour
         float horizontal = 0f;
         float vertical = 0f;
 
+        if (controlLocked)
+        {
+            moveDirection = Vector3.zero;
+            turnInput = 0f;
+            animator.SetBool(IsMovingHash, false);
+            return;
+        }
+
         if (keyboard.wKey.isPressed) vertical += 1f;
         if (keyboard.sKey.isPressed) vertical -= 1f;
         if (keyboard.dKey.isPressed) horizontal += 1f;
@@ -140,7 +149,7 @@ public class PlayerMovement : MonoBehaviour
     // 角色同時轉向衝刺方向
     public bool TryStartDash()
     {
-        if (isDashing || IsBeingPushed || Time.time < nextDashTime) return false;
+        if (controlLocked || isDashing || IsBeingPushed || Time.time < nextDashTime) return false;
 
         nextDashTime = Time.time + dashCooldown;
         isDashing = true;
@@ -202,6 +211,21 @@ public class PlayerMovement : MonoBehaviour
         pushDestination = destination;
         pushEndTime = Time.time + Mathf.Max(duration, Time.fixedDeltaTime);
         isDashing = false;
+        animator.SetBool(IsDashingHash, false);
+    }
+
+    // 鎖住操作中 (例如 Toki 發射光束砲)：不吃移動輸入、不能衝刺，原地站著
+    public bool IsControlLocked => controlLocked;
+
+    public void SetControlLocked(bool locked)
+    {
+        controlLocked = locked;
+        if (!locked) return;
+
+        moveDirection = Vector3.zero;
+        turnInput = 0f;
+        isDashing = false;
+        animator.SetBool(IsMovingHash, false);
         animator.SetBool(IsDashingHash, false);
     }
 

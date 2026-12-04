@@ -39,8 +39,9 @@ public class DroneStrikeTests
         body.isKinematic = true;
         go.AddComponent<CapsuleCollider>();
         PlayerDroneStrike strike = go.AddComponent<PlayerDroneStrike>();
-        TestUtil.SetField(strike, "flightTime", 0.2f);
-        TestUtil.SetField(strike, "launchInterval", 0f);
+        // 演出 (降下 → 繞圈轟炸 → 飛走) 加速 20 倍：0.3 秒左右就全部炸完
+        TestUtil.SetField(strike, "playbackSpeed", 20f);
+        TestUtil.SetField(strike, "sortieInterval", 0f);
         go.SetActive(true);
         return strike;
     }
@@ -70,7 +71,7 @@ public class DroneStrikeTests
 
         Assert.IsTrue(strike.TryStrike());
         Assert.AreEqual(2, strike.Charges);
-        Assert.AreEqual(100, near[0].CurrentHealth, "not yet: the drones are still flying");
+        Assert.AreEqual(100, near[0].CurrentHealth, "not yet: the drones are still coming down");
 
         yield return new WaitForSeconds(0.5f);
         foreach (EnemyHealth enemy in near) Assert.AreEqual(70, enemy.CurrentHealth, enemy.name);
@@ -154,34 +155,75 @@ public class DroneStrikeTests
         Assert.AreEqual(2, strike.Charges);
         Assert.IsFalse(strike.TryStrike(), "cut-in still playing");
 
-        yield return new WaitForSeconds(0.35f);
-        Assert.AreEqual(1000, target.CurrentHealth, "cut-in 0.25 s + flight 0.2 s: not there yet");
+        yield return new WaitForSeconds(0.2f);
+        Assert.AreEqual(1000, target.CurrentHealth, "cut-in (0.25 s) still playing");
 
-        yield return new WaitForSeconds(0.4f);
+        yield return new WaitForSeconds(0.6f);
         Assert.AreEqual(1000 - 5 * 30, target.CurrentHealth);
         Assert.AreEqual(2, strike.Charges);
     }
 
-    // 發動時在 Rio 身邊放無人機登場演出 (面向和 Rio 一樣)
+    // 每個目標一組無人機：在目標身上降下 → 繞圈期間分幾次轟炸 (總傷害不變) → 飛走後移除；目標移動時跟著走
     [UnityTest]
-    public IEnumerator Strike_SpawnsTheEscortAtThePlayer()
+    public IEnumerator Strike_DronesCircleTheTarget_BombSeveralTimes_ThenLeave()
     {
         PlayerDroneStrike strike = CreatePlayer();
-        strike.transform.SetPositionAndRotation(new Vector3(3f, 0f, 4f), Quaternion.Euler(0f, 90f, 0f));
-        GameObject escort = Track(new GameObject("EscortTemplate"));
-        escort.SetActive(false);
-        TestUtil.SetField(strike, "escortPrefab", escort);
+        TestUtil.SetField(strike, "playbackSpeed", 4f);
+        GameObject sortie = Track(new GameObject("SortieTemplate"));
+        sortie.SetActive(false);
+        TestUtil.SetField(strike, "sortiePrefab", sortie);
+        EnemyHealth target = CreateEnemy("target", new Vector3(10f, 0f, 0f), 1000);
+        yield return null;
+
+        strike.TryStrike();
+        yield return new WaitForSeconds(0.25f);
+        GameObject[] sorties = System.Array.FindAll(Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None), g => g.name == "SortieTemplate(Clone)");
+        Assert.AreEqual(5, sorties.Length, "one drone pair per assigned target slot");
+        Assert.AreEqual(1000, target.CurrentHealth, "still coming down");
+
+        target.transform.position = new Vector3(20f, 0f, 0f);
+        yield return new WaitForSeconds(0.3f);
+        Assert.AreEqual(20f, sorties[0].transform.position.x, 0.01f, "follows the target");
+        Assert.That(target.CurrentHealth, Is.InRange(1000 - 5 * 30 + 1, 999), "bombing in several hits, not all at once");
+
+        yield return new WaitForSeconds(0.7f);
+        Assert.AreEqual(1000 - 5 * 30, target.CurrentHealth, "same total damage");
+
+        yield return new WaitForSeconds(0.6f);
+        Assert.IsTrue(System.Array.TrueForAll(sorties, s => s == null), "drones fly off and are removed");
+    }
+
+    // 無人機組有外觀元件時：繞圈半徑依目標體型收緊 (無人機大小不變)，每次轟炸都開火
+    [UnityTest]
+    public IEnumerator Strike_FitsTheOrbitToTheTarget_AndFiresOnEveryBomb()
+    {
+        PlayerDroneStrike strike = CreatePlayer();
+        TestUtil.SetField(strike, "playbackSpeed", 4f);
+        TestUtil.SetField(strike, "droneCount", 1);
+        GameObject sortie = Track(new GameObject("SortieTemplate"));
+        sortie.SetActive(false);
+        Transform drone = new GameObject("Drone").transform;
+        drone.SetParent(sortie.transform, false);
+        DroneSortieVisual visual = sortie.AddComponent<DroneSortieVisual>();
+        TestUtil.SetField(visual, "drones", new[] { drone });
+        GameObject flash = Track(new GameObject("ShotFlash"));
+        flash.SetActive(false);
+        TestUtil.SetField(visual, "muzzleFlashPrefab", flash);
+        TestUtil.SetField(visual, "shotsPerVolley", 1);
+        TestUtil.SetField(strike, "sortiePrefab", sortie);
+        // 半徑 1 的小目標：無人機最小 16 倍，動畫繞圈半徑約 0.8 → 不收緊的話會繞在 12.8m 外
         CreateEnemy("target", new Vector3(10f, 0f, 0f), 1000);
         yield return null;
 
         strike.TryStrike();
+        yield return new WaitForSeconds(0.2f);
+        DroneSortieVisual spawned = Object.FindFirstObjectByType<DroneSortieVisual>();
+        Assert.Less(spawned.OrbitScale, 0.5f, "orbit pulled in toward a small target");
 
-        GameObject spawned = GameObject.Find("EscortTemplate(Clone)");
-        Assert.IsNotNull(spawned);
-        Track(spawned);
-        Assert.IsTrue(spawned.activeSelf);
-        Assert.AreEqual(new Vector3(3f, 0f, 4f), spawned.transform.position);
-        Assert.AreEqual(90f, spawned.transform.eulerAngles.y, 0.01f);
+        yield return new WaitForSeconds(1.0f);
+        GameObject[] flashes = System.Array.FindAll(Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None), g => g.name == "ShotFlash(Clone)");
+        Assert.AreEqual(3, flashes.Length, "one volley per bomb");
+        foreach (GameObject g in flashes) Object.Destroy(g);
     }
 
     [UnityTest]

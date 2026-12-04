@@ -64,4 +64,16 @@ public class SkillCardStatusTests
     {
         Assert.AreEqual(SkillCardState.Locked, SkillCardStatus.Locked().state);
     }
+
+    // 持續型 Q 技能 (Toki 的裝甲) 發動中：顯示剩餘秒數，次數照樣顯示
+    [Test]
+    public void ActiveCharges_ShowsRemainingTimeAndCharges()
+    {
+        SkillCardStatus status = SkillCardStatus.ForActiveCharges(2, 4.2f, 9f);
+
+        Assert.AreEqual(SkillCardState.Active, status.state);
+        Assert.AreEqual(5, status.seconds);
+        Assert.AreEqual(4.2f / 9f, status.progress, 0.001f);
+        Assert.AreEqual(2, status.charges);
+    }
 }

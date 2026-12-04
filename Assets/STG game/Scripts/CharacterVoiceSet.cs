@@ -15,7 +15,8 @@ public class CharacterVoiceSet : ScriptableObject
     [SerializeField, Tooltip("選角畫面點到這個角色")] private SoundEffect select = new SoundEffect();
     [SerializeField, Tooltip("戰鬥失敗")] private SoundEffect defeat = new SoundEffect();
     [SerializeField, Tooltip("受到傷害")] private SoundEffect damage = new SoundEffect();
-    [SerializeField, Tooltip("發動特殊技能 (EX 技能)")] private SoundEffect exSkill = new SoundEffect();
+    [SerializeField, Tooltip("發動 F 技能 (大招)")] private SoundEffect burstSkill = new SoundEffect();
+    [SerializeField, Tooltip("發動 Q 技能 (特殊技能)")] private SoundEffect exSkill = new SoundEffect();
 
     [Header("Sound")]
     [SerializeField, Tooltip("一般射擊每一發的聲音")] private SoundEffect basicAttack = new SoundEffect();
@@ -28,6 +29,7 @@ public class CharacterVoiceSet : ScriptableObject
     public SoundEffect Select => select;
     public SoundEffect Defeat => defeat;
     public SoundEffect Damage => damage;
+    public SoundEffect BurstSkill => burstSkill;
     public SoundEffect ExSkill => exSkill;
     public SoundEffect BasicAttack => basicAttack;
 

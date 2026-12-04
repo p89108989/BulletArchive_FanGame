@@ -35,13 +35,21 @@ public class SkillCutIn : MonoBehaviour
     private void Awake()
     {
         timeline = new SkillCutInTimeline(openTime, holdTime, closeTime, flashTime);
-        if (face == null || faceTexture == null) return;
+        if (faceTexture != null) SetFace(faceTexture, facePixelRect);
+    }
 
-        face.texture = faceTexture;
+    // 換成另一個角色的立繪 (CharacterHudView 依這場戰鬥的角色呼叫)
+    public void SetFace(Texture texture, RectInt pixelRect)
+    {
+        faceTexture = texture;
+        facePixelRect = pixelRect;
+        if (face == null || texture == null) return;
+
+        face.texture = texture;
         // 像素範圍 (左上原點) → uvRect (左下原點)
-        float width = faceTexture.width;
-        float height = faceTexture.height;
-        face.uvRect = new Rect(facePixelRect.x / width, 1f - (facePixelRect.y + facePixelRect.height) / height, facePixelRect.width / width, facePixelRect.height / height);
+        float width = texture.width;
+        float height = texture.height;
+        face.uvRect = new Rect(pixelRect.x / width, 1f - (pixelRect.y + pixelRect.height) / height, pixelRect.width / width, pixelRect.height / height);
     }
 
     // 開始播放；回傳幾秒後該讓無人機起飛 (特寫淡出結束、閃光開始)

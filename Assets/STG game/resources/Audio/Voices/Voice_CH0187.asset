@@ -41,6 +41,14 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 44942644c0517dc4e8d1b376ecb3e9e4, type: 3}
     volume: 1
     minInterval: 0
+  burstSkill:
+    clip: {fileID: 8300000, guid: 6049a1dd7e2de6d4996ce963946e0cfc, type: 3}
+    volume: 1
+    minInterval: 0
+  exSkill:
+    clip: {fileID: 8300000, guid: fc5810fe22fb73040a699ae5a3c14096, type: 3}
+    volume: 1
+    minInterval: 0
   basicAttack:
     clip: {fileID: 8300000, guid: e10aae11ca0fa844ea4c5b77d9b0ff66, type: 3}
     volume: 0.25

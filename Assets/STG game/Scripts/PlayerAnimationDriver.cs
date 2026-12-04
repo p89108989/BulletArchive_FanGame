@@ -1,49 +1,113 @@
 using UnityEngine;
 
-// 把玩家狀態轉成 Animator 參數：雷射發射中 → IsAttacking (上半身射擊層)，死亡 → IsDead (死亡動畫)。
-// 移動/衝刺參數由 PlayerMovement 自己設定；這裡只負責射擊與死亡，讓雷射與血量元件不需要知道動畫
+// 把玩家狀態轉成 Animator 參數：雷射發射中 → IsAttacking (上半身射擊層)，死亡 → IsDead (死亡動畫)，
+// 三連射每組開始 → Volley (上半身每組播一次射擊動作)，發動無人機轟炸 → ExSkill (上半身 EX 施放動作)，勝利 → Victory (勝利動作)。
+// 移動/衝刺參數由 PlayerMovement 自己設定；這裡只負責以上幾項，讓其他元件不需要知道動畫
 [RequireComponent(typeof(Animator))]
 [RequireComponent(typeof(PlayerHealth))]
 public class PlayerAnimationDriver : MonoBehaviour
 {
+    [SerializeField, Tooltip("戰鬥流程 (勝利時播勝利動作)，留空時自動抓場景中的")] private BattleFlow battleFlow;
+
     private static readonly int IsAttackingHash = Animator.StringToHash("IsAttacking");
     private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
+    private static readonly int ExSkillHash = Animator.StringToHash("ExSkill");
+    private static readonly int VictoryHash = Animator.StringToHash("Victory");
+    private static readonly int VolleyHash = Animator.StringToHash("Volley");
+    private static readonly int FiresInVolleysHash = Animator.StringToHash("FiresInVolleys");
 
     private Animator animator;
     private PlayerHealth health;
     private PlayerLaser laser;
+    private PlayerDroneStrike droneStrike;
+    private PlayerArmorForm armorForm;
     private bool hasController;
+    private bool finished;
+    // 目前 Controller 有沒有三連射動作 (Volley trigger)；換 Controller 時重新檢查
+    private RuntimeAnimatorController checkedController;
+    private bool hasVolley;
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
         health = GetComponent<PlayerHealth>();
         TryGetComponent(out laser);
+        TryGetComponent(out droneStrike);
+        TryGetComponent(out armorForm);
         hasController = animator.runtimeAnimatorController != null;
+        if (battleFlow == null) battleFlow = FindFirstObjectByType<BattleFlow>();
     }
 
     private void OnEnable()
     {
         health.OnDied += HandleDied;
+        if (droneStrike != null) droneStrike.OnStrikeStarted += HandleStrike;
+        if (battleFlow != null) battleFlow.OnVictoryStarted += HandleVictory;
+        if (laser != null) laser.OnVolleyStarted += PlayVolley;
+        // Toki 裝甲型態的光束砲 = 裝甲 Controller 的 ExSkill (全身動作)
+        if (armorForm != null) armorForm.OnCannonStarted += HandleStrike;
     }
 
     private void OnDisable()
     {
         health.OnDied -= HandleDied;
+        if (droneStrike != null) droneStrike.OnStrikeStarted -= HandleStrike;
+        if (battleFlow != null) battleFlow.OnVictoryStarted -= HandleVictory;
+        if (laser != null) laser.OnVolleyStarted -= PlayVolley;
+        if (armorForm != null) armorForm.OnCannonStarted -= HandleStrike;
     }
 
     private void Update()
     {
-        if (!hasController) return;
+        if (!hasController || finished) return;
         animator.SetBool(IsAttackingHash, laser != null && laser.IsFiring);
+        if (HasVolley()) animator.SetBool(FiresInVolleysHash, laser != null && laser.FiresInVolleys);
+    }
+
+    // 三連射每組開始：上半身從頭播一次射擊動作 (只有有 Volley 動作的角色，例如 Toki)
+    public void PlayVolley()
+    {
+        if (finished || animator.runtimeAnimatorController == null || !HasVolley()) return;
+        animator.SetTrigger(VolleyHash);
+    }
+
+    private bool HasVolley()
+    {
+        if (checkedController == animator.runtimeAnimatorController) return hasVolley;
+
+        checkedController = animator.runtimeAnimatorController;
+        hasVolley = false;
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == VolleyHash) hasVolley = true;
+        }
+
+        return hasVolley;
+    }
+
+    private void HandleStrike()
+    {
+        if (animator.runtimeAnimatorController != null && !finished) animator.SetTrigger(ExSkillHash);
     }
 
     // Game Over 會把 timeScale 設為 0，改用不受 timeScale 影響的更新模式，死亡動畫才播得完
     private void HandleDied()
     {
+        Finish();
+        if (hasController) animator.SetBool(IsDeadHash, true);
+    }
+
+    // 勝利時時間也暫停 (VICTORY 字卡)：同樣改用不受 timeScale 影響的更新模式
+    private void HandleVictory()
+    {
+        Finish();
+        if (hasController) animator.SetTrigger(VictoryHash);
+    }
+
+    private void Finish()
+    {
+        finished = true;
         animator.updateMode = AnimatorUpdateMode.UnscaledTime;
-        if (!hasController) return;
-        animator.SetBool(IsAttackingHash, false);
-        animator.SetBool(IsDeadHash, true);
+        if (hasController) animator.SetBool(IsAttackingHash, false);
     }
 }

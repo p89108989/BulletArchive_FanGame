@@ -42,6 +42,14 @@ public struct SkillCardStatus
         return new SkillCardStatus { state = canStart ? SkillCardState.Ready : SkillCardState.Unavailable };
     }
 
+    // 持續型的特殊技能 (Toki 的外骨骼裝甲) 發動中：像大招一樣顯示剩餘時間，同時保留剩餘次數
+    public static SkillCardStatus ForActiveCharges(int charges, float remaining, float duration)
+    {
+        SkillCardStatus status = ForBurst(true, remaining, duration, false);
+        status.charges = charges;
+        return status;
+    }
+
     public static SkillCardStatus Locked()
     {
         return new SkillCardStatus { state = SkillCardState.Locked };

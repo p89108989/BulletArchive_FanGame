@@ -46,4 +46,14 @@ public class CharacterMouthBakerTests
         Assert.AreEqual(Lip, result[0 * 8 + 0], "opaque mouth pixel");
         Assert.AreEqual(Skin, result[1 * 8 + 1], "transparent part of the tile shows skin");
     }
+
+    // 每個角色的預設嘴型取自 BA 原始 EyeMouth 材質的 MouthDefaultUV (各角色資料夾不同)
+    [Test]
+    public void DefaultMouthCode_ComesFromEachCharactersOwnMaterial()
+    {
+        Assert.AreEqual(103, CharacterMouthBaker.DefaultMouthCode("CH0331"), "Rio");
+        Assert.AreEqual(103, CharacterMouthBaker.DefaultMouthCode("CH0187"), "Toki");
+        Assert.AreEqual(701, CharacterMouthBaker.DefaultMouthCode("CH0334"), "Arisu");
+        Assert.AreEqual(4, CharacterMouthBaker.DefaultMouthCode("CH0175"), "Wakamo");
+    }
 }

@@ -18,7 +18,7 @@ public class SkillCardUI : MonoBehaviour
     [SerializeField, Tooltip("這張卡顯示哪個技能")] private SkillKind kind;
     [SerializeField, Tooltip("衝刺來源，留空時會自動抓場景中 Tag 為 Player 的角色")] private PlayerMovement playerMovement;
     [SerializeField, Tooltip("F 大招來源，留空時會自動抓場景中 Tag 為 Player 的角色")] private PlayerLaser playerLaser;
-    [SerializeField, Tooltip("特殊技能 (無人機轟炸) 來源，留空時會自動抓場景中 Tag 為 Player 的角色；角色沒有這個技能時卡片上鎖")] private PlayerDroneStrike playerDroneStrike;
+    [SerializeField, Tooltip("特殊技能 (無人機轟炸) 來源，留空時會自動抓場景中 Tag 為 Player 的角色；角色沒有這個技能時卡片上鎖。玩家身上其他的 Q 技能 (Toki 的外骨骼裝甲) 也會自動找")] private PlayerDroneStrike playerDroneStrike;
 
     [Header("Visuals")]
     [SerializeField, Tooltip("不能使用時蓋在卡片上的暗色")] private GameObject dimOverlay;
@@ -31,18 +31,33 @@ public class SkillCardUI : MonoBehaviour
     // 秒數只顯示整數，預先做好字串避免每次產生
     private static readonly string[] SecondTexts = BuildSecondTexts(100);
 
+    // 玩家身上所有角色的 Q 技能 (只有選到的角色的是開著的)
+    private IChargedSkill[] specialSkills = System.Array.Empty<IChargedSkill>();
     private SkillCardStatus shown;
     private bool hasShown;
 
     private void Awake()
     {
-        if (playerMovement != null && playerLaser != null && playerDroneStrike != null) return;
+        GameObject player = playerMovement != null && playerLaser != null && playerDroneStrike != null ? null : GameObject.FindWithTag("Player");
+        if (player != null)
+        {
+            if (playerMovement == null) playerMovement = player.GetComponentInParent<PlayerMovement>();
+            if (playerLaser == null) playerLaser = player.GetComponentInParent<PlayerLaser>();
+            if (playerDroneStrike == null) playerDroneStrike = player.GetComponentInParent<PlayerDroneStrike>();
+        }
+    }
 
-        GameObject player = GameObject.FindWithTag("Player");
-        if (player == null) return;
-        if (playerMovement == null) playerMovement = player.GetComponentInParent<PlayerMovement>();
-        if (playerLaser == null) playerLaser = player.GetComponentInParent<PlayerLaser>();
-        if (playerDroneStrike == null) playerDroneStrike = player.GetComponentInParent<PlayerDroneStrike>();
+    // Q 技能清單在 Start 才收集：Inspector / 其他初始化可能在 Awake 之後才指定 playerDroneStrike
+    private void Start()
+    {
+        Component owner = playerDroneStrike != null ? (Component)playerDroneStrike : null;
+        if (owner == null)
+        {
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player != null) owner = player.transform;
+        }
+
+        if (owner != null) specialSkills = owner.GetComponentsInParent<IChargedSkill>(true);
     }
 
     private void Update()
@@ -67,10 +82,23 @@ public class SkillCardUI : MonoBehaviour
                     ? SkillCardStatus.ForBurst(playerLaser.IsBurstActive, playerLaser.BurstTimeRemaining, playerLaser.BurstDuration, playerLaser.CanStartBurst)
                     : SkillCardStatus.Locked();
             default:
-                return playerDroneStrike != null
-                    ? SkillCardStatus.ForCharges(playerDroneStrike.Charges)
-                    : SkillCardStatus.Locked();
+                // 都停用 = 這場選的角色沒有 Q 技能 (PlayerLoadout 只開選到的角色的技能)；持續型 (裝甲) 發動中顯示剩餘秒數
+                IChargedSkill skill = EquippedSpecial();
+                if (skill == null) return SkillCardStatus.Locked();
+                return skill.ActiveTimeRemaining > 0f
+                    ? SkillCardStatus.ForActiveCharges(skill.Charges, skill.ActiveTimeRemaining, skill.ActiveDuration)
+                    : SkillCardStatus.ForCharges(skill.Charges);
         }
+    }
+
+    private IChargedSkill EquippedSpecial()
+    {
+        for (int i = 0; i < specialSkills.Length; i++)
+        {
+            if (specialSkills[i].IsEquipped) return specialSkills[i];
+        }
+
+        return null;
     }
 
     private void Apply(SkillCardStatus status)

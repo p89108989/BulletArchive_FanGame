@@ -33,15 +33,21 @@ public static class PerorozillaBeamBuilder
 
     public static BossBeamVisual BuildBeam()
     {
+        Material beam = ToonBeamMaterials.GetOrCreate("Battle_Laser", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ, wave: ToonBeamMaterials.BattleLaserWave);
+        Material eyeBall = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
+        return BuildToonBeam(BeamPrefabPath, beam, eyeBall, BeamWidth, BeamWidthScale, EyeFlareDiameter);
+    }
+
+    // 卡通光束 Prefab (光管 + 發射點卡通光球 + 落點地面波紋與火花)：Boss 雷射與 Toki 的光束砲共用
+    internal static BossBeamVisual BuildToonBeam(string prefabPath, Material beam, Material eyeBall, float width, float widthScale, float ballDiameter)
+    {
         if (!AssetDatabase.IsValidFolder(BeamFolder)) AssetDatabase.CreateFolder(OutputFolder, "BossBeam");
 
         Mesh tube = GetOrCreateTubeMesh();
-        Material beam = ToonBeamMaterials.GetOrCreate("Battle_Laser", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ, wave: ToonBeamMaterials.BattleLaserWave);
-        Material eyeBall = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
         Material dot = GetOrCreateParticleMaterial("BossBeam_Dot", AssetDatabase.LoadAssetAtPath<Texture2D>(DotTexturePath));
         Material ring = GetOrCreateParticleMaterial("BossBeam_Ring", AssetDatabase.LoadAssetAtPath<Texture2D>(RingTexturePath));
 
-        GameObject root = new GameObject("Boss_Beam");
+        GameObject root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(prefabPath));
         try
         {
             Renderer beamTube = CreateTube(root.transform, "Beam", tube, beam);
@@ -54,7 +60,7 @@ public static class PerorozillaBeamBuilder
             ball.name = "EyeBall";
             Object.DestroyImmediate(ball.GetComponent<Collider>());
             ball.transform.SetParent(muzzle, false);
-            ball.transform.localScale = Vector3.one * EyeFlareDiameter;
+            ball.transform.localScale = Vector3.one * ballDiameter;
             Renderer ballRenderer = ball.GetComponent<Renderer>();
             ballRenderer.sharedMaterial = eyeBall;
             ballRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -72,16 +78,16 @@ public static class PerorozillaBeamBuilder
             tubes.GetArrayElementAtIndex(0).objectReferenceValue = beamTube;
             SerializedProperty scales = serialized.FindProperty("tubeWidthScales");
             scales.arraySize = 1;
-            scales.GetArrayElementAtIndex(0).floatValue = BeamWidthScale;
-            serialized.FindProperty("width").floatValue = BeamWidth;
-            serialized.FindProperty("startBackOffset").floatValue = EyeFlareDiameter * 0.5f;
+            scales.GetArrayElementAtIndex(0).floatValue = widthScale;
+            serialized.FindProperty("width").floatValue = width;
+            serialized.FindProperty("startBackOffset").floatValue = ballDiameter * 0.5f;
             serialized.FindProperty("muzzle").objectReferenceValue = muzzle;
             serialized.FindProperty("impact").objectReferenceValue = impact;
             serialized.FindProperty("muzzleParticles").objectReferenceValue = muzzleGlow;
             serialized.FindProperty("impactParticles").objectReferenceValue = ripples;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            return PrefabUtility.SaveAsPrefabAsset(root, BeamPrefabPath).GetComponent<BossBeamVisual>();
+            return PrefabUtility.SaveAsPrefabAsset(root, prefabPath).GetComponent<BossBeamVisual>();
         }
         finally
         {

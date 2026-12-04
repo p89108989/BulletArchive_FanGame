@@ -18,6 +18,8 @@ public static class CharacterSelectBuilder
     private const string GameScenePath = "Assets/STG game/Scenes/mian game.unity";
     public const string TitleScenePath = "Assets/STG game/Scenes/Title.unity";
     private const string OutputFolder = "Assets/STG game/resources/prefab/CharacterSelect";
+    // Idle ⇄ Idle_Random 交叉淡入秒數
+    private const float RandomIdleBlend = 0.3f;
     private const string SelectionPath = OutputFolder + "/GameSelection.asset";
     private const string ProfileFolder = "Assets/STG game/resources/prefab/BossProfiles/";
     private const string RaidFolder = "Assets/STG game/resources/model/BattleUI/02_Tactics/06_Raid/";
@@ -37,8 +39,6 @@ public static class CharacterSelectBuilder
     private const float CharacterSlotWidth = 1.2f;
     // 角色模型的縮放 (Echelon 模型原本約 1m 高)
     private const float CharacterScale = 1.5f;
-    // 待機時的嘴型 (BA 動畫事件 SetMouthTile 的編號；待機、編隊待機都是 401)
-    private const int DefaultMouthCode = 401;
     private const string MouthFolder = OutputFolder + "/Mouth";
     private const string MaterialFolder = OutputFolder + "/Materials";
     private static readonly Vector3 CameraPosition = new Vector3(0f, 1.3f, 7.5f);
@@ -273,7 +273,9 @@ public static class CharacterSelectBuilder
                 if (System.Array.IndexOf(spec.hiddenParts, part.name) >= 0) part.gameObject.SetActive(false);
             }
         }
-        CharacterMouthBaker.ApplyTo(model, DefaultMouthCode, MouthFolder);
+        FxMeshHider.ApplyTo(model);
+        EyeLockInstaller.ApplyTo(model);
+        CharacterMouthBaker.ApplyTo(model, spec.id, MouthFolder);
         // 材質改成選角場景專用的非金屬複本 (glb 預設全金屬會發灰)，原本 glb 的材質與戰鬥場景都不受影響
         NonMetalMaterials.ApplyTo(model, MaterialFolder);
         Animator animator = model.GetComponent<Animator>();
@@ -313,7 +315,8 @@ public static class CharacterSelectBuilder
         return character;
     }
 
-    // Idle (預設) ⇄ Pickup，由 bool 參數 Picked 切換；glb 匯入的動畫本身就會循環
+    // Idle (預設) ⇄ Pickup，由 bool 參數 Picked 切換；glb 匯入的動畫本身就會循環。
+    // 不交叉淡入：武器骨架掛在 Bip001 而不是手上，混合時武器會自己轉過身體 (ワカモ 的長槍會脫手穿模)
     private static RuntimeAnimatorController CreateController(CharacterSpec spec)
     {
         string path = OutputFolder + "/" + spec.id + "_Select.controller";
@@ -323,20 +326,56 @@ public static class CharacterSelectBuilder
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
 
         AnimatorState idle = machine.AddState("Idle");
-        idle.motion = PerorozillaSummonBuilder.FindClip(spec.modelPath, spec.id + "_Formation_Idle");
+        idle.motion = BaClipRepair.Repair(PerorozillaSummonBuilder.FindClip(spec.modelPath, spec.id + "_Formation_Idle"));
         AnimatorState pickup = machine.AddState("Pickup");
-        pickup.motion = PerorozillaSummonBuilder.FindClip(spec.modelPath, spec.id + "_Formation_Pickup");
+        pickup.motion = BaClipRepair.Repair(PerorozillaSummonBuilder.FindClip(spec.modelPath, spec.id + "_Formation_Pickup"));
         machine.defaultState = idle;
 
         AnimatorStateTransition toPickup = idle.AddTransition(pickup);
         toPickup.AddCondition(AnimatorConditionMode.If, 0f, "Picked");
         toPickup.hasExitTime = false;
-        toPickup.duration = 0.15f;
+        toPickup.duration = 0f;
         AnimatorStateTransition toIdle = pickup.AddTransition(idle);
         toIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "Picked");
         toIdle.hasExitTime = false;
-        toIdle.duration = 0.2f;
+        toIdle.duration = 0f;
+
+        AddRandomIdle(spec, controller, machine, idle, pickup);
         return controller;
+    }
+
+    // 原作的待機偶爾插播 Formation_Idle_Random (擺個姿勢)：Idle 每播完一輪由 RandomIdleInsert 抽一次。
+    // 兩個動作的身體朝向差很多 (Rio 會轉身)，所以這兩個之間短暫交叉淡入；被點選時照樣直接切到 Pickup。沒有這個動作的角色不建
+    private static void AddRandomIdle(CharacterSpec spec, AnimatorController controller, AnimatorStateMachine machine, AnimatorState idle, AnimatorState pickup)
+    {
+        AnimationClip randomClip = null;
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(spec.modelPath))
+        {
+            if (asset is AnimationClip clip && clip.name.StartsWith(spec.id + "_Formation_Idle_Random--")) randomClip = clip;
+        }
+
+        if (randomClip == null) return;
+
+        controller.AddParameter("IdleRandom", AnimatorControllerParameterType.Trigger);
+        AnimatorState random = machine.AddState("IdleRandom");
+        AnimationClip repaired = BaClipRepair.Repair(randomClip);
+        random.motion = repaired;
+        idle.AddStateMachineBehaviour<RandomIdleInsert>();
+
+        AnimatorStateTransition toRandom = idle.AddTransition(random);
+        toRandom.AddCondition(AnimatorConditionMode.If, 0f, "IdleRandom");
+        toRandom.hasExitTime = false;
+        toRandom.hasFixedDuration = true;
+        toRandom.duration = RandomIdleBlend;
+        AnimatorStateTransition back = random.AddTransition(idle);
+        back.hasExitTime = true;
+        back.exitTime = 1f - RandomIdleBlend / repaired.length;
+        back.hasFixedDuration = true;
+        back.duration = RandomIdleBlend;
+        AnimatorStateTransition randomToPickup = random.AddTransition(pickup);
+        randomToPickup.AddCondition(AnimatorConditionMode.If, 0f, "Picked");
+        randomToPickup.hasExitTime = false;
+        randomToPickup.duration = 0f;
     }
 
     // 左側 Boss 分頁 (參考圖的 Unit 1–4 位置)

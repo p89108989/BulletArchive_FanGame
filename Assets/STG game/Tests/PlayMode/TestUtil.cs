@@ -17,6 +17,19 @@ internal static class TestUtil
         field.SetValue(target, value);
     }
 
+    // 讀取元件上的 private 欄位 (例如 Prefab 已接好的引用)
+    public static object GetField(object target, string fieldName)
+    {
+        FieldInfo field = null;
+        for (System.Type type = target.GetType(); type != null && field == null; type = type.BaseType)
+        {
+            field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        }
+
+        Assert.IsNotNull(field, target.GetType().Name + " has no field " + fieldName);
+        return field.GetValue(target);
+    }
+
     // 戰鬥結束流程 (沒有字卡，直接顯示結算) + 結算面板，都放在 root 上；panel 是結算面板本體
     public static BattleFlow CreateBattleFlowWithResults(GameObject root, PlayerHealth player, out GameObject panel, out UnityEngine.UI.Text timeText)
     {

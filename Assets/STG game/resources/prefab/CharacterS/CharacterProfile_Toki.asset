@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97a46bd120dd57747a316260f0f3b9ba, type: 3}
+  m_Name: CharacterProfile_Toki
+  m_EditorClassIdentifier: 
+  characterId: CH0187
+  displayName: "\u98DB\u9CE5\u99AC\u30C8\u30AD"
+  animatorController: {fileID: 9100000, guid: 324fad67fe866474c83c65c16f4f748f, type: 2}
+  gripClip: {fileID: 7175325791860300603, guid: 51b19aca35c2e944d97878e151aae3fc, type: 3}
+  weapon:
+    shotMode: 1
+    shotsPerSecond: 4
+    shotDamage: 3
+    volleyCount: 3
+    volleyShotInterval: 0.1
+    volleyCooldown: 0.9
+    burstMode: 1
+    burstDuration: 5
+    burstEnergyCost: 30
+    burstDamagePerTick: 2
+    burstTickInterval: 0.1
+    burstShotsPerSecond: 10
+    burstShotDamage: 3
+  portrait: {fileID: 21300000, guid: 2176f637c0ab1a147be0e14a7a387acd, type: 3}
+  burstIcon: {fileID: 21300000, guid: 87fe00f58ba632c4d88a473f106705b6, type: 3}
+  burstName: Burst
+  specialIcon: {fileID: 21300000, guid: 9911e77e1a4d1dc4e8f361ba387e9406, type: 3}
+  specialName: Armor
+  cutInTexture: {fileID: 2800000, guid: 6ee99dd965169e343a1becc0465ac6c4, type: 3}
+  cutInRect:
+    x: 0
+    y: 0
+    width: 104
+    height: 36
