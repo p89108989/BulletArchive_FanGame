@@ -78,7 +78,7 @@ public class BattleSceneHudWiringTests
             Assert.IsNotNull(serialized.FindProperty("gameSelection").objectReferenceValue, "gameSelection");
 
             SerializedProperty characters = serialized.FindProperty("characters");
-            Assert.AreEqual(2, characters.arraySize, "Rio + Toki");
+            Assert.AreEqual(3, characters.arraySize, "Rio + Toki + Arisu (ArisuLoadoutTests)");
             string[] ids = { "CH0331", "CH0187" };
             for (int i = 0; i < ids.Length; i++)
             {

@@ -19,12 +19,17 @@ public class PlayerShotVolley
         public int damage;
         public BulletPolarity polarity;
         public bool cancelsBullets;
+        public float radius;
         public LineRenderer line;
+        // 外觀 Prefab 原本的材質 (Fire 沒指定材質時換回這個)
+        public Material defaultMaterial;
     }
 
     private const int HitBufferSize = 8;
 
     private readonly Shot[] shots;
+    // 外觀 Prefab 原本的粗細 (scale = 1)
+    private readonly float baseWidth = 1f;
     private readonly float hitRadius;
     private readonly LayerMask enemyLayers;
     private readonly LayerMask bulletLayers;
@@ -49,14 +54,21 @@ public class PlayerShotVolley
             GameObject visual = Object.Instantiate(shotPrefab);
             visual.name = shotPrefab.name;
             shots[i].line = visual.GetComponent<LineRenderer>();
-            if (shots[i].line != null) shots[i].line.positionCount = 2;
+            if (shots[i].line != null)
+            {
+                shots[i].line.positionCount = 2;
+                shots[i].defaultMaterial = shots[i].line.sharedMaterial;
+                baseWidth = shots[i].line.widthMultiplier;
+            }
             visual.SetActive(false);
         }
     }
 
     // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住。polarity = 子彈的顏色 (打到同色能量盾會被反彈)；
-    // cancelsBullets = 消掉飛行路上的藍、黃子彈
-    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color, BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false)
+    // cancelsBullets = 消掉飛行路上的藍、黃子彈；scale = 粗細與判定半徑的倍率 (Arisu 的電磁砲比較粗)；
+    // material = 這發的材質 (null = Prefab 原本的)
+    public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color,
+        BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false, float scale = 1f, Material material = null)
     {
         int index = FindSlot();
         if (!shots[index].active) ActiveCount++;
@@ -71,6 +83,7 @@ public class PlayerShotVolley
         shots[index].damage = damage;
         shots[index].polarity = polarity;
         shots[index].cancelsBullets = cancelsBullets;
+        shots[index].radius = hitRadius * Mathf.Max(0.01f, scale);
 
         LineRenderer line = shots[index].line;
         if (line == null) return;
@@ -78,6 +91,9 @@ public class PlayerShotVolley
         // 尾端淡、前端亮，看起來像往前竄的光
         line.startColor = new Color(color.r, color.g, color.b, 0f);
         line.endColor = color;
+        line.widthMultiplier = baseWidth * Mathf.Max(0.01f, scale);
+        Material wanted = material != null ? material : shots[index].defaultMaterial;
+        if (line.sharedMaterial != wanted) line.sharedMaterial = wanted;
         UpdateLine(ref shots[index]);
         line.gameObject.SetActive(true);
     }
@@ -89,8 +105,8 @@ public class PlayerShotVolley
             if (!shots[i].active) continue;
 
             float step = Mathf.Min(shots[i].speed * deltaTime, shots[i].range - shots[i].traveled);
-            if (shots[i].cancelsBullets) CancelBullets(shots[i].head, shots[i].direction, step);
-            if (TryHit(shots[i].head, shots[i].direction, step, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
+            if (shots[i].cancelsBullets) CancelBullets(shots[i].head, shots[i].direction, step, shots[i].radius);
+            if (TryHit(shots[i].head, shots[i].direction, step, shots[i].radius, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
             {
                 // 同色的能量盾把子彈反彈回去，不受傷害
                 EnergyShield shield = GetShield(hitCollider);
@@ -127,14 +143,14 @@ public class PlayerShotVolley
         }
     }
 
-    private bool TryHit(Vector3 from, Vector3 direction, float distance, out EnemyHealth target, out Collider hitCollider, out Vector3 hitPoint)
+    private bool TryHit(Vector3 from, Vector3 direction, float distance, float radius, out EnemyHealth target, out Collider hitCollider, out Vector3 hitPoint)
     {
         target = null;
         hitCollider = null;
         hitPoint = from;
         if (distance <= 0f) return false;
 
-        int count = Physics.SphereCastNonAlloc(from, hitRadius, direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
         float nearest = float.MaxValue;
         for (int i = 0; i < count; i++)
         {
@@ -154,11 +170,11 @@ public class PlayerShotVolley
     }
 
     // 這一步掃過的藍、黃子彈全部消掉 (子彈繼續飛)；紅色 (None) 只能閃避
-    private void CancelBullets(Vector3 from, Vector3 direction, float distance)
+    private void CancelBullets(Vector3 from, Vector3 direction, float distance, float radius)
     {
         if (distance <= 0f || bulletLayers.value == 0) return;
 
-        int count = Physics.SphereCastNonAlloc(from, hitRadius, direction, hits, distance, bulletLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, distance, bulletLayers, QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             EnemyBullet bullet = GetBullet(hits[i].collider);

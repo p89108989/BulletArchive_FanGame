@@ -38,6 +38,7 @@ public class CharacterHudView : MonoBehaviour
         SetSprite(specialIcon, profile.SpecialIcon);
         SetText(specialName, profile.SpecialName);
         if (cutIn != null && profile.CutInTexture != null) cutIn.SetFace(profile.CutInTexture, profile.CutInRect);
+        if (cutIn != null && profile.CutInTint.a > 0f) cutIn.SetTint(profile.CutInTint);
     }
 
     private static void SetSprite(Image image, Sprite sprite)

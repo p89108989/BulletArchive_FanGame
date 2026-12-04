@@ -30,7 +30,7 @@ public class DroneStrikeTests
         return o;
     }
 
-    private PlayerDroneStrike CreatePlayer()
+    private PlayerDroneStrike CreatePlayer(bool withHealth = false)
     {
         GameObject go = Track(new GameObject("Player"));
         go.SetActive(false);
@@ -38,6 +38,7 @@ public class DroneStrikeTests
         Rigidbody body = go.AddComponent<Rigidbody>();
         body.isKinematic = true;
         go.AddComponent<CapsuleCollider>();
+        if (withHealth) go.AddComponent<PlayerHealth>();
         PlayerDroneStrike strike = go.AddComponent<PlayerDroneStrike>();
         // 演出 (降下 → 繞圈轟炸 → 飛走) 加速 20 倍：0.3 秒左右就全部炸完
         TestUtil.SetField(strike, "playbackSpeed", 20f);
@@ -58,6 +59,21 @@ public class DroneStrikeTests
         if (boss) go.AddComponent<BossDeathPerformance>();
         go.SetActive(true);
         return health;
+    }
+
+    // 三個角色的 Q 都和 Toki 一樣回 10 血 (可超過上限)
+    [UnityTest]
+    public IEnumerator Strike_HealsRio()
+    {
+        PlayerDroneStrike strike = CreatePlayer(true);
+        PlayerHealth health = strike.GetComponent<PlayerHealth>();
+        CreateEnemy("enemy", new Vector3(5f, 0f, 0f));
+        yield return null;
+        int before = health.CurrentHealth;
+
+        Assert.IsTrue(strike.TryStrike());
+
+        Assert.AreEqual(before + 10, health.CurrentHealth);
     }
 
     [UnityTest]

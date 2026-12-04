@@ -50,6 +50,14 @@ MonoBehaviour:
     volume: 1
     minInterval: 0
   basicAttack:
-    clip: {fileID: 8300000, guid: e10aae11ca0fa844ea4c5b77d9b0ff66, type: 3}
+    clip: {fileID: 8300000, guid: 6184ec20a6818424286a117f4ffb9acf, type: 3}
+    volume: 0.25
+    minInterval: 0
+  burstStart:
+    clip: {fileID: 0}
+    volume: 1
+    minInterval: 0
+  burstShot:
+    clip: {fileID: 8300000, guid: 6184ec20a6818424286a117f4ffb9acf, type: 3}
     volume: 0.25
     minInterval: 0

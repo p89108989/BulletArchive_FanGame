@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 //   連射 (Rio)：按住一直射；三連射 (Toki，半自動)：扣一下板機射完一組，按住則每組之間等一段時間。
 // 大招 — 按 F 花藍、黃能量各一筆，開啟一段時間的綠色 (藍黃合併) 攻擊，同時消除藍、黃兩色子彈 (紅色攻擊仍只能閃避)：
 //   光束 (Rio)：持續傷害的粗光束；綠色子彈 (Toki)：按住全自動連射。時間到自動回到一般射擊
+//   能量球 (Arisu)：接下來幾發改成拋物線能量球 (PlayerOrbLauncher)，射完才回到一般射擊
+// 技能可以暫時換掉攻擊：裝甲機槍 (Toki 的 Q)、卡通光束 (Arisu 的 Q，BeginBeamOverride)
 [RequireComponent(typeof(PlayerPolarity))]
 [RequireComponent(typeof(PlayerMovement))]
 [RequireComponent(typeof(PlayerEnergy))]
@@ -34,8 +36,10 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     [SerializeField, Min(0.1f), Tooltip("每發光束的長度 (m)")] private float shotLength = 7f;
     [SerializeField, Min(0.05f), Tooltip("子彈的命中判定半徑 (m)")] private float shotHitRadius = 0.8f;
     [SerializeField, Min(1), Tooltip("每發的傷害")] private int shotDamage = 1;
-    [SerializeField, Tooltip("藍色極性的子彈顏色")] private Color blueColor = new Color(0.2f, 0.5f, 1f, 1f);
-    [SerializeField, Tooltip("黃色極性的子彈顏色")] private Color yellowColor = new Color(1f, 0.75f, 0.1f, 1f);
+    [SerializeField, Min(0.1f), Tooltip("子彈粗細與命中判定的倍率")] private float shotScale = 1f;
+    [SerializeField, Tooltip("一般子彈的材質，留空用子彈 Prefab 原本的 (角色設定檔會覆蓋)")] private Material shotMaterial;
+    [SerializeField, Tooltip("藍色極性的子彈顏色 (偏白的淡藍，和敵方子彈區分)")] private Color blueColor = new Color(0.5f, 0.6f, 1f, 1f);
+    [SerializeField, Tooltip("黃色極性的子彈顏色 (偏白的淡黃，和敵方子彈區分)")] private Color yellowColor = new Color(1f, 0.93f, 0.55f, 1f);
 
     [Header("Burst Beam")]
     [SerializeField, Tooltip("綠色光束或綠色全自動子彈")] private PlayerBurstMode burstMode = PlayerBurstMode.Beam;
@@ -49,7 +53,6 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     [SerializeField, Tooltip("光束傷害判定間隔 (秒)")] private float tickInterval = 0.1f;
     [SerializeField, Min(0.1f), Tooltip("綠色子彈：每秒射出幾發")] private float burstShotsPerSecond = 10f;
     [SerializeField, Min(1), Tooltip("綠色子彈：每發的傷害")] private int burstShotDamage = 2;
-    [SerializeField, Tooltip("按 F 開啟大招時的音效")] private SoundEffect burstSound = new SoundEffect();
 
     [Header("Layers")]
     [SerializeField, Tooltip("會被打中的敵人 Layer")] private LayerMask enemyLayers;
@@ -85,29 +88,54 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private float armorShotsPerSecond = 8f;
     private int armorShotDamage = 1;
     private bool weaponLocked;
+    // 能量球 (Arisu 的 F)：這次 F 還剩幾發
+    private PlayerOrbLauncher orbLauncher;
+    private int orbsRemaining;
+    // 卡通光束 (Arisu 的 Q)：按住射擊時取代所有攻擊
+    private BossBeamVisual overrideBeam;
+    private int overrideDamagePerTick;
+    private float overrideTickInterval;
+    private float overrideBeamTime;
+    private bool overrideBeamShowing;
+    private float overrideOriginForward;
+    private float overrideOriginHeight;
 
     public bool IsFiring => isFiring;
     // 目前是一組一組射 (三連射角色、F 大招沒開)：動畫每組播一次三連射，不播循環射擊
-    public bool FiresInVolleys => shotMode == PlayerShotMode.Volley && !IsBurstActive && !armorGunActive;
+    public bool FiresInVolleys => shotMode == PlayerShotMode.Volley && !IsBurstActive && !armorGunActive && !IsBeamOverrideActive;
     // 裝甲機槍 (Toki 的 Q) 使用中：全自動綠色子彈，輪流從各個槍管射出
     public bool IsArmorGunActive => armorGunActive;
     public bool IsWeaponLocked => weaponLocked;
+    // F 能量球模式中 (Arisu 舉槍 Public01 的姿勢，射完五發才結束)
+    public bool IsLobbing => burstMode == PlayerBurstMode.LobbedOrbs && orbsRemaining > 0;
+    // 攻擊被技能換成卡通光束 (Arisu 的 Q)
+    public bool IsBeamOverrideActive => overrideBeam != null;
     // 最近一次開槍的方向 (WeaponAim 用來把槍管對準)
     public Vector3 AimDirection { get; private set; } = Vector3.forward;
-    bool IAimSource.IsAiming => isFiring;
-    public bool IsBurstActive => Time.time < burstUntil;
-    // 大招光束剩餘秒數，供 UI 顯示
-    public float BurstTimeRemaining => Mathf.Max(0f, burstUntil - Time.time);
+    // 子彈 / 光束出發的位置 (槍口；沒設定槍口時在角色上方 originHeight)，技能的蓄力光球也放這裡
+    public Vector3 FirePoint => muzzle != null ? muzzle.position : beamOrigin != null ? beamOrigin.position : transform.position + Vector3.up * originHeight;
+    // 角色面向正中線上、前方 forward 公尺、離腳底 height 公尺的點
+    public Vector3 PointInFront(float forward, float height) => transform.position + FlatForward() * forward + Vector3.up * height;
+    // 卡通光束 (Arisu 的 Q) 最近一次的起點
+    public Vector3 OverrideBeamStart { get; private set; }
+    // 能量球 (槍朝上拋射) 與卡通光束 (Exs 的姿勢) 期間不做一般射擊的握槍 / 對準修正，照動畫的姿勢
+    bool IAimSource.IsAiming => isFiring && !IsLobbing && !IsBeamOverrideActive;
+    public bool IsBurstActive => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining > 0 : Time.time < burstUntil;
+    // 大招剩餘秒數 (能量球模式 = 剩幾發)，供 UI 顯示
+    public float BurstTimeRemaining => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining : Mathf.Max(0f, burstUntil - Time.time);
     public int ActiveShotCount => volley != null ? volley.ActiveCount : 0;
-    public float BurstDuration => burstDuration;
+    public float BurstDuration => burstMode == PlayerBurstMode.LobbedOrbs && orbLauncher != null ? orbLauncher.OrbCount : burstDuration;
     // 大招開啟時觸發一次 (對話框等外部系統訂閱)
     public event System.Action OnBurstStarted;
-    // 一般射擊每射出一發觸發一次 (槍聲由角色語音組決定)
+    // 每射出一發子彈觸發一次 (槍聲由角色語音組依 LastShotKind 決定)
     public event System.Action OnShotFired;
+    // 最近一發子彈的種類 (一般 / F 連射 / 裝甲機槍)
+    public PlayerShotKind LastShotKind { get; private set; }
     // 三連射每一組開始時 (動畫用來每組播一次射擊動作)
     public event System.Action OnVolleyStarted;
     // 現在按 F 能不能開大招：藍、黃能量都夠，而且不在發動中 (技能卡用來顯示可用 / 能量不足)
-    public bool CanStartBurst => !IsBurstActive && !armorGunActive && playerEnergy != null
+    public bool CanStartBurst => !IsBurstActive && !armorGunActive && !IsBeamOverrideActive && !weaponLocked && playerEnergy != null
+        && (burstMode != PlayerBurstMode.LobbedOrbs || orbLauncher != null)
         && playerEnergy.GetEnergy(BulletPolarity.Blue) >= burstEnergyCost
         && playerEnergy.GetEnergy(BulletPolarity.Yellow) >= burstEnergyCost;
 
@@ -116,6 +144,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         playerPolarity = GetComponent<PlayerPolarity>();
         playerMovement = GetComponent<PlayerMovement>();
         playerEnergy = GetComponent<PlayerEnergy>();
+        TryGetComponent(out orbLauncher);
         if (RequiredReference.IsMissing(beamPrefab, nameof(beamPrefab), this)) return;
         if (RequiredReference.IsMissing(shotPrefab, nameof(shotPrefab), this)) return;
         beamTracer = new LaserBeamTracer(hitRadius, maxRange, enemyLayers, bulletLayers);
@@ -137,6 +166,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private void OnDisable()
     {
         volleyRemaining = 0;
+        orbsRemaining = 0;
         StopFiring();
         if (volley != null) volley.Clear();
     }
@@ -158,6 +188,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         shotMode = stats.shotMode;
         shotsPerSecond = Mathf.Max(0.1f, stats.shotsPerSecond);
         shotDamage = Mathf.Max(1, stats.shotDamage);
+        shotScale = stats.shotScale > 0f ? stats.shotScale : 1f;
+        shotMaterial = stats.shotMaterial;
         volleyCount = Mathf.Max(1, stats.volleyCount);
         volleyShotInterval = Mathf.Max(0.01f, stats.volleyShotInterval);
         volleyCooldown = Mathf.Max(0f, stats.volleyCooldown);
@@ -185,6 +217,29 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     public void EndArmorGun()
     {
         armorGunActive = false;
+        StopFiring();
+    }
+
+    // 攻擊換成卡通光束 (Arisu 的 Q)：不用按，從角色正前方 (originForward、originHeight) 往面向照射，
+    // 每 tickInterval 秒對最近的敵人造成傷害、消藍黃彈；F 不能用 (能量球模式中的直接結束)
+    public void BeginBeamOverride(BossBeamVisual visual, int damagePerTick, float tickInterval, float originForward, float originHeight)
+    {
+        overrideBeam = visual;
+        overrideOriginForward = originForward;
+        overrideOriginHeight = originHeight;
+        overrideDamagePerTick = Mathf.Max(1, damagePerTick);
+        overrideTickInterval = Mathf.Max(0.01f, tickInterval);
+        tickTimer = 0f;
+        burstUntil = 0f;
+        orbsRemaining = 0;
+        volleyRemaining = 0;
+        if (overrideBeam != null) overrideBeam.Hide();
+    }
+
+    public void EndBeamOverride()
+    {
+        HideOverrideBeam();
+        overrideBeam = null;
         StopFiring();
     }
 
@@ -220,13 +275,20 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         TryStartBurst();
         // 這一幀內按下又放開 (點一下) 也算扣板機；三連射一組還沒射完時放開也會射完
         bool triggerHeld = IsFirePressed() || WasFirePressedThisFrame();
+        // 卡通光束 (Arisu 的 Q) 不用按：一直往角色面向照射
+        if (IsBeamOverrideActive)
+        {
+            FireOverrideBeamAlongFacing(triggerHeld);
+            return;
+        }
+
         if (!triggerHeld && volleyRemaining == 0)
         {
             StopFiring();
             return;
         }
 
-        Vector3 origin = muzzle != null ? muzzle.position : beamOrigin != null ? beamOrigin.position : transform.position + Vector3.up * originHeight;
+        Vector3 origin = FirePoint;
         Transform activeMuzzle = muzzle;
         if (armorGunActive && armorMuzzles.Length > 0)
         {
@@ -246,6 +308,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         {
             volleyRemaining = 0;
             if (burstMode == PlayerBurstMode.Beam) FireBeam(start, direction);
+            else if (burstMode == PlayerBurstMode.LobbedOrbs) FireOrb(origin, direction);
             else FireGreenShots(start, direction);
         }
         else if (shotMode == PlayerShotMode.Volley) FireVolley(start, direction, triggerHeld);
@@ -261,8 +324,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         playerEnergy.TrySpend(BulletPolarity.Blue, burstEnergyCost);
         playerEnergy.TrySpend(BulletPolarity.Yellow, burstEnergyCost);
         burstUntil = Time.time + burstDuration;
+        if (burstMode == PlayerBurstMode.LobbedOrbs) orbsRemaining = orbLauncher.OrbCount;
         tickTimer = 0f;
-        burstSound.Play();
         OnBurstStarted?.Invoke();
     }
 
@@ -281,12 +344,91 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         }
     }
 
+    // 能量球：每 LaunchInterval 秒射一顆，落點 = 游標指的地面 (夾在射程範圍內)；最後一顆射出就結束大招
+    private void FireOrb(Vector3 origin, Vector3 direction)
+    {
+        HideBeam();
+        if (Time.time < nextShotTime) return;
+
+        Vector3 ground = new Vector3(transform.position.x, transform.position.y, transform.position.z);
+        Vector2 limits = orbLauncher.RangeLimits;
+        float distance = Mathf.Clamp(AimDistance(origin, limits.y), limits.x, limits.y);
+        orbLauncher.Launch(origin, ground + direction * distance);
+        orbsRemaining--;
+        nextShotTime = Time.time + orbLauncher.LaunchInterval;
+    }
+
+    // 游標指到的點離射擊起點的水平距離；沒有相機或滑鼠時用 fallback
+    private float AimDistance(Vector3 origin, float fallback)
+    {
+        Camera cam = GetActiveCamera();
+        Mouse mouse = Mouse.current;
+        if (cam == null || mouse == null) return fallback * 0.5f;
+
+        Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+        Plane ground = new Plane(Vector3.up, transform.position);
+        if (!ground.Raycast(ray, out float enter)) return fallback * 0.5f;
+
+        Vector3 offset = ray.GetPoint(enter) - origin;
+        offset.y = 0f;
+        return offset.magnitude;
+    }
+
+    // 光束沿角色面向照射 (光束跟著身體轉，不會和姿勢對不上)；按住射擊時讓角色轉向游標，放開就回到移動方向
+    private void FireOverrideBeamAlongFacing(bool triggerHeld)
+    {
+        // 起點固定在角色正前方的正中線上：Exs01 的電磁砲會甩到身側 / 身後，跟著槍口光束會偏
+        Vector3 start = PointInFront(overrideOriginForward, overrideOriginHeight);
+        if (triggerHeld) playerMovement.SetFacingOverride(GetAimDirection(start));
+        else playerMovement.ClearFacingOverride();
+
+        Vector3 direction = FlatForward();
+        AimDirection = direction;
+        isFiring = true;
+        OverrideBeamStart = start;
+        FireOverrideBeam(start, direction);
+    }
+
+    private Vector3 FlatForward()
+    {
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        return forward.sqrMagnitude < 0.0001f ? Vector3.forward : forward.normalized;
+    }
+
+    // 卡通光束：停在最近的敵人身上，途中的藍黃子彈全部消除；剛出現時粗細由 0 長到滿
+    private void FireOverrideBeam(Vector3 start, Vector3 direction)
+    {
+        HideBeam();
+        float length = beamTracer.Trace(start, direction, BulletPolarity.None, out EnemyHealth target);
+        overrideBeamTime = overrideBeamShowing ? overrideBeamTime + Time.deltaTime : 0f;
+        overrideBeamShowing = true;
+        overrideBeam.SetBeam(start, start + direction * length, Mathf.Clamp01(overrideBeamTime / OverrideBeamGrowTime));
+
+        tickTimer -= Time.deltaTime;
+        if (target != null && tickTimer <= 0f)
+        {
+            target.TakeDamage(overrideDamagePerTick);
+            tickTimer = overrideTickInterval;
+        }
+    }
+
+    private const float OverrideBeamGrowTime = 0.1f;
+
+    private void HideOverrideBeam()
+    {
+        if (!overrideBeamShowing) return;
+
+        overrideBeamShowing = false;
+        if (overrideBeam != null) overrideBeam.Hide();
+    }
+
     private void FireShots(Vector3 start, Vector3 direction)
     {
         HideBeam();
         if (Time.time < nextShotTime) return;
 
-        FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false);
+        FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false, PlayerShotKind.Normal);
         nextShotTime = Time.time + 1f / shotsPerSecond;
     }
 
@@ -305,7 +447,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
         if (Time.time < nextVolleyShotTime) return;
 
-        FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false);
+        FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false, PlayerShotKind.Normal);
         volleyRemaining--;
         nextVolleyShotTime = Time.time + volleyShotInterval;
         if (volleyRemaining == 0) nextVolleyTime = Time.time + volleyCooldown;
@@ -317,7 +459,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         HideBeam();
         if (Time.time < nextShotTime) return;
 
-        FireOne(start, direction, burstShotDamage, burstColor, BulletPolarity.None, true);
+        FireOne(start, direction, burstShotDamage, burstColor, BulletPolarity.None, true, PlayerShotKind.Burst);
         nextShotTime = Time.time + 1f / burstShotsPerSecond;
     }
 
@@ -327,14 +469,23 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         HideBeam();
         if (Time.time < nextShotTime) return;
 
-        FireOne(start, direction, armorShotDamage, burstColor, BulletPolarity.None, true);
+        FireOne(start, direction, armorShotDamage, burstColor, BulletPolarity.None, true, PlayerShotKind.Armor);
         nextShotTime = Time.time + 1f / armorShotsPerSecond;
         if (armorMuzzles.Length > 0) armorMuzzleIndex = (armorMuzzleIndex + 1) % armorMuzzles.Length;
     }
 
-    private void FireOne(Vector3 start, Vector3 direction, int damage, Color color, BulletPolarity polarity, bool cancelsBullets)
+    private void FireOne(
+        Vector3 start,
+        Vector3 direction,
+        int damage,
+        Color color,
+        BulletPolarity polarity,
+        bool cancelsBullets,
+        PlayerShotKind kind)
     {
-        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, damage, color, polarity, cancelsBullets);
+        // 角色的子彈材質只套在一般 (藍 / 黃) 子彈；綠色消彈子彈維持原本加亮的光
+        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, damage, color, polarity, cancelsBullets, shotScale, cancelsBullets ? null : shotMaterial);
+        LastShotKind = kind;
         OnShotFired?.Invoke();
     }
 
@@ -357,6 +508,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private void StopFiring()
     {
         HideBeam();
+        HideOverrideBeam();
         if (!isFiring) return;
 
         isFiring = false;

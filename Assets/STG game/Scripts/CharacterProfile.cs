@@ -39,6 +39,7 @@ public class CharacterProfile : ScriptableObject
     [SerializeField, Tooltip("Q 特殊技能卡的名稱，留空保留原本的")] private string specialName;
     [SerializeField, Tooltip("發動 Q 時的角色特寫立繪 (大招剪影)，留空保留原本的")] private Texture cutInTexture;
     [SerializeField, Tooltip("特寫立繪中要放大的範圍 (像素，原點在左上角)")] private RectInt cutInRect = new RectInt(0, 0, 190, 66);
+    [SerializeField, Tooltip("特寫帶的代表色 (線條、瞄準框、閃光)；透明度 0 = 保留 HUD 原本的紅色")] private Color cutInTint = Color.clear;
 
     public string CharacterId => characterId;
     public string DisplayName => displayName;
@@ -52,4 +53,5 @@ public class CharacterProfile : ScriptableObject
     public string SpecialName => specialName;
     public Texture CutInTexture => cutInTexture;
     public RectInt CutInRect => cutInRect;
+    public Color CutInTint => cutInTint;
 }

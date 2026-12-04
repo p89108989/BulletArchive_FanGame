@@ -96,6 +96,26 @@ public class TokiArmorControllerTests
         Assert.IsTrue(machine);
     }
 
+    // Move_Ing02 把 Bip001 / Pelvis 往前傾 (飛行姿勢)，邊移動邊射擊時這兩個節點要由射擊動作控制，否則整個人往前倒；腿照播移動
+    [Test]
+    public void AttackLayer_OverridesHipTiltButNotLegs()
+    {
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Path);
+        AvatarMask mask = controller.layers[1].avatarMask;
+        bool bip = false, pelvis = false, thigh = true;
+        for (int i = 0; i < mask.transformCount; i++)
+        {
+            string path = mask.GetTransformPath(i);
+            if (path.EndsWith("/Bip001")) bip = mask.GetTransformActive(i);
+            if (path.EndsWith("/Bip001 Pelvis")) pelvis = mask.GetTransformActive(i);
+            if (path.EndsWith("/Bip001 L Thigh")) thigh = mask.GetTransformActive(i);
+        }
+
+        Assert.IsTrue(bip, "Bip001");
+        Assert.IsTrue(pelvis, "Pelvis");
+        Assert.IsFalse(thigh, "legs keep the move animation");
+    }
+
     private static AnimatorState State(AnimatorController controller, int layer, string name)
     {
         foreach (ChildAnimatorState state in controller.layers[layer].stateMachine.states)

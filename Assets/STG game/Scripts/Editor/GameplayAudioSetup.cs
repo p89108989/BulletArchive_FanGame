@@ -48,10 +48,14 @@ public static class GameplayAudioSetup
             SetSound(serialized, "select", lower + "_formation_select", 1f);
             SetSound(serialized, "defeat", lower + "_tactic_defeat_1", 1f);
             SetSound(serialized, "damage", lower + "_battle_damage_1", 1f);
-            SetSound(serialized, "basicAttack", "SFX_Common_HG_Suppressed_01", 0.25f);
+            // Arisu 一次只響一發、又短，用連射角色的 0.25 聽起來太小
+            SetSound(serialized, "basicAttack", BasicAttackClip(id), id == "CH0334" ? 0.8f : 0.25f);
             // F 技能 = EX 語音 1、Q 技能 = EX 語音 2 (Arisu 的檔名多一段變化編號，例如 ch0334_exskill_1_1)
             SetSound(serialized, "burstSkill", ExSkillLine(lower, 1), 1f);
             SetSound(serialized, "exSkill", ExSkillLine(lower, 2), 1f);
+            // 開 F 的雷射聲只有 Rio (光束大招)；Toki 的 F 綠色連射每發都播槍聲
+            SetSound(serialized, "burstStart", id == "CH0331" ? "SE_Laser_02" : null, 1f);
+            SetSound(serialized, "burstShot", id == "CH0187" ? TokiShot : null, 0.25f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(set);
             sets[i] = set;
@@ -59,6 +63,30 @@ public static class GameplayAudioSetup
 
         AssetDatabase.SaveAssets();
         return sets;
+    }
+
+    private const string TokiShot = "SFX_Common_AR_One_01";
+    private const string ArisuSingleShotPath = "Assets/STG game/resources/Audio/SFX_Common_AR_CH0334_Shot_01_Single.wav";
+    // BA 的 Arisu 槍聲一個檔四發 (0.2 秒一發)，遊戲裡一次只射一發：只留第一發 (0.18 秒，下一發之前淡出)
+    private const float ArisuShotLength = 0.18f;
+    private const float ArisuShotFade = 0.05f;
+
+    private static string BasicAttackClip(string id)
+    {
+        switch (id)
+        {
+            case "CH0187": return TokiShot;
+            case "CH0334": return ArisuSingleShot() != null ? System.IO.Path.GetFileNameWithoutExtension(ArisuSingleShotPath) : null;
+            default: return "SFX_Common_HG_Suppressed_01";
+        }
+    }
+
+    private static AudioClip ArisuSingleShot()
+    {
+        AudioClip existing = AssetDatabase.LoadAssetAtPath<AudioClip>(ArisuSingleShotPath);
+        if (existing != null) return existing;
+
+        return AudioClipTrimmer.SaveStart(FindClip("SFX_Common_AR_CH0334_Shot_01"), ArisuShotLength, ArisuShotFade, ArisuSingleShotPath);
     }
 
     // ---- Prefab ----
@@ -146,7 +174,7 @@ public static class GameplayAudioSetup
         PlayerLaser laser = Find<PlayerLaser>();
         if (laser != null)
         {
-            Configure(laser, so => SetSound(so, "burstSound", "SE_Laser_02", 1f));
+            ApplySkillSounds(laser.gameObject);
             PlayerVoice voice = GetOrAdd<PlayerVoice>(laser.gameObject);
             Configure(voice, so =>
             {
@@ -175,6 +203,46 @@ public static class GameplayAudioSetup
             SetSound(so, "missileExplosionSound", "SFX_Explosion_Blue_01", 0.8f, MissileWaveInterval);
         });
         Configure(apache.GetComponent<EnemyHealth>(), so => SetSound(so, "hurtSound", "SFX_Common_Hit_Mech_Short_01", 0.35f, HurtInterval));
+    }
+
+    // Arisu / Toki 技能的音效 (使用者 2026-12-05 指定的 BA 音檔)；會中途停的長音檔用 LoopingSound (子物件)
+    private static void ApplySkillSounds(GameObject player)
+    {
+        Configure(player.GetComponent<PlayerOrbLauncher>(), so => SetSound(so, "launchSound", "SFX_Common_RG_aris_Attack", 0.8f));
+        Configure(player.GetComponent<PlayerFullBurst>(), so =>
+        {
+            SetSound(so, "startSound", null, 1f);
+            so.FindProperty("chargeLoop").objectReferenceValue = Loop(player, "Sound_ArisuCharge", "SE_HODLaser_01", 0.8f);
+            so.FindProperty("beamLoop").objectReferenceValue = Loop(player, "Sound_ArisuBeam", "SE_Laser_05", 0.6f);
+            SetSound(so, "missileSound", "SFX_Common_AR_CH0334_AttackStart_03", 0.6f);
+        });
+        Configure(player.GetComponent<PlayerArmorForm>(), so =>
+        {
+            SetSound(so, "landSound", "SFX_Common_CH0187_B03_Reload_01", 1f);
+            // 原作 CH0187_EX1 時間軸：外骨骼落地的音效 (SFX_CH0187_Ex01_Drop) 在 1.5 秒
+            so.FindProperty("landSoundDelay").floatValue = 1.5f;
+            so.FindProperty("gunLoop").objectReferenceValue = Loop(player, "Sound_TokiArmorGun", "SE_MGShot_03", 0.5f);
+            // 光束砲用 Rio F 的雷射聲
+            SetSound(so, "cannonSound", "SE_Laser_02", 1f);
+        });
+    }
+
+    private static LoopingSound Loop(GameObject player, string name, string clipName, float volume)
+    {
+        Transform child = player.transform.Find(name);
+        if (child == null)
+        {
+            child = new GameObject(name).transform;
+            child.SetParent(player.transform, false);
+        }
+
+        LoopingSound loop = GetOrAdd<LoopingSound>(child.gameObject);
+        Configure(loop, so =>
+        {
+            so.FindProperty("clip").objectReferenceValue = FindClip(clipName);
+            so.FindProperty("volume").floatValue = volume;
+        });
+        return loop;
     }
 
     public static void ApplyCharacterSelectScene()
@@ -218,7 +286,8 @@ public static class GameplayAudioSetup
             return;
         }
 
-        sound.FindPropertyRelative("clip").objectReferenceValue = FindClip(clipName);
+        // clipName 留空 = 這個角色不用這個聲音
+        sound.FindPropertyRelative("clip").objectReferenceValue = string.IsNullOrEmpty(clipName) ? null : FindClip(clipName);
         sound.FindPropertyRelative("volume").floatValue = volume;
         sound.FindPropertyRelative("minInterval").floatValue = minInterval;
     }

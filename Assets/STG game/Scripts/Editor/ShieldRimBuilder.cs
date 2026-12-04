@@ -15,7 +15,7 @@ public static class ShieldRimBuilder
     private const string RimPrefix = "Rim_";
 
     // 要包上外皮的角色網格 (每個可操作角色一份，PlayerLoadout 只顯示選到的角色的外皮)
-    private static readonly string[] CoveredRenderers = { "CH0331_Body", "CH0331_Weapon", "CH0187_Body", "CH0187_Weapon" };
+    private static readonly string[] CoveredRenderers = { "CH0331_Body", "CH0331_Weapon", "CH0187_Body", "CH0187_Weapon", "CH0334_Body", "CH0334_Weapon01" };
 
     // 半透明混合 (不是加亮)：深藍在亮地板上才看得出來
     private static readonly Color BlueRim = new Color(0.05f, 0.3f, 0.95f, 1f);

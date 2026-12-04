@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97a46bd120dd57747a316260f0f3b9ba, type: 3}
+  m_Name: CharacterProfile_Arisu
+  m_EditorClassIdentifier: 
+  characterId: CH0334
+  displayName: "\u5929\u7AE5\u30A2\u30EA\u30B9"
+  animatorController: {fileID: 9100000, guid: 2e381d6d92d5c264492e1b844def6236, type: 2}
+  gripClip: {fileID: -3281091751591693601, guid: b5b904309c6e9e64499fd529e82bf943, type: 3}
+  weapon:
+    shotMode: 1
+    shotsPerSecond: 1.5
+    shotDamage: 6
+    shotScale: 2.2
+    shotMaterial: {fileID: 2100000, guid: fa79e13f4120d8748bcab26415ee18d7, type: 2}
+    volleyCount: 1
+    volleyShotInterval: 0.07
+    volleyCooldown: 0.65
+    burstMode: 2
+    burstDuration: 5
+    burstEnergyCost: 30
+    burstDamagePerTick: 2
+    burstTickInterval: 0.1
+    burstShotsPerSecond: 10
+    burstShotDamage: 2
+  portrait: {fileID: 21300000, guid: 2e91e36785ad63b449ff93f790859043, type: 3}
+  burstIcon: {fileID: 21300000, guid: c1b7b7299e20d1c4faeb05d769c51893, type: 3}
+  burstName: Burst
+  specialIcon: {fileID: 21300000, guid: c7361ff3f48ca734ea17475e0c2d67b4, type: 3}
+  specialName: Full Burst
+  cutInTexture: {fileID: 2800000, guid: 41b144401b899d04aa299ad563f413f0, type: 3}
+  cutInRect:
+    x: 0
+    y: 0
+    width: 160
+    height: 64
+  cutInTint: {r: 0.35, g: 0.78, b: 1, a: 1}

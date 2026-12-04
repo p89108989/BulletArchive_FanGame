@@ -48,6 +48,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     [SerializeField, Min(0f), Tooltip("砲管甩上來後蓄力幾秒才發射 (期間轉向目標)")] private float cannonChargeTime = 1f;
     [SerializeField, Tooltip("蓄力時在砲口長大的光球 Prefab，可留空")] private GameObject cannonChargeOrbPrefab;
     [SerializeField, Min(0.1f), Tooltip("蓄力光球最後的直徑 (m)")] private float cannonChargeOrbSize = 8f;
+    [SerializeField, Min(0f), Tooltip("蓄力光球 (與光束起點) 在砲口往面向前推幾公尺；砲口貼著外骨骼，放在砲口上看起來黏在身上")] private float cannonChargeOrbForward = 2.5f;
     [SerializeField, Min(0.01f), Tooltip("光束出現 / 消失各花幾秒 (粗細由 0 長到滿)")] private float cannonBeamFadeTime = 0.12f;
     [SerializeField, Min(1), Tooltip("光束砲的傷害")] private int cannonDamage = 40;
     [SerializeField, Tooltip("光束砲的砲口 (fire_05)")] private Transform cannonMuzzle;
@@ -58,6 +59,9 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     [SerializeField, Tooltip("發動時的角色特寫 (HUD)，可留空")] private SkillCutIn cutIn;
     [SerializeField, Tooltip("變身的聲音")] private SoundEffect transformSound = new SoundEffect();
     [SerializeField, Tooltip("光束砲發射的聲音")] private SoundEffect cannonSound = new SoundEffect();
+    [SerializeField, Tooltip("外骨骼落地 (裝填) 的聲音")] private SoundEffect landSound = new SoundEffect();
+    [SerializeField, Min(0f), Tooltip("Exs01 開始後幾秒外骨骼落地 (原作時間軸 1.5 秒)")] private float landSoundDelay = 1.5f;
+    [SerializeField, Tooltip("機槍射擊中循環播放的連射聲，可留空")] private LoopingSound gunLoop;
 
     private readonly List<EnemyHealth> candidates = new List<EnemyHealth>();
     private readonly List<EnemyHealth> targets = new List<EnemyHealth>();
@@ -87,6 +91,17 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     public float ActiveDuration => armorDuration;
     // 光束砲蓄力中 (還沒發射)
     public bool IsChargingCannon { get; private set; }
+    // 蓄力球與光束砲的起點：砲口往 (水平) 面向前推 cannonChargeOrbForward
+    public Vector3 CannonChargePoint
+    {
+        get
+        {
+            Vector3 origin = cannonMuzzle != null ? cannonMuzzle.position : transform.position;
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            return forward.sqrMagnitude > 0.0001f ? origin + forward.normalized * cannonChargeOrbForward : origin;
+        }
+    }
 
     public event Action OnSkillStarted;
     // 開始播光束砲動作時 (動畫切到 ExSkill)
@@ -132,6 +147,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
         StopCannonVisuals();
         if (IsArmored) SetArmored(false);
         Lock(false);
+        if (gunLoop != null) gunLoop.SetPlaying(false);
     }
 
     private void OnDestroy()
@@ -142,6 +158,8 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
 
     private void Update()
     {
+        // BA 的機槍聲是一段連射，按住射擊時循環 (暫停時 LoopingSound 自己會停)
+        if (gunLoop != null) gunLoop.SetPlaying(laser != null && laser.IsArmorGunActive && laser.IsFiring);
         if (Time.timeScale <= 0f) return;
 
         Keyboard keyboard = Keyboard.current;
@@ -204,8 +222,16 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
         if (!armored) LeaveShell();
         SetArmored(armored);
         if (animator != null && animator.HasState(0, FormChangeState)) animator.Play(FormChangeState, 0, 0f);
+        if (armored) StartCoroutine(PlayLandSound());
         if (actionLength > 0f) yield return new WaitForSeconds(actionLength);
         Lock(false);
+    }
+
+    // 和換裝鎖定分開計時：鎖定時間 (formEnterLength) 可以比落地早結束
+    private IEnumerator PlayLandSound()
+    {
+        if (landSoundDelay > 0f) yield return new WaitForSeconds(landSoundDelay);
+        landSound.Play();
     }
 
     // 光束砲：無敵、不能操作，一開始就選好目標並轉向它；砲管甩上來 (cannonFireTime) 後在砲口蓄力，
@@ -267,7 +293,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
         if (!chargeOrb.gameObject.activeSelf) chargeOrb.gameObject.SetActive(true);
         float grow = 1f - (1f - Mathf.Clamp01(progress)) * (1f - Mathf.Clamp01(progress));
         float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 40f);
-        chargeOrb.position = cannonMuzzle.position;
+        chargeOrb.position = CannonChargePoint;
         chargeOrb.localScale = Vector3.one * (cannonChargeOrbSize * grow * pulse);
     }
 
@@ -275,7 +301,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     {
         if (beamVisual == null) return;
 
-        Vector3 start = cannonMuzzle != null ? cannonMuzzle.position : transform.position;
+        Vector3 start = CannonChargePoint;
         bool hasTarget = target != null && !target.IsDead;
         Vector3 end = hasTarget ? EnemyTargets.AimPoint(target) : start + transform.forward * cannonRange;
         beamVisual.SetBeam(start, end, intensity);

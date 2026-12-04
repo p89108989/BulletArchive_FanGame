@@ -24,6 +24,12 @@ public class SkillCutIn : MonoBehaviour
     [SerializeField, Tooltip("六角形閃光，可留空")] private RectTransform flash;
     [SerializeField, Tooltip("六角形閃光的透明度控制，可留空")] private CanvasGroup flashGroup;
 
+    [Header("Tint (依角色換色)")]
+    [SerializeField, Tooltip("換成角色色的線條 / 瞄準框 / 閃光 (保留各自的透明度)")] private Graphic[] accentGraphics = System.Array.Empty<Graphic>();
+    [SerializeField, Tooltip("特寫帶的深色底，換成角色色的暗色版，可留空")] private Graphic bandBackground;
+    [SerializeField, Range(0f, 1f), Tooltip("帶子底色的亮度 (角色色乘上這個值)")] private float bandDarkness = 0.15f;
+    [SerializeField, Range(0f, 1f), Tooltip("臉部特寫染上角色色的比例")] private float faceTintAmount = 0.15f;
+
     [Header("Sound")]
     [SerializeField, Tooltip("特寫出現的音效")] private SoundEffect cutInSound = new SoundEffect();
 
@@ -50,6 +56,24 @@ public class SkillCutIn : MonoBehaviour
         float width = texture.width;
         float height = texture.height;
         face.uvRect = new Rect(pixelRect.x / width, 1f - (pixelRect.y + pixelRect.height) / height, pixelRect.width / width, pixelRect.height / height);
+    }
+
+    // 換成角色的代表色 (Rio 紅、Toki 靛、Arisu 天藍)：特寫帶本來是 Rio 風格的紅色
+    public void SetTint(Color tint)
+    {
+        for (int i = 0; i < accentGraphics.Length; i++)
+        {
+            if (accentGraphics[i] != null) accentGraphics[i].color = WithAlpha(tint, accentGraphics[i].color.a);
+        }
+
+        if (bandBackground != null) bandBackground.color = WithAlpha(tint * bandDarkness, bandBackground.color.a);
+        if (face != null) face.color = WithAlpha(Color.Lerp(Color.white, tint, faceTintAmount), face.color.a);
+    }
+
+    private static Color WithAlpha(Color color, float alpha)
+    {
+        color.a = alpha;
+        return color;
     }
 
     // 開始播放；回傳幾秒後該讓無人機起飛 (特寫淡出結束、閃光開始)

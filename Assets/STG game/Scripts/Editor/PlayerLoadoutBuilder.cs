@@ -37,10 +37,20 @@ public static class PlayerLoadoutBuilder
         // Q 特寫：從立繪裁出眼睛一帶 (像素，左上原點)
         public string cutInArtPath;
         public RectInt cutInEyes;
+        // Q 特寫帶的代表色 (Rio 保留 HUD 原本的紅色 = Color.clear)
+        public Color cutInTint = Color.clear;
         public float shotsPerSecond;
         public int shotDamage;
         public PlayerShotMode shotMode;
         public PlayerBurstMode burstMode;
+        // 一般射擊每組幾發 / 組間隔 / 子彈粗細 (只在新建設定檔時寫入；0 = 用設定檔預設)
+        public int volleyCount;
+        public float volleyCooldown;
+        public float shotScale;
+        // 粗子彈用一般混合的材質 (加亮的黃色疊在淺藍場地上會變白)；false = 子彈 Prefab 原本的加亮材質
+        public bool solidShots;
+        // 放進場景時要刪掉的節點 (例如 Arisu glb 裡 BA 的 EX 特寫相機 EX_Root)
+        public string[] removedNodes = new string[0];
         // 平常型態不顯示的網格 (動畫不會開關它們)
         public string[] hiddenMeshes = new string[0];
         // 換成非金屬材質複本並烘上預設嘴型 (glb 材質預設全金屬會發暗)；Rio 早就用自己的材質 (RioMouthBuilder)，不重做
@@ -83,6 +93,8 @@ public static class PlayerLoadoutBuilder
         specialName = "Armor",
         cutInArtPath = FullArtFolder + "Toki_(Abi-Eshuh_mode)_00.png",
         cutInEyes = new RectInt(742, 234, 104, 36),
+        // 使用者指定：Toki 的特寫用靛色
+        cutInTint = new Color(0.3f, 0.2f, 0.85f, 1f),
         shotsPerSecond = 4f,
         shotDamage = 3,
         shotMode = PlayerShotMode.Volley,
@@ -91,7 +103,36 @@ public static class PlayerLoadoutBuilder
         hiddenMeshes = new[] { "CH0187_B_Body", "CH0187_Machine" },
     };
 
-    private static readonly CharacterSpec[] Characters = { Rio, Toki };
+    // Arisu：一般射擊一發一發 (射速慢、單發 6、子彈粗)，F 是五發拋物線能量球，Q 全彈發射；特寫天藍色。
+    // 技能圖示 (使用者指定)：F = SELECTEXSKILL、Q = EXTRAPASSIVESKILL
+    private static readonly CharacterSpec Arisu = new CharacterSpec
+    {
+        id = "CH0334",
+        displayName = "天童アリス",
+        profileName = "CharacterProfile_Arisu",
+        modelPath = "Assets/STG game/resources/model/CH0334_天童アリス/bundles/Assets/_MX/AddressableAsset/Character/CH0334/CH0334.glb",
+        controllerPath = AnimationFolder + "Arisu_BA.controller",
+        gripClip = "CH0334_Normal_Attack_Ing",
+        portraitPath = PortraitFolder + "Skill_Portrait_CH0334.png",
+        burstIconPath = IconFolder + "天童アリス/SKILLICON_CH0334_SELECTEXSKILL.png",
+        burstName = "Burst",
+        specialIconPath = IconFolder + "天童アリス/SKILLICON_CH0334_EXTRAPASSIVESKILL.png",
+        specialName = "Full Burst",
+        cutInArtPath = FullArtFolder + "Arisu_(Battle)_00.png",
+        cutInEyes = new RectInt(585, 335, 160, 64),
+        cutInTint = new Color(0.35f, 0.78f, 1f, 1f),
+        shotsPerSecond = 1.5f,
+        shotDamage = 6,
+        shotMode = PlayerShotMode.Volley,
+        volleyCount = 1,
+        volleyCooldown = 0.65f,
+        shotScale = 2.2f,
+        solidShots = true,
+        burstMode = PlayerBurstMode.LobbedOrbs,
+        removedNodes = new[] { "EX_Root" },
+    };
+
+    private static readonly CharacterSpec[] Characters = { Rio, Toki, Arisu };
 
     [MenuItem("Tools/STG/Setup Player Loadout")]
     public static void Build()
@@ -112,12 +153,26 @@ public static class PlayerLoadoutBuilder
         else
         {
             Setup(scene, laser);
+            ApplyPlayerShotColors(laser);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[PlayerLoadoutBuilder] 已設定玩家的角色換裝");
         }
 
         if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+    }
+
+    // 玩家子彈的藍 / 黃 (偏白的淡色)：和敵方子彈的飽和色區分，一眼看得出哪些是自己射的。
+    // 藍色略偏紫，太接近青色會融進淺藍場地
+    private static readonly Color PlayerShotBlue = new Color(0.5f, 0.6f, 1f, 1f);
+    private static readonly Color PlayerShotYellow = new Color(1f, 0.93f, 0.55f, 1f);
+
+    private static void ApplyPlayerShotColors(PlayerLaser laser)
+    {
+        SerializedObject settings = new SerializedObject(laser);
+        settings.FindProperty("blueColor").colorValue = PlayerShotBlue;
+        settings.FindProperty("yellowColor").colorValue = PlayerShotYellow;
+        settings.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void Setup(Scene scene, PlayerLaser laser)
@@ -131,6 +186,13 @@ public static class PlayerLoadoutBuilder
             profiles[i] = GetOrCreateProfile(Characters[i], laser);
             models[i] = player.Find(Characters[i].id);
             if (models[i] == null) models[i] = PlaceModel(Characters[i], player, rioModel);
+            foreach (string node in Characters[i].removedNodes)
+            {
+                Transform removed = FindDeep(models[i], node);
+                if (removed != null) Object.DestroyImmediate(removed.gameObject);
+            }
+
+            ApplyCutInTint(profiles[i], Characters[i]);
             foreach (string mesh in Characters[i].hiddenMeshes)
             {
                 Transform hidden = models[i].Find(mesh);
@@ -170,7 +232,8 @@ public static class PlayerLoadoutBuilder
             rig.FindPropertyRelative("weapon").objectReferenceValue = FindDeep(model, "Bip001_Weapon");
             rig.FindPropertyRelative("muzzle").objectReferenceValue = FindDeep(model, "fire_01");
             SetArray(rig.FindPropertyRelative("skills"), Characters[i] == Rio ? new Object[] { laser.GetComponent<PlayerDroneStrike>() }
-                : Characters[i] == Toki ? new Object[] { SetupArmorForm(laser, model, aim) } : new Object[0]);
+                : Characters[i] == Toki ? new Object[] { SetupArmorForm(laser, model, aim) }
+                : Characters[i] == Arisu ? SetupArisu(laser, model) : new Object[0]);
             SetArray(rig.FindPropertyRelative("extraObjects"), FindRims(player, Characters[i].id));
         }
 
@@ -210,6 +273,127 @@ public static class PlayerLoadoutBuilder
         settings.FindProperty("releaseShellAnchor").objectReferenceValue = FindDeep(model, "bone_root");
         settings.ApplyModifiedPropertiesWithoutUndo();
         return armor;
+    }
+
+    // Arisu 的 F (能量球) 與 Q (全彈發射)、翅膀 / 腳的噴射火焰；Q 的特寫和 Rio / Toki 共用同一個 HUD 特寫
+    private static readonly string[] ThrusterNodes =
+    {
+        "FX_CH0334_Gear_Wing_R_Boost_01", "FX_CH0334_Gear_Wing_L_Boost_01",
+        "FX_CH0334_Gear_GearBoost_L_Boost_01", "FX_CH0334_Gear_GearBoost_R_Boost_01",
+    };
+    private const string MissilePath = "Assets/STG game/resources/prefab/StrikeMissile.prefab";
+    private const string FlameName = "Arisu_ThrusterFlame";
+
+    private static Object[] SetupArisu(PlayerLaser laser, Transform model)
+    {
+        PlayerOrbLauncher launcher = GetOrAdd<PlayerOrbLauncher>(laser.gameObject);
+        SerializedObject orbs = new SerializedObject(launcher);
+        orbs.FindProperty("orbPrefab").objectReferenceValue = ArisuFxBuilder.BuildOrb();
+        orbs.FindProperty("wavePrefab").objectReferenceValue = ArisuFxBuilder.BuildWave();
+        SerializedObject laserSettings = new SerializedObject(laser);
+        orbs.FindProperty("enemyLayers").intValue = laserSettings.FindProperty("enemyLayers").intValue;
+        orbs.FindProperty("bulletLayers").intValue = laserSettings.FindProperty("bulletLayers").intValue;
+        orbs.FindProperty("waveRadius").floatValue = OrbWaveRadius;
+        orbs.ApplyModifiedPropertiesWithoutUndo();
+
+        ThrusterFlames thrusters = GetOrAdd<ThrusterFlames>(laser.gameObject);
+        GameObject flamePrefab = ArisuFxBuilder.BuildFlame();
+        System.Collections.Generic.List<Object> flames = new System.Collections.Generic.List<Object>();
+        foreach (string nodeName in ThrusterNodes)
+        {
+            Transform node = FindDeep(model, nodeName);
+            if (node == null)
+            {
+                Debug.LogWarning("[PlayerLoadoutBuilder] 找不到噴口 " + nodeName);
+                continue;
+            }
+
+            // BA 的噴射特效掛在 節點 → Gear_Boost_Base → boost* (它的 +Z = 噴射方向)；重複執行沿用同一個火焰
+            Transform boost = node;
+            foreach (Transform child in node.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name.StartsWith("boost"))
+                {
+                    boost = child;
+                    break;
+                }
+            }
+
+            Transform flame = boost.Find(FlameName);
+            if (flame == null)
+            {
+                flame = ((GameObject)PrefabUtility.InstantiatePrefab(flamePrefab, boost)).transform;
+                flame.name = FlameName;
+            }
+
+            flame.localPosition = Vector3.zero;
+            // BA 噴口節點的 +Z 指向機身內側，火焰轉 180° 才會往背後外側噴
+            flame.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            flame.localScale = ThrusterFlameSize;
+            flames.Add(flame);
+        }
+
+        SerializedObject thrusterSettings = new SerializedObject(thrusters);
+        SetArray(thrusterSettings.FindProperty("flames"), flames.ToArray());
+        thrusterSettings.ApplyModifiedPropertiesWithoutUndo();
+
+        PlayerFullBurst burst = GetOrAdd<PlayerFullBurst>(laser.gameObject);
+        SerializedObject q = new SerializedObject(burst);
+        q.FindProperty("beamPrefab").objectReferenceValue = ArisuFxBuilder.BuildBeam();
+        q.FindProperty("missilePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(MissilePath);
+        SetArray(q.FindProperty("missileMuzzles"), new Object[] { FindDeep(model, "bone_missilepod_L"), FindDeep(model, "bone_missilepod_R") });
+        q.FindProperty("thrusters").objectReferenceValue = thrusters;
+        q.FindProperty("beamDamagePerTick").intValue = BeamDamagePerTick;
+        q.FindProperty("beamTickInterval").floatValue = BeamTickInterval;
+        q.FindProperty("chargeTime").floatValue = BeamChargeTime;
+        q.FindProperty("beamOriginForward").floatValue = BeamOriginForward;
+        // 蓄力光球沿用 Toki 光束砲的那顆 (同一套卡通光束配色)
+        PlayerArmorForm armor = laser.GetComponent<PlayerArmorForm>();
+        if (armor != null)
+        {
+            q.FindProperty("chargeOrbPrefab").objectReferenceValue = new SerializedObject(armor).FindProperty("cannonChargeOrbPrefab").objectReferenceValue;
+        }
+
+        PlayerDroneStrike strike = laser.GetComponent<PlayerDroneStrike>();
+        if (strike != null)
+        {
+            SerializedObject drone = new SerializedObject(strike);
+            q.FindProperty("cutIn").objectReferenceValue = drone.FindProperty("cutIn").objectReferenceValue;
+            q.FindProperty("missileImpactPrefab").objectReferenceValue = drone.FindProperty("impactEffectPrefab").objectReferenceValue;
+        }
+
+        q.ApplyModifiedPropertiesWithoutUndo();
+        return new Object[] { burst, launcher, thrusters };
+    }
+
+    // F 光波半徑 (m)：第一版 60 太大，減半
+    private const float OrbWaveRadius = 30f;
+    // Q 光束：每秒 20 傷 (每 0.25 秒 5)，發射前蓄力 2 秒
+    private const int BeamDamagePerTick = 5;
+    private const float BeamTickInterval = 0.25f;
+    private const float BeamChargeTime = 2f;
+    // 蓄力光球 / 光束起點在角色根節點前方幾公尺：Exs01 架砲時身體會退到根節點後方約 8.6 m，
+    // 0.25 m → 球離身體約 9.6 m，和 Toki 砲口前的蓄力球 (PlayerArmorForm.cannonChargeOrbForward) 一樣遠
+    private const float BeamOriginForward = 0.25f;
+
+    // 噴射火焰在噴口節點座標的大小 (BA 的火焰網格長約 0.4、寬約 0.1)
+    private static readonly Vector3 ThrusterFlameSize = new Vector3(0.12f, 0.12f, 0.45f);
+
+    private static T GetOrAdd<T>(GameObject target) where T : Component
+    {
+        T component = target.GetComponent<T>();
+        return component != null ? component : target.AddComponent<T>();
+    }
+
+    // Q 特寫帶的代表色：設定檔還沒設定過 (透明) 才寫入，Inspector 上改過的保留
+    private static void ApplyCutInTint(CharacterProfile profile, CharacterSpec spec)
+    {
+        if (profile == null || spec.cutInTint.a <= 0f || profile.CutInTint.a > 0f) return;
+
+        SerializedObject settings = new SerializedObject(profile);
+        settings.FindProperty("cutInTint").colorValue = spec.cutInTint;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(profile);
     }
 
     // 變回時留下的外骨骼空殼，照原作 FX_CH0187_FormRelease_Machine 的階層：根 → Pos (轉成 Z 軸朝上) → 網格 (蹲著的外骨骼 Machine123)。
@@ -351,7 +535,11 @@ public static class PlayerLoadoutBuilder
     {
         string path = ProfileFolder + "/" + spec.profileName + ".asset";
         CharacterProfile profile = AssetDatabase.LoadAssetAtPath<CharacterProfile>(path);
-        if (profile != null) return profile;
+        if (profile != null)
+        {
+            ApplyShotMaterial(profile, spec);
+            return profile;
+        }
 
         if (!AssetDatabase.IsValidFolder(ProfileFolder)) AssetDatabase.CreateFolder("Assets/STG game/resources/prefab", "Characters");
         profile = ScriptableObject.CreateInstance<CharacterProfile>();
@@ -367,6 +555,9 @@ public static class PlayerLoadoutBuilder
         settings.FindProperty("weapon.shotDamage").intValue = spec.shotDamage;
         settings.FindProperty("weapon.shotMode").enumValueIndex = (int)spec.shotMode;
         settings.FindProperty("weapon.burstMode").enumValueIndex = (int)spec.burstMode;
+        if (spec.volleyCount > 0) settings.FindProperty("weapon.volleyCount").intValue = spec.volleyCount;
+        if (spec.volleyCooldown > 0f) settings.FindProperty("weapon.volleyCooldown").floatValue = spec.volleyCooldown;
+        if (spec.shotScale > 0f) settings.FindProperty("weapon.shotScale").floatValue = spec.shotScale;
         // F 大招目前各角色相同：沿用場景上 PlayerLaser 已調好的數值
         settings.FindProperty("weapon.burstDuration").floatValue = laserSettings.FindProperty("burstDuration").floatValue;
         settings.FindProperty("weapon.burstEnergyCost").floatValue = laserSettings.FindProperty("burstEnergyCost").floatValue;
@@ -381,8 +572,17 @@ public static class PlayerLoadoutBuilder
         settings.FindProperty("cutInTexture").objectReferenceValue = eyes;
         if (eyes != null) settings.FindProperty("cutInRect").rectIntValue = new RectInt(0, 0, eyes.width, eyes.height);
         settings.ApplyModifiedPropertiesWithoutUndo();
-        AssetDatabase.SaveAssets();
+        ApplyShotMaterial(profile, spec);
         return profile;
+    }
+
+    // 子彈材質每次都同步 (設定檔建立後才加的欄位，已存在的設定檔也要補上)
+    private static void ApplyShotMaterial(CharacterProfile profile, CharacterSpec spec)
+    {
+        SerializedObject settings = new SerializedObject(profile);
+        settings.FindProperty("weapon.shotMaterial").objectReferenceValue = spec.solidShots ? ArisuFxBuilder.BuildSolidShotMaterial() : null;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
     }
 
     // 圖片可能還是 Default 類型 (HUD 建置時才轉成 Sprite)：沒有 Sprite 就轉一次

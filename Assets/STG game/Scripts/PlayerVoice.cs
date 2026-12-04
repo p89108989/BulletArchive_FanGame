@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 戰鬥中的角色語音與槍聲：依選到的角色 (GameSelection) 從 voiceSets 挑一組 CharacterVoiceSet。
-// 衝刺、F 技能 (大招)、Q 技能 (特殊技能)、受傷 (倒下那一下不算，交給落敗語音)、一般射擊每一發、每隔 moveCheckInterval 秒檢查一次「這段時間有移動」就講移動語音；
+// 衝刺、F 技能 (大招，含開大招的音效)、Q 技能 (特殊技能)、受傷 (倒下那一下不算，交給落敗語音)、每一發子彈 (依種類換槍聲)、每隔 moveCheckInterval 秒檢查一次「這段時間有移動」就講移動語音；
 // 戰鬥開始 (START)、落敗、勝利結算面板由 BattleFlow 的事件觸發
 public class PlayerVoice : MonoBehaviour
 {
@@ -87,7 +87,11 @@ public class PlayerVoice : MonoBehaviour
 
     private void HandleDash() => Say(voices != null ? voices.Dash : null);
     private void HandleStrike() => Say(voices != null ? voices.ExSkill : null);
-    private void HandleBurst() => Say(voices != null ? voices.BurstSkill : null);
+    private void HandleBurst()
+    {
+        Say(voices != null ? voices.BurstSkill : null);
+        if (voices != null) voices.BurstStart.Play();
+    }
 
     private void HandleDamaged()
     {
@@ -98,7 +102,10 @@ public class PlayerVoice : MonoBehaviour
 
     private void HandleShot()
     {
-        if (voices != null) voices.BasicAttack.Play();
+        if (voices == null || laser == null) return;
+
+        SoundEffect shot = voices.ShotSound(laser.LastShotKind);
+        if (shot != null) shot.Play();
     }
 
     private void HandleBattleStarted() => Say(voices != null ? voices.BattleStart : null);

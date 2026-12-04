@@ -48,6 +48,22 @@ public static class CharacterAnimatorBuilder
         public float volleyCutStart;
         public float volleyCutEnd;
         public float volleyStart;
+        // F 能量球 (Arisu)：BurstLob 期間上半身播 lob 一次，之後循環 lobHoldFrom ~ lobHoldTo；留空表示沒有
+        public string lob;
+        public float lobHoldFrom;
+        public float lobHoldTo;
+        // Q 全彈發射 (Arisu)：FullBurstStart 觸發時播 fullBurst 的 fullBurstFrom ~ fullBurstHoldFrom (架起光束砲)，
+        // 接著循環 fullBurstHoldFrom ~ fullBurstHoldTo 直到 FullBurst 變 false；留空表示沒有
+        public string fullBurst;
+        public float fullBurstFrom;
+        public float fullBurstHoldFrom;
+        public float fullBurstHoldTo;
+        // 飄在空中的角色 (Arisu)：攻擊動作整個身體一起播 (Attack 層不加上半身遮罩)，
+        // 邊移動邊攻擊時不用上半身射擊、下半身移動 (飄著平移看起來不怪)；沒在攻擊時照常播移動動作
+        public bool fullBodyAttack;
+        // 移動動作會把整個人 (Bip001 / Pelvis) 往前傾的角色 (Toki 裝甲 Move_Ing02)：攻擊層連這兩個節點一起蓋過，
+        // 不然上半身射擊姿勢疊在前傾的骨盆上會整個人往前倒；腿還是照播移動
+        public bool attackOverridesHips;
 
         public string ControllerPath => OutputFolder + "/" + controllerName + ".controller";
         public string MaskPath => OutputFolder + "/" + controllerName.Replace("_BA", "") + "_UpperBody.mask";
@@ -111,7 +127,41 @@ public static class CharacterAnimatorBuilder
         exSkill = "CH0187_Exs02",
         exFullBody = true,
         formChange = "CH0187_Exs01",
+        attackOverridesHips = true,
     };
+
+    // Arisu：一般射擊一發一發 (每組 1 發)，原作 Normal_Attack_Ing (1.43 秒) 四下後座力在 0.23 / 0.43 / 0.63 / 0.83 秒，
+    // 剪掉 0.37~0.97 只留第一下 (之後的收尾姿勢接得上)；組間播 Attack_Delay 舉槍
+    // F：Public01 (槍朝上拋射)，播完還沒射完就循環 0.6~2.0 秒舉槍朝上的段落
+    // Q：Exs01 前 1.6 秒是普通攻擊的動作，從 1.6 秒 (甩到腰際架起電磁砲) 開始，2.4~5.6 秒是架著發射光束的姿勢 (循環)
+    private static readonly Spec Arisu = new Spec
+    {
+        id = "CH0334",
+        modelPath = "Assets/STG game/resources/model/CH0334_天童アリス/bundles/Assets/_MX/AddressableAsset/Character/CH0334/CH0334.glb",
+        controllerName = "Arisu_BA",
+        idle = "CH0334_Normal_Idle",
+        move = "CH0334_Move_Ing",
+        attack = "CH0334_Normal_Attack_Ing",
+        attackEnd = "CH0334_Normal_Attack_End",
+        death = "CH0334_Vital_Death",
+        victoryStart = "CH0334_Victory_Start",
+        victoryLoop = "CH0334_Victory_End",
+        attackDelay = "CH0334_Normal_Attack_Delay",
+        volleyCutStart = 0.37f,
+        volleyCutEnd = 0.97f,
+        volleyStart = 0.15f,
+        lob = "CH0334_Public01",
+        lobHoldFrom = 0.6f,
+        lobHoldTo = 2.0f,
+        fullBurst = "CH0334_Exs01",
+        fullBurstFrom = 1.6f,
+        fullBurstHoldFrom = 2.4f,
+        fullBurstHoldTo = 5.6f,
+        fullBodyAttack = true,
+    };
+
+    [MenuItem("Tools/STG/Build Arisu Animator")]
+    private static void BuildArisu() => Build(Arisu);
 
     [MenuItem("Tools/STG/Build Rio Animator")]
     private static void BuildRio() => Build(Rio);
@@ -149,7 +199,7 @@ public static class CharacterAnimatorBuilder
             : CreateSegmentCopy(FindClip(spec, spec.exSkill), spec.exStart, spec.exEnd, OutputFolder + "/" + spec.id + "_Exs_Command.anim", false);
         AnimationClip victoryStart = CreateNonLoopingCopy(FindClip(spec, spec.victoryStart), OutputFolder + "/" + spec.id + "_Victory_Start_Once.anim");
         AnimationClip victoryLoop = FindClip(spec, spec.victoryLoop);
-        AvatarMask upperBody = CreateUpperBodyMask(model.transform, spec.MaskPath);
+        AvatarMask upperBody = spec.fullBodyAttack ? null : CreateUpperBodyMask(model.transform, spec.MaskPath, spec.attackOverridesHips);
         bool volley = !string.IsNullOrEmpty(spec.attackDelay);
         AnimationClip volleyClip = volley
             ? CreateClipWithoutSegment(attack, spec.volleyCutStart, spec.volleyCutEnd, OutputFolder + "/" + spec.id + "_Normal_Attack_Volley.anim")
@@ -169,10 +219,20 @@ public static class CharacterAnimatorBuilder
             controller.AddParameter("FiresInVolleys", AnimatorControllerParameterType.Bool);
         }
 
+        if (!string.IsNullOrEmpty(spec.lob)) controller.AddParameter("BurstLob", AnimatorControllerParameterType.Bool);
+        if (!string.IsNullOrEmpty(spec.fullBurst))
+        {
+            controller.AddParameter("FullBurst", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("FullBurstStart", AnimatorControllerParameterType.Trigger);
+        }
+
         BuildBaseLayer(controller.layers[0].stateMachine, idle, move, death, victoryStart, victoryLoop, spec.exFullBody ? exSkill : null);
         if (!string.IsNullOrEmpty(spec.formChange)) AddFormChange(controller.layers[0].stateMachine, FindClip(spec, spec.formChange));
         AnimatorStateMachine attackMachine = BuildAttackLayer(controller, upperBody, attack, attackEnd, spec.exFullBody ? null : exSkill);
         if (volley) AddVolleyStates(attackMachine, volleyClip, attackDelay, attackEnd, spec.volleyStart / volleyClip.length);
+        if (!string.IsNullOrEmpty(spec.lob)) AddLobStates(attackMachine, spec);
+        if (!string.IsNullOrEmpty(spec.fullBurst)) AddFullBurstStates(attackMachine, spec);
+        if (spec.fullBodyAttack) SkipAttackEnd(attackMachine);
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
@@ -361,6 +421,102 @@ public static class CharacterAnimatorBuilder
         AddTransition(delayState.AddTransition(endState), 0.1f).AddCondition(AnimatorConditionMode.IfNot, 0f, "IsAttacking");
     }
 
+    // F 能量球 (BurstLob)：從任何上半身動作切進 Lob 播一次，播完還在拋射就循環 LobHold；射完 (BurstLob = false) 收槍
+    private static void AddLobStates(AnimatorStateMachine machine, Spec spec)
+    {
+        AnimationClip source = FindClip(spec, spec.lob);
+        AnimationClip lobClip = CreateNonLoopingCopy(source, OutputFolder + "/" + spec.lob + ".anim");
+        AnimationClip holdClip = CreateSegmentCopy(source, spec.lobHoldFrom, spec.lobHoldTo, OutputFolder + "/" + spec.lob + "_Hold.anim", true);
+        AnimatorState endState = FindState(machine, "AttackEnd");
+
+        AnimatorState lobState = machine.AddState("Lob");
+        lobState.motion = lobClip;
+        AnimatorState holdState = machine.AddState("LobHold");
+        holdState.motion = holdClip;
+
+        // 從一般的上半身狀態切進 Lob (不用 AnyState：LobHold 中 BurstLob 仍是 true，會被切回 Lob 重播)；
+        // 放在各狀態轉場的最前面，比「按住射擊 → Attack」優先
+        foreach (ChildAnimatorState child in machine.states)
+        {
+            AnimatorState from = child.state;
+            if (from == lobState || from == holdState) continue;
+
+            AnimatorStateTransition toLob = AddTransition(from.AddTransition(lobState), 0.1f);
+            toLob.AddCondition(AnimatorConditionMode.If, 0f, "BurstLob");
+            toLob.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDead");
+            AnimatorStateTransition[] transitions = from.transitions;
+            System.Array.Copy(transitions, 0, transitions, 1, transitions.Length - 1);
+            transitions[0] = toLob;
+            from.transitions = transitions;
+        }
+
+        AnimatorStateTransition hold = AddTransition(lobState.AddTransition(holdState), 0.2f);
+        hold.hasExitTime = true;
+        hold.exitTime = 1f;
+        AddTransition(lobState.AddTransition(endState), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "BurstLob");
+        AddTransition(holdState.AddTransition(endState), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "BurstLob");
+    }
+
+    // Q 全彈發射：FullBurstStart 觸發時架起光束砲 (FullBurstStart 狀態)，接著循環架著發射的姿勢，FullBurst = false 時收槍
+    private static void AddFullBurstStates(AnimatorStateMachine machine, Spec spec)
+    {
+        AnimationClip source = FindClip(spec, spec.fullBurst);
+        AnimationClip startClip = CreateSegmentCopy(source, spec.fullBurstFrom, spec.fullBurstHoldFrom, OutputFolder + "/" + spec.fullBurst + "_BeamStart.anim", false);
+        AnimationClip holdClip = CreateSegmentCopy(source, spec.fullBurstHoldFrom, spec.fullBurstHoldTo, OutputFolder + "/" + spec.fullBurst + "_BeamHold.anim", true);
+        AnimatorState endState = FindState(machine, "AttackEnd");
+
+        AnimatorState startState = machine.AddState("FullBurstStart");
+        startState.motion = startClip;
+        AnimatorState holdState = machine.AddState("FullBurstHold");
+        holdState.motion = holdClip;
+
+        AnimatorStateTransition toStart = AddTransition(machine.AddAnyStateTransition(startState), 0.1f);
+        toStart.AddCondition(AnimatorConditionMode.If, 0f, "FullBurstStart");
+        toStart.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDead");
+        toStart.canTransitionToSelf = false;
+
+        AnimatorStateTransition hold = AddTransition(startState.AddTransition(holdState), 0.1f);
+        hold.hasExitTime = true;
+        hold.exitTime = 1f;
+        AddTransition(startState.AddTransition(endState), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "FullBurst");
+        AddTransition(holdState.AddTransition(endState), 0.2f).AddCondition(AnimatorConditionMode.IfNot, 0f, "FullBurst");
+    }
+
+    // 全身播攻擊的角色：BA 停下攻擊會播收槍 (AttackEnd) 才移動，這遊戲是邊移動邊射擊，
+    // 一放開就直接淡回 Empty (露出 Base 層的移動 / 待機)，收槍動作整個拿掉
+    private static void SkipAttackEnd(AnimatorStateMachine machine)
+    {
+        AnimatorState endState = FindState(machine, "AttackEnd");
+        AnimatorState empty = FindState(machine, "Empty");
+        if (endState == null || empty == null) return;
+
+        foreach (ChildAnimatorState child in machine.states)
+        {
+            foreach (AnimatorStateTransition transition in child.state.transitions)
+            {
+                if (transition.destinationState != endState) continue;
+
+                transition.destinationState = empty;
+                transition.duration = AttackReleaseBlend;
+            }
+        }
+
+        machine.RemoveState(endState);
+    }
+
+    // 放開射擊後淡回移動 / 待機的時間 (秒)
+    private const float AttackReleaseBlend = 0.15f;
+
+    private static AnimatorState FindState(AnimatorStateMachine machine, string name)
+    {
+        foreach (ChildAnimatorState child in machine.states)
+        {
+            if (child.state.name == name) return child.state;
+        }
+
+        return null;
+    }
+
     // 剪掉 cutStart ~ cutEnd 這段，後面接上 (不循環)；用來把四連發的射擊動作改成三連發
     private static AnimationClip CreateClipWithoutSegment(AnimationClip source, float cutStart, float cutEnd, string path)
     {
@@ -422,7 +578,7 @@ public static class CharacterAnimatorBuilder
     }
 
     // 遮罩的骨骼路徑要相對於 Animator 所在物件 (玩家根物件)，模型根節點 CH0331 掛在玩家底下，與 glb 匯入後的路徑一致
-    private static AvatarMask CreateUpperBodyMask(Transform modelRoot, string maskPath)
+    private static AvatarMask CreateUpperBodyMask(Transform modelRoot, string maskPath, bool includeHips)
     {
         AvatarMask mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(maskPath);
         if (mask == null)
@@ -435,7 +591,8 @@ public static class CharacterAnimatorBuilder
         mask.AddTransformPath(modelRoot, true);
         for (int i = 0; i < mask.transformCount; i++)
         {
-            mask.SetTransformActive(i, IsUpperBody(mask.GetTransformPath(i)));
+            string path = mask.GetTransformPath(i);
+            mask.SetTransformActive(i, IsUpperBody(path) || (includeHips && IsHip(path)));
         }
 
         EditorUtility.SetDirty(mask);
@@ -449,6 +606,12 @@ public static class CharacterAnimatorBuilder
             if (path.Contains("/" + UpperBodyBones[i])) return true;
         }
         return false;
+    }
+
+    // 只有節點本身，不含底下的腿
+    private static bool IsHip(string path)
+    {
+        return path.EndsWith("/Bip001") || path.EndsWith("/Bip001 Pelvis");
     }
 
     // 循環片段結尾淡入「開頭之前」的動作，結尾剛好接回開頭的姿勢 (原作動作不是為循環做的，頭尾姿勢差很多)

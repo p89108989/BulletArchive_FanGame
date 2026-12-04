@@ -53,6 +53,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 1000
+  countsAsKill: 1
   hurtSound:
     clip: {fileID: 0}
     volume: 1

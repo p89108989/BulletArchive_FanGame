@@ -4952,6 +4952,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 100
+  countsAsKill: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.35
@@ -4995,6 +4996,7 @@ MonoBehaviour:
   deathEffectPrefab: {fileID: 55826002631732602, guid: 175cc4d6b3690df48aaf6d56a83018eb, type: 3}
   deathEffectScale: 1
   deathEffectLifetime: 4
+  wreckDuration: 2.2
   target: {fileID: 0}
   firstAppearDelay: 8
   appearInterval: 20

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -185,6 +186,62 @@ public class PlayerArmorFormTests : InputTestFixture
 
         Assert.That(fired, Is.InRange(13, 19), "16 shots per second");
         Assert.Less(enemy.CurrentHealth, enemy.MaxHealth, "hits");
+        Assert.AreEqual(PlayerShotKind.Armor, laser.LastShotKind);
+    }
+
+    // 機槍聲 (一段連射的音檔) 按住射擊時循環、放開就停
+    [UnityTest]
+    public IEnumerator ArmorGun_LoopsTheGunSoundWhileFiring()
+    {
+        LoopingSound gun = new GameObject("GunLoop").AddComponent<LoopingSound>();
+        gun.transform.SetParent(playerObject.transform, false);
+        TestUtil.SetField(gun, "clip", AudioClip.Create("MG", 4410, 1, 44100, false));
+        TestUtil.SetField(armor, "gunLoop", gun);
+        playerObject.SetActive(true);
+        CreateEnemy("Enemy", new Vector3(0f, 6f, 30f), false);
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        yield return null;
+
+        Assert.IsTrue(armor.TryActivate());
+        yield return new WaitForSeconds(0.6f);
+        Assert.IsFalse(gun.IsPlaying, "not firing yet");
+
+        Press(mouse.leftButton);
+        yield return new WaitForSeconds(0.2f);
+        Assert.IsTrue(gun.IsPlaying, "firing");
+
+        Release(mouse.leftButton);
+        yield return new WaitForSeconds(0.1f);
+        Assert.IsFalse(gun.IsPlaying, "released");
+    }
+
+    // 原作 Exs01 時間軸 1.5 秒外骨骼落地，這時播裝填聲
+    [UnityTest]
+    public IEnumerator ArmorAppearing_PlaysTheLandSoundAfterTheDelay()
+    {
+        AudioClip land = AudioClip.Create("Land", 4410, 1, 44100, false);
+        List<AudioClip> played = new List<AudioClip>();
+        GameAudio.OnSfxPlayed += played.Add;
+        try
+        {
+            TestUtil.SetField(armor, "transformTime", 0.05f);
+            TestUtil.SetField(armor, "landSound", new SoundEffect(land, 1f));
+            TestUtil.SetField(armor, "landSoundDelay", 0.3f);
+            playerObject.SetActive(true);
+            CreateEnemy("Enemy", new Vector3(0f, 3f, 30f), false);
+            yield return null;
+
+            Assert.IsTrue(armor.TryActivate());
+            yield return new WaitForSeconds(0.2f);
+            CollectionAssert.DoesNotContain(played, land, "not landed yet");
+
+            yield return new WaitForSeconds(0.3f);
+            CollectionAssert.Contains(played, land);
+        }
+        finally
+        {
+            GameAudio.OnSfxPlayed -= played.Add;
+        }
     }
 
     [UnityTest]
@@ -263,6 +320,30 @@ public class PlayerArmorFormTests : InputTestFixture
         yield return new WaitForSeconds(0.35f);
         Assert.IsFalse(armor.IsChargingCannon);
         Assert.AreEqual(enemy.MaxHealth - 40, enemy.CurrentHealth, "fired after charging");
+    }
+
+    // 蓄力球放在砲口往面向前推一段 (砲口貼著外骨骼，球直接放砲口看起來黏在身上)
+    [UnityTest]
+    public IEnumerator Cannon_ChargeOrbSitsAheadOfTheMuzzle()
+    {
+        Shorten(0.2f, 0.05f, 0.3f, 0.5f);
+        TestUtil.SetField(armor, "cannonChargeOrbForward", 3f);
+        playerObject.SetActive(true);
+        CreateEnemy("Enemy", new Vector3(30f, 3f, 0f), false);
+        yield return null;
+
+        Assert.IsTrue(armor.TryActivate());
+        yield return new WaitForSeconds(0.65f);
+        Assert.IsTrue(armor.IsChargingCannon, "charging");
+
+        Transform muzzle = armorBody.transform.Find("fire_02");
+        Vector3 forward = playerObject.transform.forward;
+        forward.y = 0f;
+        Vector3 expected = muzzle.position + forward.normalized * 3f;
+        GameObject orb = GameObject.Find("ChargeOrbTemplate (Charge)");
+        Assert.IsNotNull(orb);
+        Assert.Less(Vector3.Distance(expected, orb.transform.position), 0.05f);
+        Assert.Less(Vector3.Distance(expected, armor.CannonChargePoint), 0.05f, "beam starts from the orb");
     }
 
     // 倒數到 0 直接進光束砲；光束打完馬上光柱變回 (不等 Exs02 播完)

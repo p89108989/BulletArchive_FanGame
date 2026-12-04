@@ -17,6 +17,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
 
     [Header("Charges")]
     [SerializeField, Min(1), Tooltip("每場戰鬥的次數上限 (開場就是滿的)")] private int maxCharges = 3;
+    [SerializeField, Min(0), Tooltip("發動時回復的血量 (和 Toki 的 Q 一樣，可超過最大血量)")] private int healAmount = 10;
 
     [Header("Strike")]
     [SerializeField, Min(1), Tooltip("一次派出幾組無人機 (= 最多幾個目標)")] private int droneCount = 5;
@@ -67,9 +68,12 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
         remove => OnStrikeStarted -= value;
     }
 
+    private PlayerHealth health;
+
     private void Awake()
     {
         Charges = maxCharges;
+        health = GetComponent<PlayerHealth>();
     }
 
     private void OnDisable()
@@ -96,6 +100,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
 
         Charges--;
         IsCasting = true;
+        if (health != null) health.Heal(healAmount);
         OnStrikeStarted?.Invoke();
         StartCoroutine(Cast());
         return true;
