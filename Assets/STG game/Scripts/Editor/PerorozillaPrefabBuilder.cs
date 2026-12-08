@@ -14,6 +14,9 @@ public static class PerorozillaPrefabBuilder
     // glb 的動畫都會循環；死亡動畫要播一次停在最後一格，另存不循環的副本
     private const string DeathClipCopyPath = OutputFolder + "/Boss_Perorozilla_Death_Once.anim";
     private const string DeathClipName = "Perorozilla_Original_Vital_Death";
+    private const string WaterBallClipName = "Perorozilla_Original_Exs02";
+    private const string AbsorbClipName = "Perorozilla_Original_Exs05";
+    private const string GroggyClipName = "Perorozilla_Original_Groggy";
     // Boss 下沉消失時的煙霧：沿用碎石落地的卡通煙塵 (貼圖與材質在 AreaStrike 資料夾)
     private const string VanishSmokePrefabPath = OutputFolder + "/Boss_VanishSmoke.prefab";
     private const string AreaStrikeFolder = OutputFolder + "/AreaStrike";
@@ -129,6 +132,7 @@ public static class PerorozillaPrefabBuilder
             deathSerialized.FindProperty("vanishSmokePrefab").objectReferenceValue = BuildVanishSmoke();
             deathSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            PerorozillaRedesignBuilder.ConfigureBoss(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Debug.Log("[PerorozillaPrefabBuilder] 已建立 " + PrefabPath);
         }
@@ -140,8 +144,10 @@ public static class PerorozillaPrefabBuilder
 
     // Idle → 攻擊 (各自的觸發器，播完回 Idle)：
     // Summon = Exs03 召喚；Attack = 普通攻擊 Start → Ing → End；Laser = Exs01 雷射；
+    // WaterBall = Exs02 丟水球；Absorb = Exs05 吸收；Groggy (布林) = 暈眩，吸收沒吸到東西時從 Idle / 吸收切過去，放開後回 Idle。
+    // (Exs02 / Exs05 是依名稱推測的動作，實機看了不對再換 WaterBallClipName / AbsorbClipName)
     // Death = Vital_Death，任何狀態都能直接切過去 (攻擊到一半被擊倒也會倒下)，播完停在最後一格
-    private static AnimatorController BuildController()
+    internal static AnimatorController BuildController()
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -153,6 +159,9 @@ public static class PerorozillaPrefabBuilder
         controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Laser", AnimatorControllerParameterType.Trigger);
         controller.AddParameter("Death", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("WaterBall", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Absorb", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Groggy", AnimatorControllerParameterType.Bool);
         foreach (AnimatorStateTransition anyTransition in machine.anyStateTransitions) machine.RemoveAnyStateTransition(anyTransition);
 
         AnimatorState idle = AddState(machine, "Idle", "Perorozilla_Original_Normal_Idle");
@@ -177,6 +186,19 @@ public static class PerorozillaPrefabBuilder
         AnimatorState laserState = AddState(machine, "Laser", "Perorozilla_Original_Exs01");
         AddTriggerTransition(idle, laserState, "Laser");
         AddExitTransition(laserState, idle, 0.25f);
+
+        AnimatorState waterBall = AddState(machine, "WaterBall", WaterBallClipName);
+        AddTriggerTransition(idle, waterBall, "WaterBall");
+        AddExitTransition(waterBall, idle, 0.25f);
+
+        AnimatorState absorb = AddState(machine, "Absorb", AbsorbClipName);
+        AddTriggerTransition(idle, absorb, "Absorb");
+        AddExitTransition(absorb, idle, 0.25f);
+
+        AnimatorState groggy = AddState(machine, "Groggy", GroggyClipName);
+        AddBoolTransition(idle, groggy, true);
+        AddBoolTransition(absorb, groggy, true);
+        AddBoolTransition(groggy, idle, false);
 
         AnimationClip deathSource = FindClip(DeathClipName);
         if (deathSource != null)
@@ -210,6 +232,15 @@ public static class PerorozillaPrefabBuilder
         transition.hasFixedDuration = true;
         transition.duration = 0.2f;
         transition.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+    }
+
+    private static void AddBoolTransition(AnimatorState from, AnimatorState to, bool groggy)
+    {
+        AnimatorStateTransition transition = from.AddTransition(to);
+        transition.hasExitTime = false;
+        transition.hasFixedDuration = true;
+        transition.duration = 0.3f;
+        transition.AddCondition(groggy ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, "Groggy");
     }
 
     // glb 內的動畫都是循環的，用離開時間在播完一次時接下一段
@@ -274,7 +305,7 @@ public static class PerorozillaPrefabBuilder
         return PerorozillaSummonBuilder.FindClip(ModelPath, name);
     }
 
-    private static Transform FindChild(Transform root, string name)
+    internal static Transform FindChild(Transform root, string name)
     {
         foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
         {

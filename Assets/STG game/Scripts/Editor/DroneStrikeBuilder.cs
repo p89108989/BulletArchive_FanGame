@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 // 建立 Rio 的特殊技能「無人機轟炸」(Tools/STG/Build Drone Strike)：
 // 1. 無人機組 Prefab：CH0158 (Rio) 的兩台無人機 + 原作演出動畫 (降下 → 繞圈 → 飛走)，白色材質
-// 2. 次數道具 Prefab (青色發光方塊，浮動旋轉)；盾兵的掉落由 ShieldTrooperBuilder 接上
+// 2. 次數道具 Prefab (醫療箱模型、紅色部分換成藍色，浮動旋轉)；盾兵的掉落由 ShieldTrooperBuilder 接上
 // 3. 戰鬥場景的玩家掛上 PlayerDroneStrike (爆炸特效、音效)，並重建盾兵讓它掉道具
 // 戰鬥場景有未存的修改時只建 Prefab、不動場景；可重複執行
 public static class DroneStrikeBuilder
@@ -29,7 +29,12 @@ public static class DroneStrikeBuilder
     private const string PickupEffectPath = "Assets/STG game/resources/prefab/HealPack/HealPack_Pickup.prefab";
     private const string AudioFolder = "Assets/STG game/resources/Audio/";
     private const string RioAudioFolder = "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/Characters/CH0331/Audio_CH0331/";
-    private static readonly Color DroneCyan = new Color(0.2f, 0.85f, 1f);
+    // 次數道具 (使用者 2026-12-08)：醫療箱的紅色換成藍色，和真的補血醫療箱區分
+    private const string PickupTexturePath = Folder + "/DroneCharge_HealPack.png";
+    private const string PickupMaterialPath = Folder + "/DroneCharge_HealPack.mat";
+    private const float PickupModelHeight = 3f;
+    private static readonly Color32 HealPackRed = new Color32(255, 68, 68, 255);
+    private static readonly Color32 PickupBlue = new Color32(60, 125, 255, 255);
 
     [MenuItem("Tools/STG/Build Drone Strike")]
     public static void Build()
@@ -184,15 +189,15 @@ public static class DroneStrikeBuilder
             GameObject model = new GameObject("Model");
             model.transform.SetParent(root.transform, false);
             model.transform.localPosition = Vector3.up * 1.6f;
-            Material glow = Material("DroneCharge_Glow", DroneCyan, DroneCyan * 2.5f);
-            AddCube(model.transform, "Core", Vector3.one * 1.4f, Vector3.zero, Quaternion.Euler(45f, 0f, 45f), glow);
+            AddBlueHealPack(model.transform);
 
             DroneChargePickup pickup = root.AddComponent<DroneChargePickup>();
             SerializedObject settings = new SerializedObject(pickup);
             settings.FindProperty("model").objectReferenceValue = model.transform;
             settings.FindProperty("pickupEffect").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PickupEffectPath);
-            SetSound(settings, "pickupSound", "SE_Laser_02", 0.6f, 0f);
             settings.ApplyModifiedPropertiesWithoutUndo();
+            // 和醫療箱共用撿道具的音效。不能用 Toki 光束砲的 SE_Laser_02：光束砲打死身邊的盾兵時道具馬上被撿走，聽起來像砲響兩次
+            HealPackBuilder.SetPickupSound(pickup);
 
             PrefabUtility.SaveAsPrefabAsset(root, PickupPath);
         }
@@ -200,6 +205,65 @@ public static class DroneStrikeBuilder
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    // 醫療箱模型放在 Model 底下、中心對齊 Model 的原點 (道具繞 Model 旋轉、上下浮動時不會偏移)
+    private static void AddBlueHealPack(Transform parent)
+    {
+        GameObject box = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HealPackBuilder.ModelPath));
+        box.name = "HealPack";
+        box.transform.SetParent(parent, false);
+        Material material = BlueHealPackMaterial();
+        foreach (Renderer renderer in box.GetComponentsInChildren<Renderer>(true)) renderer.sharedMaterial = material;
+
+        Bounds bounds = WorldBounds(box);
+        box.transform.localScale = Vector3.one * (PickupModelHeight / Mathf.Max(0.001f, bounds.size.y));
+        bounds = WorldBounds(box);
+        box.transform.localPosition -= parent.InverseTransformVector(bounds.center - parent.position);
+    }
+
+    private static Bounds WorldBounds(GameObject go)
+    {
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        return bounds;
+    }
+
+    // 醫療箱的貼圖是 4×4 的調色盤：讀原始 PNG (不用改原檔的匯入設定)，紅色格子換成藍色另存一張
+    private static Material BlueHealPackMaterial()
+    {
+        Texture2D source = new Texture2D(2, 2);
+        source.LoadImage(System.IO.File.ReadAllBytes(HealPackBuilder.ModelTexturePath));
+        Color32[] pixels = source.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            if (pixels[i].r == HealPackRed.r && pixels[i].g == HealPackRed.g && pixels[i].b == HealPackRed.b) pixels[i] = PickupBlue;
+        }
+
+        source.SetPixels32(pixels);
+        System.IO.File.WriteAllBytes(PickupTexturePath, source.EncodeToPNG());
+        Object.DestroyImmediate(source);
+        AssetDatabase.ImportAsset(PickupTexturePath);
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(PickupTexturePath);
+        // 調色盤貼圖：不能模糊或壓縮，否則顏色會混在一起
+        importer.filterMode = FilterMode.Point;
+        importer.mipmapEnabled = false;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(PickupMaterialPath);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Simple Lit"));
+            AssetDatabase.CreateAsset(material, PickupMaterialPath);
+        }
+
+        material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PickupTexturePath));
+        material.SetColor("_BaseColor", Color.white);
+        material.SetFloat("_Smoothness", 0.2f);
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     // 戰鬥場景的玩家 (有 PlayerLaser 的物件) 掛上無人機轟炸
@@ -246,38 +310,6 @@ public static class DroneStrikeBuilder
         }
 
         if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
-    }
-
-    private static void AddCube(Transform parent, string name, Vector3 size, Vector3 position, Quaternion rotation, Material material)
-    {
-        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        cube.name = name;
-        Object.DestroyImmediate(cube.GetComponent<Collider>());
-        cube.transform.SetParent(parent, false);
-        cube.transform.localPosition = position;
-        cube.transform.localRotation = rotation;
-        cube.transform.localScale = size;
-        MeshRenderer renderer = cube.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = material;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-    }
-
-    private static Material Material(string name, Color color, Color emission)
-    {
-        string path = Folder + "/" + name + ".mat";
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Universal Render Pipeline/Simple Lit"));
-            AssetDatabase.CreateAsset(material, path);
-        }
-
-        material.SetColor("_BaseColor", color);
-        material.SetColor("_EmissionColor", emission);
-        if (emission.maxColorComponent > 0f) material.EnableKeyword("_EMISSION");
-        else material.DisableKeyword("_EMISSION");
-        EditorUtility.SetDirty(material);
-        return material;
     }
 
     private static void SetSound(SerializedObject settings, string field, string clipName, float volume, float minInterval)

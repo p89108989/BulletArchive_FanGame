@@ -44,7 +44,7 @@ public class ArisuLoadoutTests
         try
         {
             SerializedProperty characters = new SerializedObject(FindInScene<PlayerLoadout>(scene)).FindProperty("characters");
-            Assert.AreEqual(3, characters.arraySize, "Rio + Toki + Arisu");
+            Assert.AreEqual(4, characters.arraySize, "Rio + Toki + Arisu + Wakamo");
             SerializedProperty rig = characters.GetArrayElementAtIndex(2);
             CharacterProfile profile = (CharacterProfile)rig.FindPropertyRelative("profile").objectReferenceValue;
             Assert.AreEqual("CH0334", profile.CharacterId);
@@ -63,9 +63,8 @@ public class ArisuLoadoutTests
             Assert.Greater(weapon.shotDamage, 3, "hits harder than Rio (2) / Toki (3)");
             Assert.Greater(weapon.shotScale, 1.5f, "thick shots");
             Assert.AreEqual(PlayerBurstMode.LobbedOrbs, weapon.burstMode);
-            // 粗子彈用一般混合 (加亮的黃色疊在淺藍場地上會變白)
-            Assert.IsNotNull(weapon.shotMaterial, "own shot material");
-            Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha, weapon.shotMaterial.GetFloat("_DstBlend"), "alpha blended, not additive");
+            // 使用者 2026-12-07：調回原本的加亮光 (和 Rio / Toki 同一個材質)
+            Assert.IsNull(weapon.shotMaterial, "default glowing shot material");
 
             Assert.AreEqual("SKILLICON_CH0334_SELECTEXSKILL", profile.BurstIcon.name, "F icon");
             Assert.AreEqual("SKILLICON_CH0334_EXTRAPASSIVESKILL", profile.SpecialIcon.name, "Q icon");
@@ -99,7 +98,7 @@ public class ArisuLoadoutTests
             Assert.AreEqual(2f, q.FindProperty("chargeTime").floatValue, 0.001f, "2 s charge before the beam");
             Assert.IsNotNull(q.FindProperty("chargeOrbPrefab").objectReferenceValue, "charge orb at the muzzle");
             Assert.AreEqual(1f, q.FindProperty("missileInterval").floatValue, 0.001f);
-            Assert.AreEqual(10, q.FindProperty("healAmount").intValue, "heals like Toki's Q");
+            Assert.AreEqual(5, q.FindProperty("healAmount").intValue, "heals like Toki's Q");
             Assert.AreEqual(3, q.FindProperty("missileTargets").intValue);
             Assert.AreEqual(5, q.FindProperty("missileDamage").intValue);
             Assert.IsNotNull(((GameObject)q.FindProperty("beamPrefab").objectReferenceValue).GetComponent<BossBeamVisual>());

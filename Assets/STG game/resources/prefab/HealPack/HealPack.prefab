@@ -69,7 +69,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 519eced376611fe4f89b64c170657af8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  healAmount: 2
+  healAmount: 3
   landDelay: 0.8
   model: {fileID: 3312389272844502912}
   bobHeight: 0.4
@@ -81,8 +81,8 @@ MonoBehaviour:
     volume: 0.8
     minInterval: 0
   pickupSound:
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 79ca385e9651f0442b7c4431e754a408, type: 3}
+    volume: 0.4
     minInterval: 0
 --- !u!1 &381439739061598938
 GameObject:

@@ -7,7 +7,7 @@ using UnityEngine;
 public class HealPack : MonoBehaviour
 {
     [Header("Heal")]
-    [SerializeField, Min(1), Tooltip("回復的血量")] private int healAmount = 2;
+    [SerializeField, Min(1), Tooltip("回復的血量")] private int healAmount = 3;
 
     [Header("Drop")]
     [SerializeField, Min(0f), Tooltip("生成後幾秒箱子落地 (光柱打到地面)，之前看不到也撿不到")] private float landDelay = 0.4f;

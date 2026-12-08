@@ -70,12 +70,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 40
   countsAsKill: 0
+  skillTargetable: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.3
     minInterval: 0.08
   deathSound:
-    clip: {fileID: 8300000, guid: 77c41b5e90260114bbf6db7c0ba1074b, type: 3}
+    clip: {fileID: 8300000, guid: 369b7861baf27bd4cb79e637b11cd611, type: 3}
     volume: 0.8
     minInterval: 0
 --- !u!114 &7050506979150837267
@@ -314,6 +315,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 40
   countsAsKill: 1
+  skillTargetable: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.35

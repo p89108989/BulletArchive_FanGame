@@ -1,12 +1,11 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 // Boss 召喚攻擊：播放召喚動畫 (Exs03)，張嘴期間從嘴裡依序吐出膠囊，膠囊落地後在落點生成小怪。
-// 場上還有上一波的小怪時不再召喚，避免小怪無限累積
+// 何時召喚由波次事件 (BossWaveCycle) 決定，攻擊權也由它管理。
+// 每隻小雞帶一面屬性盾，shieldColors 每波洗牌後依序分配 (四種顏色一定都有)
 [RequireComponent(typeof(EnemyHealth))]
-[RequireComponent(typeof(BossAttackGate))]
-public class BossSummonAttack : MonoBehaviour
+public class BossSummonAttack : MonoBehaviour, IBossWaveStep
 {
     [Header("References")]
     [SerializeField, Tooltip("Boss 模型上的 Animator (需有 Summon 觸發參數)")] private Animator animator;
@@ -15,19 +14,17 @@ public class BossSummonAttack : MonoBehaviour
     [SerializeField, Tooltip("落地後生成的小怪 Prefab")] private GameObject minionPrefab;
     [SerializeField, Tooltip("小怪生成時面向的目標，也是落點要避開的位置；留空時自動抓 Tag 為 Player 的角色")] private Transform target;
 
-    [Header("Schedule")]
-    [SerializeField, Min(0f), Tooltip("Boss 出場後第一次召喚的延遲 (秒)")] private float firstSummonDelay = 4f;
-    [SerializeField, Min(1f), Tooltip("每隔幾秒檢查一次是否召喚 (場上還有小怪時跳過)")] private float summonInterval = 25f;
-
     [Header("Summon")]
-    [SerializeField, Range(1, 6), Tooltip("每次召喚的小怪數量")] private int summonCount = 3;
+    [SerializeField, Range(1, 6), Tooltip("每次召喚的小怪數量")] private int summonCount = 4;
     [SerializeField, Tooltip("動畫開始後第幾秒吐出每一顆膠囊 (Exs03 約 2.25 ~ 4.25 秒張嘴)；數量不足時沿用最後一個時間")]
-    private float[] spitTimes = { 2.4f, 2.9f, 3.4f };
+    private float[] spitTimes = { 2.4f, 2.8f, 3.2f, 3.6f };
     [SerializeField, Tooltip("召喚動畫 (Exs03) 的長度 (秒)，播完才讓出攻擊權")] private float summonAnimationDuration = 5f;
     [SerializeField, Min(0.1f), Tooltip("膠囊飛行時間 (秒)")] private float capsuleFlightTime = 1.4f;
     [SerializeField, Tooltip("膠囊拋物線最高點比直線高多少 (m)")] private float capsuleArcHeight = 25f;
     [SerializeField, Tooltip("每隻小怪子彈的顏色，依召喚順序套用 (None = 紅色，護盾無法吸收)")]
-    private BulletPolarity[] minionPolarities = { BulletPolarity.None, BulletPolarity.Yellow, BulletPolarity.Blue };
+    private BulletPolarity[] minionPolarities = { BulletPolarity.Blue, BulletPolarity.Blue, BulletPolarity.Yellow, BulletPolarity.Yellow };
+    [SerializeField, Tooltip("小雞屬性盾的顏色，每波洗牌後依序分配 (數量 = 召喚數量時每種顏色各一隻)")]
+    private AttackColor[] shieldColors = { AttackColor.Blue, AttackColor.Yellow, AttackColor.Green, AttackColor.Red };
     [SerializeField, Tooltip("開始召喚的聲音")] private SoundEffect summonSound = new SoundEffect();
 
     [Header("Landing Impact")]
@@ -44,16 +41,13 @@ public class BossSummonAttack : MonoBehaviour
 
     private static readonly int SummonHash = Animator.StringToHash("Summon");
 
-    private readonly List<PeroroMinion> minions = new List<PeroroMinion>();
     private Vector3[] landingPoints;
     private EnemyHealth health;
-    private BossAttackGate gate;
     private GameObjectPool strikePool;
 
     private void Awake()
     {
         health = GetComponent<EnemyHealth>();
-        gate = GetComponent<BossAttackGate>();
         landingPoints = new Vector3[summonCount];
         if (landingStrikePrefab != null) strikePool = new GameObjectPool(landingStrikePrefab, null, summonCount);
         if (RequiredReference.IsMissing(animator, nameof(animator), this)) return;
@@ -69,37 +63,14 @@ public class BossSummonAttack : MonoBehaviour
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null) target = player.transform;
         }
-
-        StartCoroutine(SummonLoop());
     }
 
-    // 停用時若正在召喚要讓出攻擊權，否則其他攻擊會永遠等不到
-    private void OnDisable()
+    // 波次事件呼叫：吐出一整波小雞，等召喚動畫播完才結束
+    public IEnumerator Perform()
     {
-        StopAllCoroutines();
-        if (gate != null) gate.Release(this);
-    }
-
-    // 輪到召喚時若 Boss 正在進行其他攻擊，等到空檔再召喚
-    private IEnumerator SummonLoop()
-    {
-        yield return new WaitForSeconds(firstSummonDelay);
-
-        WaitForSeconds interval = new WaitForSeconds(summonInterval);
-        while (true)
-        {
-            if (!health.IsDead && CountAliveMinions() == 0)
-            {
-                while (!gate.TryAcquire(this)) yield return null;
-
-                float startTime = Time.time;
-                yield return SummonRoutine();
-                float remaining = summonAnimationDuration - (Time.time - startTime);
-                if (remaining > 0f) yield return new WaitForSeconds(remaining);
-                gate.Release(this);
-            }
-            yield return interval;
-        }
+        float startTime = Time.time;
+        yield return SummonRoutine();
+        while (Time.time - startTime < summonAnimationDuration) yield return null;
     }
 
     // 播動畫後依 spitTimes 逐顆吐出膠囊；落點在動畫開始時一次決定，彼此不重疊
@@ -108,6 +79,7 @@ public class BossSummonAttack : MonoBehaviour
         Vector3 avoid = target != null ? target.position : new Vector3(9999f, 0f, 9999f);
         int count = SummonPlacement.PickPoints(landingAreaMin, landingAreaMax, minLandingSeparation, avoid, avoidTargetRadius, groundHeight, landingPoints);
 
+        ShuffleShieldColors();
         animator.SetTrigger(SummonHash);
         summonSound.Play();
         float startTime = Time.time;
@@ -133,7 +105,8 @@ public class BossSummonAttack : MonoBehaviour
         GameObject capsuleObject = Instantiate(capsulePrefab, mouth.position, Quaternion.identity);
         SummonCapsule capsule = capsuleObject.GetComponent<SummonCapsule>();
         BulletPolarity polarity = minionPolarities.Length > 0 ? minionPolarities[index % minionPolarities.Length] : BulletPolarity.None;
-        capsule.Launch(mouth.position, landingPoint, capsuleFlightTime, capsuleArcHeight, landed => SpawnMinion(landingPoint, polarity));
+        AttackColor shield = shieldColors.Length > 0 ? shieldColors[index % shieldColors.Length] : AttackColor.Green;
+        capsule.Launch(mouth.position, landingPoint, capsuleFlightTime, capsuleArcHeight, landed => SpawnMinion(landingPoint, polarity, shield));
     }
 
     private void ReturnStrike(AreaStrike strike)
@@ -141,8 +114,20 @@ public class BossSummonAttack : MonoBehaviour
         strikePool.Release(strike.gameObject);
     }
 
+    // Fisher-Yates 原地洗牌，不產生 GC
+    private void ShuffleShieldColors()
+    {
+        for (int i = shieldColors.Length - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            AttackColor swap = shieldColors[i];
+            shieldColors[i] = shieldColors[j];
+            shieldColors[j] = swap;
+        }
+    }
+
     // 小怪面向玩家生成，巡邏範圍為落點範圍的左右邊界，受到的傷害會轉給 Boss
-    private void SpawnMinion(Vector3 position, BulletPolarity polarity)
+    private void SpawnMinion(Vector3 position, BulletPolarity polarity, AttackColor shield)
     {
         if (minionPrefab == null) return;
 
@@ -151,22 +136,6 @@ public class BossSummonAttack : MonoBehaviour
         Quaternion rotation = facing.sqrMagnitude > 0.01f ? Quaternion.LookRotation(facing, Vector3.up) : Quaternion.identity;
         PeroroMinion minion = Instantiate(minionPrefab, position, rotation).GetComponent<PeroroMinion>();
         minion.Initialize(health, polarity, landingAreaMin.x, landingAreaMax.x);
-        minions.Add(minion);
-    }
-
-    // 已倒下 (屍體停留中) 或已消失的小怪不算在場上
-    private int CountAliveMinions()
-    {
-        int alive = 0;
-        for (int i = minions.Count - 1; i >= 0; i--)
-        {
-            if (minions[i] == null)
-            {
-                minions.RemoveAt(i);
-                continue;
-            }
-            if (!minions[i].IsDead) alive++;
-        }
-        return alive;
+        minion.SetShieldColor(shield);
     }
 }

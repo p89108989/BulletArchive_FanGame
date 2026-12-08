@@ -4,6 +4,7 @@ using UnityEngine;
 // 三連射每組開始 → Volley (上半身每組播一次射擊動作)，發動無人機轟炸 → ExSkill (上半身 EX 施放動作)，勝利 → Victory (勝利動作)。
 // Arisu：F 能量球期間 → BurstLob (Public01)，Q 全彈發射 → FullBurstStart 觸發 + 期間 FullBurst (Exs01 光束砲架勢)；
 // 這些參數只有 Arisu 的 Controller 有，沒有的 Controller 不設定。
+// Wakamo：換彈中 → Reloading (上半身 Normal_Reload)，Q 印記 → ExSkill。
 // 移動/衝刺參數由 PlayerMovement 自己設定；這裡只負責以上幾項，讓其他元件不需要知道動畫
 [RequireComponent(typeof(Animator))]
 [RequireComponent(typeof(PlayerHealth))]
@@ -20,6 +21,7 @@ public class PlayerAnimationDriver : MonoBehaviour
     private static readonly int BurstLobHash = Animator.StringToHash("BurstLob");
     private static readonly int FullBurstHash = Animator.StringToHash("FullBurst");
     private static readonly int FullBurstStartHash = Animator.StringToHash("FullBurstStart");
+    private static readonly int ReloadingHash = Animator.StringToHash("Reloading");
 
     private Animator animator;
     private PlayerHealth health;
@@ -27,6 +29,8 @@ public class PlayerAnimationDriver : MonoBehaviour
     private PlayerDroneStrike droneStrike;
     private PlayerArmorForm armorForm;
     private PlayerFullBurst fullBurst;
+    private PlayerMagazine magazine;
+    private PlayerDetonationMark detonationMark;
     private bool hasController;
     private bool finished;
     // 目前 Controller 有沒有三連射動作 (Volley trigger)、Arisu 的 F / Q 動作；換 Controller 時重新檢查
@@ -34,6 +38,7 @@ public class PlayerAnimationDriver : MonoBehaviour
     private bool hasVolley;
     private bool hasLob;
     private bool hasFullBurst;
+    private bool hasReload;
 
     private void Awake()
     {
@@ -43,6 +48,8 @@ public class PlayerAnimationDriver : MonoBehaviour
         TryGetComponent(out droneStrike);
         TryGetComponent(out armorForm);
         TryGetComponent(out fullBurst);
+        TryGetComponent(out magazine);
+        TryGetComponent(out detonationMark);
         hasController = animator.runtimeAnimatorController != null;
         if (battleFlow == null) battleFlow = FindFirstObjectByType<BattleFlow>();
     }
@@ -56,6 +63,7 @@ public class PlayerAnimationDriver : MonoBehaviour
         // Toki 裝甲型態的光束砲 = 裝甲 Controller 的 ExSkill (全身動作)
         if (armorForm != null) armorForm.OnCannonStarted += HandleStrike;
         if (fullBurst != null) fullBurst.OnSkillStarted += HandleFullBurst;
+        if (detonationMark != null) detonationMark.OnSkillStarted += HandleStrike;
     }
 
     private void OnDisable()
@@ -66,6 +74,7 @@ public class PlayerAnimationDriver : MonoBehaviour
         if (laser != null) laser.OnVolleyStarted -= PlayVolley;
         if (armorForm != null) armorForm.OnCannonStarted -= HandleStrike;
         if (fullBurst != null) fullBurst.OnSkillStarted -= HandleFullBurst;
+        if (detonationMark != null) detonationMark.OnSkillStarted -= HandleStrike;
     }
 
     private void Update()
@@ -75,6 +84,7 @@ public class PlayerAnimationDriver : MonoBehaviour
         if (HasVolley()) animator.SetBool(FiresInVolleysHash, laser != null && laser.FiresInVolleys);
         if (hasLob) animator.SetBool(BurstLobHash, laser != null && laser.IsLobbing);
         if (hasFullBurst) animator.SetBool(FullBurstHash, fullBurst != null && fullBurst.IsActive);
+        if (hasReload) animator.SetBool(ReloadingHash, magazine != null && magazine.enabled && magazine.IsReloading);
     }
 
     // Q 全彈發射：上半身從 Exs01 的光束砲架勢開始 (只有 Arisu 的 Controller 有)
@@ -101,11 +111,13 @@ public class PlayerAnimationDriver : MonoBehaviour
         hasVolley = false;
         hasLob = false;
         hasFullBurst = false;
+        hasReload = false;
         foreach (AnimatorControllerParameter parameter in animator.parameters)
         {
             if (parameter.nameHash == VolleyHash) hasVolley = true;
             if (parameter.nameHash == BurstLobHash) hasLob = true;
             if (parameter.nameHash == FullBurstHash) hasFullBurst = true;
+            if (parameter.nameHash == ReloadingHash) hasReload = true;
         }
 
         return hasVolley;

@@ -17,7 +17,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
 
     [Header("Charges")]
     [SerializeField, Min(1), Tooltip("每場戰鬥的次數上限 (開場就是滿的)")] private int maxCharges = 3;
-    [SerializeField, Min(0), Tooltip("發動時回復的血量 (和 Toki 的 Q 一樣，可超過最大血量)")] private int healAmount = 10;
+    [SerializeField, Min(0), Tooltip("發動時回復的血量 (和 Toki 的 Q 一樣，可超過最大血量)")] private int healAmount = 5;
 
     [Header("Strike")]
     [SerializeField, Min(1), Tooltip("一次派出幾組無人機 (= 最多幾個目標)")] private int droneCount = 5;
@@ -70,9 +70,14 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
 
     private PlayerHealth health;
 
+    // 被鎖住不能攻擊 (例如變成雞) 時按鍵不發動
+    private PlayerActionLock actionLock;
+    private bool IsActionLocked => actionLock != null && actionLock.IsLocked;
+
     private void Awake()
     {
         Charges = maxCharges;
+        actionLock = GetComponent<PlayerActionLock>();
         health = GetComponent<PlayerHealth>();
     }
 
@@ -87,7 +92,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
         if (Time.timeScale <= 0f) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard[strikeKey].wasPressedThisFrame) TryStrike();
+        if (keyboard != null && keyboard[strikeKey].wasPressedThisFrame && !IsActionLocked) TryStrike();
     }
 
     // 有次數、場上有敵人、上一次的特寫已播完才發動；回傳是否發動

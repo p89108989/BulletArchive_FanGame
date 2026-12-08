@@ -24,6 +24,34 @@ public class CharacterSoundTests
         }
     }
 
+    // Wakamo 第 4 發 (×1.5) 用另一個槍聲；沒設定的角色照一般槍聲
+    [Test]
+    public void VoiceSet_EmpoweredShot_FallsBackToTheBasicShot()
+    {
+        CharacterVoiceSet set = ScriptableObject.CreateInstance<CharacterVoiceSet>();
+        try
+        {
+            Assert.AreSame(set.BasicAttack, set.ShotSound(PlayerShotKind.Empowered), "no empowered clip → basic shot");
+            SerializedObject so = new SerializedObject(set);
+            so.FindProperty("empoweredShot.clip").objectReferenceValue = AudioClip.Create("x", 10, 1, 44100, false);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreSame(set.EmpoweredShot, set.ShotSound(PlayerShotKind.Empowered));
+        }
+        finally
+        {
+            Object.DestroyImmediate(set);
+        }
+    }
+
+    // 使用者 2026-12-07 指定
+    [Test]
+    public void Wakamo_ShotSounds()
+    {
+        CharacterVoiceSet wakamo = Load("CH0175");
+        Assert.AreEqual("SFX_Ch0175_Hit_Start_01", ClipName(wakamo.BasicAttack));
+        Assert.AreEqual("SFX_CH0175_Public_Hit_01", ClipName(wakamo.EmpoweredShot), "4th (×1.5) shot");
+    }
+
     [Test]
     public void VoiceSets_UseTheRequestedClips()
     {

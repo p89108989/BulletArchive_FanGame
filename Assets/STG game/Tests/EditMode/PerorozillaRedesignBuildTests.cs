@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// Perorozilla 重新設計 (使用者 2026-12-08) 的 Prefab / 場景設定：
+// 石塊一次 3 個、機率掉道具箱；新增水球；召喚 4 隻 (兩藍兩黃) 帶四色屬性盾；雷射只剩追蹤；
+// 落地光圈紅色；吸收 / 暈眩；玩家可以變成雞，HUD 有連打進度條
+public class PerorozillaRedesignBuildTests
+{
+    private const string BossPath = "Assets/STG game/resources/prefab/Boss_Perorozilla.prefab";
+    private const string MinionPath = "Assets/STG game/resources/prefab/Peroro_Minion.prefab";
+    private const string BeamPath = "Assets/STG game/resources/prefab/Boss_Beam.prefab";
+    private const string ControllerPath = "Assets/STG game/resources/prefab/Boss_Perorozilla.controller";
+    private const string HudPath = "Assets/STG game/resources/prefab/UI/BattleHUD.prefab";
+    private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
+
+    private static GameObject Load(string path)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        Assert.IsNotNull(prefab, path);
+        return prefab;
+    }
+
+    private static SerializedObject Serialized(Object target)
+    {
+        Assert.IsNotNull(target);
+        return new SerializedObject(target);
+    }
+
+    [Test]
+    public void Debris_ThrowsThreeRocks_ThatSometimesDropAnEnergyBox()
+    {
+        SerializedObject debris = Serialized(Load(BossPath).GetComponent<BossDebrisAttack>());
+
+        Assert.AreEqual(3, debris.FindProperty("debrisPerAttack").intValue);
+        Object box = debris.FindProperty("itemBoxPrefab").objectReferenceValue;
+        Assert.IsNotNull(box);
+        Assert.IsNotNull(((GameObject)box).GetComponent<EnergyBox>());
+        Assert.IsNotNull(((GameObject)box).GetComponentInChildren<Renderer>(), "Kotori box model");
+        Assert.That(debris.FindProperty("itemBoxChance").floatValue, Is.InRange(0.05f, 0.95f));
+        Assert.IsTrue(debris.FindProperty("waitForTurn").boolValue, "basic attacks never get skipped");
+    }
+
+    [Test]
+    public void WaterBall_IsLobbedAndSpreadsARipple()
+    {
+        SerializedObject water = Serialized(Load(BossPath).GetComponent<BossWaterBallAttack>());
+
+        Assert.IsNotNull(water.FindProperty("animator").objectReferenceValue);
+        Assert.IsNotNull(water.FindProperty("mouth").objectReferenceValue);
+        Object ball = water.FindProperty("waterBallPrefab").objectReferenceValue;
+        Assert.IsNotNull(ball);
+        Assert.IsNotNull(((GameObject)ball).GetComponent<ArcProjectile>());
+        Object ripple = water.FindProperty("ripplePrefab").objectReferenceValue;
+        Assert.IsNotNull(ripple);
+        Assert.IsNotNull(((GameObject)ripple).GetComponent<WaterRipple>());
+        Assert.IsNotNull(water.FindProperty("warningPrefab").objectReferenceValue, "landing warning");
+        Assert.AreEqual(9f, water.FindProperty("attackInterval").floatValue, 0.001f, "one water ball every 9 s");
+    }
+
+    [Test]
+    public void Summon_FourChickens_TwoBlueTwoYellow_WithAllFourShieldColours()
+    {
+        SerializedObject summon = Serialized(Load(BossPath).GetComponent<BossSummonAttack>());
+
+        Assert.AreEqual(4, summon.FindProperty("summonCount").intValue);
+        SerializedProperty polarities = summon.FindProperty("minionPolarities");
+        var counts = new Dictionary<int, int>();
+        for (int i = 0; i < polarities.arraySize; i++)
+        {
+            int value = polarities.GetArrayElementAtIndex(i).enumValueIndex;
+            counts[value] = counts.TryGetValue(value, out int n) ? n + 1 : 1;
+        }
+        Assert.AreEqual(2, counts[(int)BulletPolarity.Blue]);
+        Assert.AreEqual(2, counts[(int)BulletPolarity.Yellow]);
+        Assert.IsFalse(counts.ContainsKey((int)BulletPolarity.None), "no red chicken");
+
+        SerializedProperty shields = summon.FindProperty("shieldColors");
+        var colours = new HashSet<int>();
+        for (int i = 0; i < shields.arraySize; i++) colours.Add(shields.GetArrayElementAtIndex(i).enumValueIndex);
+        Assert.AreEqual(4, colours.Count);
+    }
+
+    [Test]
+    public void Chicken_HasASphereShield_WithAMaterialPerColour()
+    {
+        ColorShield shield = Load(MinionPath).GetComponent<ColorShield>();
+        SerializedObject serialized = Serialized(shield);
+
+        Assert.IsNotNull(serialized.FindProperty("sphere").objectReferenceValue);
+        SerializedProperty materials = serialized.FindProperty("colorMaterials");
+        Assert.AreEqual(4, materials.arraySize);
+        for (int i = 0; i < 4; i++) Assert.IsNotNull(materials.GetArrayElementAtIndex(i).objectReferenceValue, ((AttackColor)i).ToString());
+    }
+
+    [Test]
+    public void Laser_OnlyTracksThePlayer_AndItsGroundRingIsRed()
+    {
+        SerializedObject laser = Serialized(Load(BossPath).GetComponent<BossLaserAttack>());
+        Assert.AreEqual(1f, laser.FindProperty("trackingChance").floatValue, 0.001f);
+
+        bool foundRipple = false;
+        foreach (ParticleSystem system in Load(BeamPath).GetComponentsInChildren<ParticleSystem>(true))
+        {
+            if (!system.name.Contains("Ripple")) continue;
+
+            foundRipple = true;
+            Color color = system.main.startColor.color;
+            Assert.Greater(color.r, color.g + 0.4f, system.name + " is red");
+        }
+        Assert.IsTrue(foundRipple);
+    }
+
+    // 召喚、雷射、吸收合併成一個波次事件 (使用者 2026-12-08)：雞在場 30~40 秒，中間約 20 秒有一次雷射
+    [Test]
+    public void WaveCycle_KeepsChickensOut30To40Seconds_WithALaserInTheMiddle()
+    {
+        GameObject boss = Load(BossPath);
+        SerializedObject cycle = Serialized(boss.GetComponent<BossWaveCycle>());
+        Assert.AreEqual(boss.GetComponent<BossSummonAttack>(), cycle.FindProperty("summonStep").objectReferenceValue);
+        Assert.AreEqual(boss.GetComponent<BossLaserAttack>(), cycle.FindProperty("laserStep").objectReferenceValue);
+        Assert.AreEqual(boss.GetComponent<BossAbsorbAttack>(), cycle.FindProperty("absorbStep").objectReferenceValue);
+
+        // 時間都從召喚開始算；小雞約在召喚後 4~5 秒落地
+        const float landing = 4.5f;
+        SerializedObject laser = Serialized(boss.GetComponent<BossLaserAttack>());
+        float beamStart = cycle.FindProperty("laserTime").floatValue + laser.FindProperty("beamStartTime").floatValue;
+        float laserEnd = cycle.FindProperty("laserTime").floatValue + laser.FindProperty("animationDuration").floatValue;
+        float absorbTime = cycle.FindProperty("absorbTime").floatValue;
+        float swallow = absorbTime + Serialized(boss.GetComponent<BossAbsorbAttack>()).FindProperty("windup").floatValue;
+
+        Assert.That(swallow - landing, Is.InRange(30f, 40f), "chickens on the field");
+        Assert.That(beamStart - landing, Is.InRange(12f, 22f), "the beam is around the middle");
+        Assert.LessOrEqual(laserEnd, absorbTime, "the laser is over before the absorb");
+        // 預約要比最長的普通攻擊 (水球 4 秒) 早，事件才不會被擠後
+        float waterBall = Serialized(boss.GetComponent<BossWaterBallAttack>()).FindProperty("attackDuration").floatValue;
+        Assert.GreaterOrEqual(cycle.FindProperty("reserveLead").floatValue, waterBall);
+    }
+
+    [Test]
+    public void WaterBall_HasAWaterRing_AndDropletTrail()
+    {
+        GameObject ball = (GameObject)Serialized(Load(BossPath).GetComponent<BossWaterBallAttack>()).FindProperty("waterBallPrefab").objectReferenceValue;
+        Assert.IsNotNull(ball);
+
+        Transform ring = ball.transform.Find("WaterRing");
+        Assert.IsNotNull(ring, "water ring around the bubble");
+        Assert.IsNotNull(ring.GetComponent<Renderer>());
+        Assert.IsNotNull(ball.GetComponentInChildren<ParticleSystem>(true), "droplet trail");
+        // 使用者：水球太透了，要不透一點、亮一點
+        Material water = ball.transform.Find("Bubble").GetComponent<Renderer>().sharedMaterial;
+        Assert.GreaterOrEqual(water.GetFloat("_Opacity_On_Centre"), 0.5f);
+    }
+
+    [Test]
+    public void LaserEyes_AreSeeThrough_WithABlueFlame()
+    {
+        GameObject beam = Load(BeamPath);
+        Renderer eyeBall = beam.transform.Find("Muzzle/EyeBall").GetComponent<Renderer>();
+        // 保留原本的卡通光球風格，只是半透明 (不是全像護盾那種幾乎全透明)
+        Assert.AreEqual("STG/ToonBeam", eyeBall.sharedMaterial.shader.name);
+        Assert.GreaterOrEqual(eyeBall.sharedMaterial.renderQueue, 3000, "transparent, eyes show through");
+        Assert.That(eyeBall.sharedMaterial.GetFloat("_Alpha"), Is.InRange(0.4f, 0.85f));
+        Assert.AreNotEqual("Battle_LaserBall", eyeBall.sharedMaterial.name, "Toki / Arisu share that material");
+
+        // 放在 MuzzleGlow 底下：BossBeamVisual 只播 muzzleParticles (含子物件)，放旁邊不會播
+        Transform flame = beam.transform.Find("Muzzle/MuzzleGlow/BlueFlame");
+        Assert.IsNotNull(flame);
+        ParticleSystem system = flame.GetComponent<ParticleSystem>();
+        Color color = system.main.startColor.color;
+        Assert.Greater(color.b, color.r, "blue");
+        Assert.GreaterOrEqual(color.a, 0.5f, "fairly solid");
+    }
+
+    [Test]
+    public void Boss_CanAbsorbAndBeStunned()
+    {
+        GameObject boss = Load(BossPath);
+        Assert.IsNotNull(boss.GetComponent<BossPower>());
+        SerializedObject absorb = Serialized(boss.GetComponent<BossAbsorbAttack>());
+        Assert.IsNotNull(absorb.FindProperty("animator").objectReferenceValue);
+        Assert.IsNotNull(absorb.FindProperty("mouth").objectReferenceValue);
+        Assert.AreEqual(15, absorb.FindProperty("playerAbsorbDamage").intValue);
+        Assert.AreEqual(1.5f, absorb.FindProperty("stunDamageMultiplier").floatValue, 0.001f);
+
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        var parameters = new Dictionary<string, AnimatorControllerParameterType>();
+        foreach (AnimatorControllerParameter parameter in controller.parameters) parameters[parameter.name] = parameter.type;
+        Assert.AreEqual(AnimatorControllerParameterType.Trigger, parameters["Absorb"]);
+        Assert.AreEqual(AnimatorControllerParameterType.Trigger, parameters["WaterBall"]);
+        Assert.AreEqual(AnimatorControllerParameterType.Bool, parameters["Groggy"]);
+    }
+
+    [Test]
+    public void Absorb_HasSuctionWind_AndStunStars()
+    {
+        SerializedObject absorb = Serialized(Load(BossPath).GetComponent<BossAbsorbAttack>());
+
+        foreach (string field in new[] { "suctionEffect", "stunEffect" })
+        {
+            GameObject effect = (GameObject)absorb.FindProperty(field).objectReferenceValue;
+            Assert.IsNotNull(effect, field);
+            Assert.IsNotNull(effect.GetComponentInChildren<ParticleSystem>(true), field);
+        }
+    }
+
+    [Test]
+    public void ChickenShield_WaitsForTheLandingAnimation()
+    {
+        GameObject minion = Load(MinionPath);
+        float appear = Serialized(minion.GetComponent<PeroroMinion>()).FindProperty("appearDuration").floatValue;
+
+        Assert.AreEqual(appear, Serialized(minion.GetComponent<ColorShield>()).FindProperty("appearDelay").floatValue, 0.001f);
+    }
+
+    [Test]
+    public void Hud_HasTheChickenEscapeBar()
+    {
+        ChickenEscapeBarUI bar = Load(HudPath).GetComponentInChildren<ChickenEscapeBarUI>(true);
+        Assert.IsNotNull(bar);
+        SerializedObject serialized = Serialized(bar);
+        Assert.IsNotNull(serialized.FindProperty("root").objectReferenceValue);
+        Assert.IsNotNull(serialized.FindProperty("fill").objectReferenceValue);
+    }
+
+    [Test]
+    public void Player_CanTurnIntoAChicken()
+    {
+        Scene scene = SceneManager.GetSceneByPath(ScenePath);
+        bool wasOpen = scene.IsValid() && scene.isLoaded;
+        if (!wasOpen) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        try
+        {
+            PlayerChickenForm chicken = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (chicken == null) chicken = root.GetComponentInChildren<PlayerChickenForm>(true);
+            }
+
+            Assert.IsNotNull(chicken);
+            Assert.IsNotNull(Serialized(chicken).FindProperty("chickenPrefab").objectReferenceValue);
+            Assert.IsNotNull(chicken.GetComponent<PlayerActionLock>());
+        }
+        finally
+        {
+            if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
+        }
+    }
+}

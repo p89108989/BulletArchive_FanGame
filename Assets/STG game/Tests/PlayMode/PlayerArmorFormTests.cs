@@ -147,7 +147,7 @@ public class PlayerArmorFormTests : InputTestFixture
         Assert.IsFalse(normalBody.activeSelf, "maid outfit hidden");
         Assert.IsTrue(armorBody.activeSelf, "armor shown");
         Assert.AreSame(armorController, animator.runtimeAnimatorController, "armor animations");
-        Assert.AreEqual(health.MaxHealth + 10, health.CurrentHealth, "heals 10 (overheal allowed)");
+        Assert.AreEqual(health.MaxHealth + 5, health.CurrentHealth, "heals 5 (overheal allowed)");
         Assert.IsTrue(laser.IsArmorGunActive, "machine gun");
     }
 

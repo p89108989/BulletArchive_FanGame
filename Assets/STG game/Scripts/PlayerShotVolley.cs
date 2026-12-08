@@ -19,13 +19,21 @@ public class PlayerShotVolley
         public int damage;
         public BulletPolarity polarity;
         public bool cancelsBullets;
+        // 貫穿 (Wakamo)：打到敵人不消失，路上每個敵人各打一次 (pierced 記已經打過的)
+        public bool pierces;
+        public EnemyHealth[] pierced;
+        public int piercedCount;
         public float radius;
         public LineRenderer line;
         // 外觀 Prefab 原本的材質 (Fire 沒指定材質時換回這個)
         public Material defaultMaterial;
+        // 跟著這發飛的粒子 (Wakamo 強化子彈的紅光)，可為 null
+        public ParticleSystem trail;
     }
 
     private const int HitBufferSize = 8;
+    // 一發貫穿子彈最多記幾個打過的敵人 (超過就不再造成傷害，只是穿過去)
+    private const int PierceMemory = 16;
 
     private readonly Shot[] shots;
     // 外觀 Prefab 原本的粗細 (scale = 1)
@@ -44,6 +52,7 @@ public class PlayerShotVolley
     public PlayerShotVolley(GameObject shotPrefab, int capacity, float hitRadius, LayerMask enemyLayers, LayerMask bulletLayers = default)
     {
         shots = new Shot[Mathf.Max(1, capacity)];
+        for (int i = 0; i < shots.Length; i++) shots[i].pierced = new EnemyHealth[PierceMemory];
         this.hitRadius = hitRadius;
         this.enemyLayers = enemyLayers;
         this.bulletLayers = bulletLayers;
@@ -66,12 +75,15 @@ public class PlayerShotVolley
 
     // 發射一發；池滿時覆寫飛最遠 (最舊) 的那發，連射永遠不會卡住。polarity = 子彈的顏色 (打到同色能量盾會被反彈)；
     // cancelsBullets = 消掉飛行路上的藍、黃子彈；scale = 粗細與判定半徑的倍率 (Arisu 的電磁砲比較粗)；
-    // material = 這發的材質 (null = Prefab 原本的)
+    // material = 這發的材質 (null = Prefab 原本的)；pierces = 穿過敵人繼續飛 (每個敵人只打一次)；
+    // trail = 跟著子彈頭飛的粒子 (World 空間，留下尾跡)，子彈消失時停止噴出、讓已噴出的自然淡掉
     public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color,
-        BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false, float scale = 1f, Material material = null)
+        BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false, float scale = 1f, Material material = null, bool pierces = false,
+        ParticleSystem trail = null)
     {
         int index = FindSlot();
-        if (!shots[index].active) ActiveCount++;
+        if (shots[index].active) Deactivate(ref shots[index]);
+        ActiveCount++;
 
         shots[index].active = true;
         shots[index].head = start;
@@ -83,7 +95,10 @@ public class PlayerShotVolley
         shots[index].damage = damage;
         shots[index].polarity = polarity;
         shots[index].cancelsBullets = cancelsBullets;
+        shots[index].pierces = pierces;
+        shots[index].piercedCount = 0;
         shots[index].radius = hitRadius * Mathf.Max(0.01f, scale);
+        AttachTrail(index, trail);
 
         LineRenderer line = shots[index].line;
         if (line == null) return;
@@ -106,11 +121,19 @@ public class PlayerShotVolley
 
             float step = Mathf.Min(shots[i].speed * deltaTime, shots[i].range - shots[i].traveled);
             if (shots[i].cancelsBullets) CancelBullets(shots[i].head, shots[i].direction, step, shots[i].radius);
-            if (TryHit(shots[i].head, shots[i].direction, step, shots[i].radius, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
+            if (shots[i].pierces)
+            {
+                if (PierceHits(ref shots[i], step))
+                {
+                    Deactivate(ref shots[i]);
+                    continue;
+                }
+            }
+            else if (TryHit(shots[i].head, shots[i].direction, step, shots[i].radius, out EnemyHealth enemy, out Collider hitCollider, out Vector3 hitPoint))
             {
                 // 同色的能量盾把子彈反彈回去，不受傷害
                 EnergyShield shield = GetShield(hitCollider);
-                if (shield == null || !shield.TryDeflect(shots[i].polarity, hitPoint)) enemy.TakeDamage(shots[i].damage);
+                if (shield == null || !shield.TryDeflect(shots[i].polarity, hitPoint)) enemy.TakeDamage(shots[i].damage, AttackColors.FromShot(shots[i].polarity));
                 Deactivate(ref shots[i]);
                 continue;
             }
@@ -124,7 +147,26 @@ public class PlayerShotVolley
             }
 
             UpdateLine(ref shots[i]);
+            if (shots[i].trail != null) shots[i].trail.transform.position = shots[i].head;
         }
+    }
+
+    // 粒子池比子彈池小，同一個粒子可能還掛在別發上：先從那發拿掉。
+    // 先停下再移到槍口才播放，免得依距離噴發的粒子沿著瞬移的路線噴一整排
+    private void AttachTrail(int index, ParticleSystem trail)
+    {
+        shots[index].trail = trail;
+        if (trail == null) return;
+
+        for (int i = 0; i < shots.Length; i++)
+        {
+            if (i != index && shots[i].trail == trail) shots[i].trail = null;
+        }
+
+        trail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        trail.transform.SetPositionAndRotation(shots[index].head, Quaternion.LookRotation(shots[index].direction));
+        trail.gameObject.SetActive(true);
+        trail.Play(true);
     }
 
     public void Clear()
@@ -167,6 +209,38 @@ public class PlayerShotVolley
         }
 
         return target != null;
+    }
+
+    // 貫穿子彈：這一步掃到的敵人 (還沒打過的) 全部造成傷害；被同色能量盾反彈時回傳 true (子彈消失)
+    private bool PierceHits(ref Shot shot, float distance)
+    {
+        if (distance <= 0f) return false;
+
+        int count = Physics.SphereCastNonAlloc(shot.head, shot.radius, shot.direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < count; i++)
+        {
+            EnemyHealth enemy = GetEnemy(hits[i].collider);
+            if (enemy == null || enemy.IsDead || AlreadyPierced(ref shot, enemy)) continue;
+
+            Vector3 hitPoint = hits[i].distance > 0f ? hits[i].point : shot.head;
+            EnergyShield shield = GetShield(hits[i].collider);
+            if (shield != null && shield.TryDeflect(shot.polarity, hitPoint)) return true;
+
+            enemy.TakeDamage(shot.damage, AttackColors.FromShot(shot.polarity));
+            if (shot.piercedCount < shot.pierced.Length) shot.pierced[shot.piercedCount++] = enemy;
+        }
+
+        return false;
+    }
+
+    private static bool AlreadyPierced(ref Shot shot, EnemyHealth enemy)
+    {
+        for (int i = 0; i < shot.piercedCount; i++)
+        {
+            if (shot.pierced[i] == enemy) return true;
+        }
+
+        return shot.piercedCount >= shot.pierced.Length;
     }
 
     // 這一步掃過的藍、黃子彈全部消掉 (子彈繼續飛)；紅色 (None) 只能閃避
@@ -227,6 +301,11 @@ public class PlayerShotVolley
         shot.active = false;
         ActiveCount--;
         if (shot.line != null) shot.line.gameObject.SetActive(false);
+        if (shot.trail != null)
+        {
+            shot.trail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            shot.trail = null;
+        }
     }
 
     // 剛射出時尾端不超過槍口，飛出去後維持固定長度

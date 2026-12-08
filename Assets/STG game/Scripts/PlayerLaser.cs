@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 // 大招 — 按 F 花藍、黃能量各一筆，開啟一段時間的綠色 (藍黃合併) 攻擊，同時消除藍、黃兩色子彈 (紅色攻擊仍只能閃避)：
 //   光束 (Rio)：持續傷害的粗光束；綠色子彈 (Toki)：按住全自動連射。時間到自動回到一般射擊
 //   能量球 (Arisu)：接下來幾發改成拋物線能量球 (PlayerOrbLauncher)，射完才回到一般射擊
+//   快速裝填 (Wakamo)：一般射擊是彈匣 (PlayerMagazine，綠色貫穿子彈)，F 花任意顏色的能量補子彈並加快射速
 // 技能可以暫時換掉攻擊：裝甲機槍 (Toki 的 Q)、卡通光束 (Arisu 的 Q，BeginBeamOverride)
 [RequireComponent(typeof(PlayerPolarity))]
 [RequireComponent(typeof(PlayerMovement))]
@@ -88,9 +89,12 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private float armorShotsPerSecond = 8f;
     private int armorShotDamage = 1;
     private bool weaponLocked;
+    private PlayerActionLock actionLock;
     // 能量球 (Arisu 的 F)：這次 F 還剩幾發
     private PlayerOrbLauncher orbLauncher;
     private int orbsRemaining;
+    // 彈匣 (Wakamo 的一般射擊與 F)
+    private PlayerMagazine magazine;
     // 卡通光束 (Arisu 的 Q)：按住射擊時取代所有攻擊
     private BossBeamVisual overrideBeam;
     private int overrideDamagePerTick;
@@ -102,7 +106,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
     public bool IsFiring => isFiring;
     // 目前是一組一組射 (三連射角色、F 大招沒開)：動畫每組播一次三連射，不播循環射擊
-    public bool FiresInVolleys => shotMode == PlayerShotMode.Volley && !IsBurstActive && !armorGunActive && !IsBeamOverrideActive;
+    // 彈匣 (Wakamo) 也是一發一發射：每發播一次射擊動作
+    public bool FiresInVolleys => (shotMode == PlayerShotMode.Magazine || (shotMode == PlayerShotMode.Volley && !IsBurstActive)) && !armorGunActive && !IsBeamOverrideActive;
     // 裝甲機槍 (Toki 的 Q) 使用中：全自動綠色子彈，輪流從各個槍管射出
     public bool IsArmorGunActive => armorGunActive;
     public bool IsWeaponLocked => weaponLocked;
@@ -119,12 +124,22 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     // 卡通光束 (Arisu 的 Q) 最近一次的起點
     public Vector3 OverrideBeamStart { get; private set; }
     // 能量球 (槍朝上拋射) 與卡通光束 (Exs 的姿勢) 期間不做一般射擊的握槍 / 對準修正，照動畫的姿勢
-    bool IAimSource.IsAiming => isFiring && !IsLobbing && !IsBeamOverrideActive;
-    public bool IsBurstActive => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining > 0 : Time.time < burstUntil;
-    // 大招剩餘秒數 (能量球模式 = 剩幾發)，供 UI 顯示
-    public float BurstTimeRemaining => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining : Mathf.Max(0f, burstUntil - Time.time);
+    // 換彈中 (Wakamo) 也不做：就算按著攻擊鍵，也要看得到換彈動作
+    bool IAimSource.IsAiming => isFiring && !IsLobbing && !IsBeamOverrideActive && !IsReloading;
+    // 彈匣換彈中 (Wakamo)
+    public bool IsReloading => shotMode == PlayerShotMode.Magazine && magazine != null && magazine.IsReloading;
+    // 快速裝填 (Wakamo) = 還有加速的子彈
+    public bool IsBurstActive => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining > 0
+        : burstMode == PlayerBurstMode.QuickReload ? magazine != null && magazine.FastShotsRemaining > 0
+        : Time.time < burstUntil;
+    // 大招剩餘秒數 (能量球模式 = 剩幾發、快速裝填 = 剩幾發加速)，供 UI 顯示
+    public float BurstTimeRemaining => burstMode == PlayerBurstMode.LobbedOrbs ? orbsRemaining
+        : burstMode == PlayerBurstMode.QuickReload ? (magazine != null ? magazine.FastShotsRemaining : 0)
+        : Mathf.Max(0f, burstUntil - Time.time);
     public int ActiveShotCount => volley != null ? volley.ActiveCount : 0;
-    public float BurstDuration => burstMode == PlayerBurstMode.LobbedOrbs && orbLauncher != null ? orbLauncher.OrbCount : burstDuration;
+    public float BurstDuration => burstMode == PlayerBurstMode.LobbedOrbs && orbLauncher != null ? orbLauncher.OrbCount
+        : burstMode == PlayerBurstMode.QuickReload && magazine != null ? magazine.FastShotCount
+        : burstDuration;
     // 大招開啟時觸發一次 (對話框等外部系統訂閱)
     public event System.Action OnBurstStarted;
     // 每射出一發子彈觸發一次 (槍聲由角色語音組依 LastShotKind 決定)
@@ -134,7 +149,10 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     // 三連射每一組開始時 (動畫用來每組播一次射擊動作)
     public event System.Action OnVolleyStarted;
     // 現在按 F 能不能開大招：藍、黃能量都夠，而且不在發動中 (技能卡用來顯示可用 / 能量不足)
-    public bool CanStartBurst => !IsBurstActive && !armorGunActive && !IsBeamOverrideActive && !weaponLocked && playerEnergy != null
+    // 快速裝填 (Wakamo)：藍黃合計夠、彈匣沒滿就能按 (加速中也可以再補)
+    public bool CanStartBurst => burstMode == PlayerBurstMode.QuickReload
+        ? !armorGunActive && !IsBeamOverrideActive && !weaponLocked && magazine != null && magazine.CanQuickReload
+        : !IsBurstActive && !armorGunActive && !IsBeamOverrideActive && !weaponLocked && playerEnergy != null
         && (burstMode != PlayerBurstMode.LobbedOrbs || orbLauncher != null)
         && playerEnergy.GetEnergy(BulletPolarity.Blue) >= burstEnergyCost
         && playerEnergy.GetEnergy(BulletPolarity.Yellow) >= burstEnergyCost;
@@ -143,8 +161,10 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     {
         playerPolarity = GetComponent<PlayerPolarity>();
         playerMovement = GetComponent<PlayerMovement>();
+        actionLock = GetComponent<PlayerActionLock>();
         playerEnergy = GetComponent<PlayerEnergy>();
         TryGetComponent(out orbLauncher);
+        TryGetComponent(out magazine);
         if (RequiredReference.IsMissing(beamPrefab, nameof(beamPrefab), this)) return;
         if (RequiredReference.IsMissing(shotPrefab, nameof(shotPrefab), this)) return;
         beamTracer = new LaserBeamTracer(hitRadius, maxRange, enemyLayers, bulletLayers);
@@ -190,6 +210,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         shotDamage = Mathf.Max(1, stats.shotDamage);
         shotScale = stats.shotScale > 0f ? stats.shotScale : 1f;
         shotMaterial = stats.shotMaterial;
+        if (stats.shotLength > 0f) shotLength = stats.shotLength;
         volleyCount = Mathf.Max(1, stats.volleyCount);
         volleyShotInterval = Mathf.Max(0.01f, stats.volleyShotInterval);
         volleyCooldown = Mathf.Max(0f, stats.volleyCooldown);
@@ -265,7 +286,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         // 已射出的子彈放開射擊鍵後仍繼續飛
         volley.Tick(Time.deltaTime);
 
-        if (Time.time < lockedUntil || weaponLocked)
+        // 變成雞等「不能攻擊」狀態：和武器鎖住一樣，不射擊也不能開大招
+        if (Time.time < lockedUntil || weaponLocked || (actionLock != null && actionLock.IsLocked))
         {
             volleyRemaining = 0;
             StopFiring();
@@ -304,13 +326,14 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         isFiring = true;
 
         if (armorGunActive) FireArmorShots(start, direction);
-        else if (IsBurstActive)
+        else if (IsBurstActive && burstMode != PlayerBurstMode.QuickReload)
         {
             volleyRemaining = 0;
             if (burstMode == PlayerBurstMode.Beam) FireBeam(start, direction);
             else if (burstMode == PlayerBurstMode.LobbedOrbs) FireOrb(origin, direction);
             else FireGreenShots(start, direction);
         }
+        else if (shotMode == PlayerShotMode.Magazine) FireMagazine(start, direction, triggerHeld);
         else if (shotMode == PlayerShotMode.Volley) FireVolley(start, direction, triggerHeld);
         else FireShots(start, direction);
     }
@@ -320,6 +343,12 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || !keyboard[burstKey].wasPressedThisFrame || !CanStartBurst) return;
+
+        if (burstMode == PlayerBurstMode.QuickReload)
+        {
+            if (magazine.TryQuickReload()) OnBurstStarted?.Invoke();
+            return;
+        }
 
         playerEnergy.TrySpend(BulletPolarity.Blue, burstEnergyCost);
         playerEnergy.TrySpend(BulletPolarity.Yellow, burstEnergyCost);
@@ -453,6 +482,21 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         if (volleyRemaining == 0) nextVolleyTime = Time.time + volleyCooldown;
     }
 
+    // 彈匣 (Wakamo)：按住時每到間隔從彈匣取一發，綠色、貫穿、消藍黃彈；換彈中不能射。
+    // 每發都播一次射擊動作 (OnVolleyStarted)
+    private void FireMagazine(Vector3 start, Vector3 direction, bool triggerHeld)
+    {
+        HideBeam();
+        if (!triggerHeld || magazine == null || !magazine.TryFire(out bool empowered)) return;
+
+        OnVolleyStarted?.Invoke();
+        // 綠色消彈子彈，但用角色自己的材質 (一般混合，加亮的綠疊在淺藍場地上看不清楚)
+        // 強化子彈 (第 4 發) 身上纏著紅光
+        FireOne(start, direction, magazine.DamageFor(shotDamage, empowered), burstColor, BulletPolarity.None, true,
+            empowered ? PlayerShotKind.Empowered : PlayerShotKind.Normal, magazine.Pierces, shotMaterial,
+            empowered ? magazine.TakeEmpoweredTrail() : null);
+    }
+
     // 綠色全自動：按住就連射，子彈消掉路上的藍、黃子彈
     private void FireGreenShots(Vector3 start, Vector3 direction)
     {
@@ -481,10 +525,14 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         Color color,
         BulletPolarity polarity,
         bool cancelsBullets,
-        PlayerShotKind kind)
+        PlayerShotKind kind,
+        bool pierces = false,
+        Material materialOverride = null,
+        ParticleSystem trail = null)
     {
-        // 角色的子彈材質只套在一般 (藍 / 黃) 子彈；綠色消彈子彈維持原本加亮的光
-        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, damage, color, polarity, cancelsBullets, shotScale, cancelsBullets ? null : shotMaterial);
+        // 角色的子彈材質只套在一般 (藍 / 黃) 子彈；綠色消彈子彈維持原本加亮的光 (除非另外指定)
+        Material material = materialOverride != null ? materialOverride : cancelsBullets ? null : shotMaterial;
+        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, damage, color, polarity, cancelsBullets, shotScale, material, pierces, trail);
         LastShotKind = kind;
         OnShotFired?.Invoke();
     }

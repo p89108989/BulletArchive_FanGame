@@ -50,8 +50,8 @@ MonoBehaviour:
     volume: 1
     minInterval: 0
   basicAttack:
-    clip: {fileID: 8300000, guid: e10aae11ca0fa844ea4c5b77d9b0ff66, type: 3}
-    volume: 0.25
+    clip: {fileID: 8300000, guid: e11c7cefeca9c7f4286e9fd98f0da17f, type: 3}
+    volume: 0.6
     minInterval: 0
   burstStart:
     clip: {fileID: 0}
@@ -60,4 +60,8 @@ MonoBehaviour:
   burstShot:
     clip: {fileID: 0}
     volume: 0.25
+    minInterval: 0
+  empoweredShot:
+    clip: {fileID: 8300000, guid: d912c67d287f58f44845a135762accda, type: 3}
+    volume: 0.8
     minInterval: 0

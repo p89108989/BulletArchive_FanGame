@@ -20,6 +20,9 @@ MonoBehaviour:
     shotMode: 0
     shotsPerSecond: 4
     shotDamage: 2
+    shotScale: 0
+    shotLength: 0
+    shotMaterial: {fileID: 0}
     volleyCount: 3
     volleyShotInterval: 0.07
     volleyCooldown: 0.9
@@ -41,3 +44,4 @@ MonoBehaviour:
     y: 0
     width: 190
     height: 66
+  cutInTint: {r: 0, g: 0, b: 0, a: 0}

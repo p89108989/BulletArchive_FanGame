@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 795504780744961422}
   - component: {fileID: 1650136622286481238}
   - component: {fileID: 4186268372525603146}
+  - component: {fileID: 906816690119786152}
   m_Layer: 0
   m_Name: Peroro_Minion
   m_TagString: Untagged
@@ -34,6 +35,7 @@ Transform:
   m_Children:
   - {fileID: 5402201484728739830}
   - {fileID: 2985908313628726010}
+  - {fileID: 3402678803316792422}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &795504780744961422
@@ -50,6 +52,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 30
   countsAsKill: 1
+  skillTargetable: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.35
@@ -108,6 +111,123 @@ MonoBehaviour:
     volume: 0.5
     minInterval: 0.05
   corpseDuration: 3
+--- !u!114 &906816690119786152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 638579954474232415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfd8360eef5f9784284733c8c1fea650, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  color: 0
+  shieldHealth: 10
+  sphere: {fileID: 6356566412007078389}
+  appearDelay: 1.07
+  popDuration: 0.25
+  colorMaterials:
+  - {fileID: 2100000, guid: 66da0826949e5db4db2bef448c3bb880, type: 2}
+  - {fileID: 2100000, guid: 0a3e843efa0272c41af71ddb37e0d675, type: 2}
+  - {fileID: 2100000, guid: dd93c382370ab5c45887291dc38cee92, type: 2}
+  - {fileID: 2100000, guid: 0a9d1a9b928897a46ab5be1d938cdcd6, type: 2}
+  breakEffect: {fileID: 0}
+  hitSound:
+    clip: {fileID: 0}
+    volume: 1
+    minInterval: 0
+  breakSound:
+    clip: {fileID: 8300000, guid: 369b7861baf27bd4cb79e637b11cd611, type: 3}
+    volume: 0.6
+    minInterval: 0
+--- !u!1 &5091836398555303175
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3402678803316792422}
+  - component: {fileID: 7269618851004269946}
+  - component: {fileID: 6356566412007078389}
+  m_Layer: 0
+  m_Name: ShieldSphere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3402678803316792422
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5091836398555303175}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 8, z: 0}
+  m_LocalScale: {x: 19, y: 19, z: 19}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7811524906510934712}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7269618851004269946
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5091836398555303175}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &6356566412007078389
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5091836398555303175}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 66da0826949e5db4db2bef448c3bb880, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5792792922370462625
 GameObject:
   m_ObjectHideFlags: 0

@@ -485,7 +485,8 @@ public static class ShieldTrooperBuilder
         EnemyHealth health = shieldObject.AddComponent<EnemyHealth>();
         Set(health, ("maxHealth", (int)ShieldHealth), ("countsAsKill", false));
         Sound(health, "hurtSound", "SFX_Common_Hit_Mech_Short_01", 0.3f, 0.08f);
-        Sound(health, "deathSound", "energy-beam-glass", 0.8f, 0f);
+        // 使用者 2026-12-08 指定 (BA 的 SFX_ScenarioEffect)
+        Sound(health, "deathSound", "SE_Electric_04", 0.8f, 0f);
 
         EnergyShield shield = shieldObject.AddComponent<EnergyShield>();
         Set(shield, ("reflectedBulletPrefab", BuildReflectedBullet()));

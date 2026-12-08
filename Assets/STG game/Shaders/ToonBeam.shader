@@ -21,6 +21,11 @@ Shader "STG/ToonBeam"
         _WaveCoreBoost ("Wave Core Boost (鼓起處亮芯多寬)", Range(0, 1)) = 0.25
         [Toggle] _UseCustomTime ("Use Custom Time (用腳本給的時間，開始畫面慢動作用)", Float) = 0
         _CustomTime ("Custom Time", Float) = 0
+        // 半透明版 (例如 Perorozilla 眼睛的光球要透出底下的眼睛)：預設不透明，材質改成 SrcAlpha / OneMinusSrcAlpha、ZWrite 0、Queue 3000 即可
+        _Alpha ("Alpha (整體不透明度)", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
+        [Toggle] _ZWrite ("ZWrite", Float) = 1
     }
 
     SubShader
@@ -45,6 +50,7 @@ Shader "STG/ToonBeam"
             half _WaveCoreBoost;
             float _UseCustomTime;
             float _CustomTime;
+            half _Alpha;
         CBUFFER_END
 
         // 長度軸 (單位向量)；設成 (0,0,0) = 球之類沒有長度方向的網格
@@ -82,6 +88,8 @@ Shader "STG/ToonBeam"
             Name "Outline"
             Tags { "LightMode" = "SRPDefaultUnlit" }
             Cull Front
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -111,7 +119,7 @@ Shader "STG/ToonBeam"
 
             half4 frag(Varyings input) : SV_Target
             {
-                return _OutlineColor;
+                return half4(_OutlineColor.rgb, _OutlineColor.a * _Alpha);
             }
             ENDHLSL
         }
@@ -122,6 +130,8 @@ Shader "STG/ToonBeam"
             Name "ToonBeam"
             Tags { "LightMode" = "UniversalForward" }
             Cull Back
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -159,7 +169,9 @@ Shader "STG/ToonBeam"
                 half facing = saturate(abs(dot(normalize(input.normalWS), viewDir)));
                 half coreSize = saturate(_CoreSize + _WaveCoreBoost * input.wave);
                 half4 color = facing < _EdgeSize ? _EdgeColor : _MainColor;
-                return facing > 1 - coreSize ? _CoreColor : color;
+                color = facing > 1 - coreSize ? _CoreColor : color;
+                color.a *= _Alpha;
+                return color;
             }
             ENDHLSL
         }

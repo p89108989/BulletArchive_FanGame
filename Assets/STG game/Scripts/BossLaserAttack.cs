@@ -4,10 +4,12 @@ using UnityEngine;
 // Boss 雷射攻擊：播放 Exs01，蓄力期間地面顯示紅圈警示，蓄力結束後雙眼各射出一道光束落在同一點，隨機兩種軌跡：
 // 追蹤 — 蓄力期間紅圈緊貼玩家；雷射出現後落點是玩家「0.5 秒前的位置」，停下來就會被打到。
 // M 型掃射 — 落點在玩家側與 Boss 側之間來回數趟 (像連續的 M)，由畫面一側推進到另一側 (隨機方向)；警示圈只標出掃射起點。
-// 光束外觀雖是藍白色，判定屬於紅色攻擊：護盾擋不住，只能靠衝刺的無敵躲開
+// 光束外觀雖是藍白色，判定屬於紅色攻擊：護盾擋不住，只能靠衝刺的無敵躲開。
+// 落點掃過帶紅色屬性盾的小雞時把盾打破 (紅盾只有這個方法能破)。
+// Perorozilla 重新設計後 (2026-12-08) 預設只用追蹤，發射時機交給波次事件 (BossWaveCycle)；Boss 強化 (BossPower) 後傷害變高
 [RequireComponent(typeof(EnemyHealth))]
 [RequireComponent(typeof(BossAttackGate))]
-public class BossLaserAttack : MonoBehaviour
+public class BossLaserAttack : MonoBehaviour, IBossWaveStep
 {
     private enum Trajectory
     {
@@ -22,7 +24,7 @@ public class BossLaserAttack : MonoBehaviour
     [SerializeField, Tooltip("地面紅圈警示 Prefab (需帶有 GroundWarningCircle 元件)，留空時不警示")] private GroundWarningCircle warningPrefab;
     [SerializeField, Tooltip("攻擊目標，留空時自動抓 Tag 為 Player 的角色")] private Transform target;
 
-    [Header("Schedule")]
+    [Header("Schedule (同物件沒有 BossWaveCycle 時才用)")]
     [SerializeField, Min(0f), Tooltip("Boss 出場後第一次雷射的延遲 (秒)")] private float firstLaserDelay = 14f;
     [SerializeField, Min(1f), Tooltip("雷射的間隔 (秒，從上次雷射結束起算)；Boss 正在進行其他攻擊時會等到空檔")] private float laserInterval = 30f;
 
@@ -44,7 +46,7 @@ public class BossLaserAttack : MonoBehaviour
     [SerializeField, Range(0f, 1f), Tooltip("光束強度達到多少才有傷害 (展開初期與消散時不判定)")] private float damageMinIntensity = 0.5f;
 
     [Header("Trajectory")]
-    [SerializeField, Range(0f, 1f), Tooltip("選到追蹤軌跡的機率，其餘為 M 型掃射")] private float trackingChance = 0.5f;
+    [SerializeField, Range(0f, 1f), Tooltip("選到追蹤軌跡的機率，其餘為 M 型掃射")] private float trackingChance = 1f;
     [SerializeField, Min(0f), Tooltip("追蹤：落點是玩家幾秒前的位置")] private float trackingDelay = 0.5f;
     [SerializeField, Tooltip("M 型掃射：玩家活動區的最小角 (世界 X, Z)")] private Vector2 sweepAreaMin = new Vector2(-104f, -4f);
     [SerializeField, Tooltip("M 型掃射：玩家活動區的最大角 (世界 X, Z)")] private Vector2 sweepAreaMax = new Vector2(3f, 47f);
@@ -63,11 +65,13 @@ public class BossLaserAttack : MonoBehaviour
     private IDamageable targetDamageable;
     private EnemyHealth health;
     private BossAttackGate gate;
+    private BossPower power;
 
     private void Awake()
     {
         health = GetComponent<EnemyHealth>();
         gate = GetComponent<BossAttackGate>();
+        power = GetComponent<BossPower>();
         if (RequiredReference.IsMissing(animator, nameof(animator), this)) return;
         if (RequiredReference.IsMissing(beamPrefab, nameof(beamPrefab), this)) return;
 
@@ -95,7 +99,8 @@ public class BossLaserAttack : MonoBehaviour
         }
 
         targetDamageable = target != null ? target.GetComponent<IDamageable>() : null;
-        StartCoroutine(LaserLoop());
+        // 有波次事件時由它決定何時發射 (每波一次，紅盾才一定有機會破)；沒有時照自己的間隔
+        if (GetComponent<BossWaveCycle>() == null) StartCoroutine(LaserLoop());
     }
 
     // 停用時若正在攻擊要讓出攻擊權並收起光束與警示
@@ -126,8 +131,15 @@ public class BossLaserAttack : MonoBehaviour
 
             yield return LaserRoutine();
             gate.Release(this);
-            yield return new WaitForSeconds(laserInterval);
+            float interval = BossPower.Scale(power, laserInterval);
+            for (float elapsed = 0f; elapsed < interval; elapsed += Time.deltaTime) yield return null;
         }
+    }
+
+    // 波次事件 (BossWaveCycle) 呼叫：發一次雷射，攻擊權由事件管理
+    public IEnumerator Perform()
+    {
+        return LaserRoutine();
     }
 
     private IEnumerator LaserRoutine()
@@ -171,7 +183,11 @@ public class BossLaserAttack : MonoBehaviour
             Vector3 aimPoint = AimPoint(trajectory, reverseSweep, sweepProgress);
 
             for (int i = 0; i < beams.Length; i++) beams[i].SetBeam(beamOrigins[i].position, aimPoint, intensity);
-            if (intensity >= damageMinIntensity) BeamGroundHit.TryDamage(target, targetDamageable, aimPoint, hitRadius, damage);
+            if (intensity >= damageMinIntensity)
+            {
+                BeamGroundHit.TryDamage(target, targetDamageable, aimPoint, hitRadius, BossPower.Damage(power, damage));
+                ColorShield.BreakRedShieldsNear(aimPoint, hitRadius);
+            }
             yield return null;
         }
 

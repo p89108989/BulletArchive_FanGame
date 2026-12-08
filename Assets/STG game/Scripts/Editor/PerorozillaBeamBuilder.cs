@@ -26,20 +26,28 @@ public static class PerorozillaBeamBuilder
     // 光管粗細 (BossBeam_Tube 網格直徑 1，BossBeamVisual 依強度縮放)；不透明的卡通管看起來比原本半透明的光暈粗，所以比例調小
     private const float BeamWidth = 9f;
     private const float BeamWidthScale = 0.7f;
-    // 發射期間蓋住整顆眼球的卡通光球 (直徑)；光管起點往後退一半，從球裡面射出來
+    // 發射期間蓋住整顆眼球的光球 (直徑)；光管起點往後退一半，從球裡面射出來
     private const float EyeFlareDiameter = 24f;
+    // Perorozilla 的眼睛光球保留卡通風格但半透明 (使用者 2026-12-08：不透明的光球像 2D 貼片壓在臉上)，
+    // 外面再冒一層藍色火焰；Toki / Arisu 的光束仍用不透明的 Battle_LaserBall
+    private const float EyeBallAlpha = 0.6f;
+    private static readonly Color FlameColor = new Color(0.35f, 0.7f, 1f, 0.8f);
     // 發射點光團、地面波紋、火花粒子的藍白色
     private static readonly Color EffectColor = new Color(0.55f, 0.85f, 1f, 1f);
+    // Perorozilla 雷射落地的光圈改紅色 (使用者 2026-12-08，光束本身顏色不變)：紅色 = 護盾擋不住的攻擊
+    private static readonly Color BossRippleColor = new Color(1f, 0.18f, 0.15f, 1f);
 
     public static BossBeamVisual BuildBeam()
     {
         Material beam = ToonBeamMaterials.GetOrCreate("Battle_Laser", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ, wave: ToonBeamMaterials.BattleLaserWave);
-        Material eyeBall = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
-        return BuildToonBeam(BeamPrefabPath, beam, eyeBall, BeamWidth, BeamWidthScale, EyeFlareDiameter);
+        return BuildToonBeam(BeamPrefabPath, beam, EyeBallMaterial(), BeamWidth, BeamWidthScale, EyeFlareDiameter, BossRippleColor, CreateBlueFlame);
     }
 
-    // 卡通光束 Prefab (光管 + 發射點卡通光球 + 落點地面波紋與火花)：Boss 雷射與 Toki 的光束砲共用
-    internal static BossBeamVisual BuildToonBeam(string prefabPath, Material beam, Material eyeBall, float width, float widthScale, float ballDiameter)
+    // 卡通光束 Prefab (光管 + 發射點卡通光球 + 落點地面波紋與火花)：Boss 雷射與 Toki 的光束砲共用。
+    // rippleColor = 落點地面波紋的顏色 (null = 和光束一樣的淡藍)
+    // decorateMuzzle = 額外掛在發射點光團 (MuzzleGlow) 底下的效果：跟著光束強度縮放，也跟著光團一起播放 / 停止；可留空
+    internal static BossBeamVisual BuildToonBeam(string prefabPath, Material beam, Material eyeBall, float width, float widthScale, float ballDiameter,
+        Color? rippleColor = null, System.Action<Transform> decorateMuzzle = null)
     {
         if (!AssetDatabase.IsValidFolder(BeamFolder)) AssetDatabase.CreateFolder(OutputFolder, "BossBeam");
 
@@ -65,10 +73,11 @@ public static class PerorozillaBeamBuilder
             ballRenderer.sharedMaterial = eyeBall;
             ballRenderer.shadowCastingMode = ShadowCastingMode.Off;
             ballRenderer.receiveShadows = false;
+            decorateMuzzle?.Invoke(muzzleGlow.transform);
 
             Transform impact = new GameObject("Impact").transform;
             impact.SetParent(root.transform, false);
-            ParticleSystem ripples = CreateGroundRipples(impact, ring);
+            ParticleSystem ripples = CreateGroundRipples(impact, ring, rippleColor ?? EffectColor);
             CreateImpactSparks(ripples.transform, dot);
 
             BossBeamVisual visual = root.AddComponent<BossBeamVisual>();
@@ -170,8 +179,63 @@ public static class PerorozillaBeamBuilder
         return system;
     }
 
+    // 眼睛光球：同一套卡通色塊，整體半透明 (一般混合、不寫深度、透明佇列)
+    private static Material EyeBallMaterial()
+    {
+        Material material = ToonBeamMaterials.GetOrCreate("Battle_LaserEyeBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
+        material.SetFloat("_Alpha", EyeBallAlpha);
+        material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        material.SetFloat("_ZWrite", 0f);
+        material.SetOverrideTag("RenderType", "Transparent");
+        material.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    // 眼睛周圍往上竄的淡藍色火焰：一般混合 (不是相加)，疊在 Boss 白色的身體上才看得到
+    private static void CreateBlueFlame(Transform muzzleGlow)
+    {
+        Material material = GetOrCreateParticleMaterial("BossBeam_Flame", AssetDatabase.LoadAssetAtPath<Texture2D>(DotTexturePath), additive: false);
+        material.SetColor("_BaseColor", Color.white);
+        ParticleSystem system = CreateSystem(muzzleGlow, "BlueFlame", material);
+        ParticleSystem.MainModule main = system.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(4f, 7f);
+        main.startColor = FlameColor;
+        main.maxParticles = 150;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.rateOverTime = 70f;
+
+        // 往世界上方飄、越往上越小越淡 = 火舌。眼睛嵌在頭的曲面上，以眼睛為中心生成會被頭擋掉大半，
+        // 所以生成範圍往光束方向 (朝玩家) 推出去，從正面才看得到
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.position = new Vector3(0f, 0f, 14f);
+        shape.radius = 9f;
+        shape.radiusThickness = 0f;
+        ParticleSystem.VelocityOverLifetimeModule velocity = system.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        velocity.y = new ParticleSystem.MinMaxCurve(10f, 16f);
+        velocity.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+        SetFade(system);
+
+        // 順著速度拉長成火舌形狀
+        ParticleSystemRenderer renderer = system.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.velocityScale = 0.25f;
+        renderer.lengthScale = 1.5f;
+    }
+
     // 落點：平貼地面的光環一圈圈往外擴散 (地面上的波紋)，跟光束的波動節奏呼應
-    private static ParticleSystem CreateGroundRipples(Transform parent, Material material)
+    private static ParticleSystem CreateGroundRipples(Transform parent, Material material, Color color)
     {
         ParticleSystem system = CreateSystem(parent, "GroundRipples", material);
         system.transform.localPosition = new Vector3(0f, 0.2f, 0f);
@@ -179,7 +243,7 @@ public static class PerorozillaBeamBuilder
         main.startLifetime = 0.7f;
         main.startSpeed = 0f;
         main.startSize = 6f;
-        main.startColor = EffectColor;
+        main.startColor = color;
         main.maxParticles = 20;
         ParticleSystem.EmissionModule emission = system.emission;
         emission.rateOverTime = 6f;
@@ -299,8 +363,8 @@ public static class PerorozillaBeamBuilder
         return mesh;
     }
 
-    // URP Particles/Unlit 加算混合；透過腳本設定時不會經過 ShaderGUI，所以混合狀態要手動寫齊
-    private static Material GetOrCreateParticleMaterial(string name, Texture2D texture)
+    // URP Particles/Unlit (預設加算混合，additive = false 為一般混合)；透過腳本設定時不會經過 ShaderGUI，所以混合狀態要手動寫齊
+    private static Material GetOrCreateParticleMaterial(string name, Texture2D texture, bool additive = true)
     {
         string path = BeamFolder + "/" + name + ".mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -313,9 +377,9 @@ public static class PerorozillaBeamBuilder
         material.SetTexture("_BaseMap", texture);
         material.SetColor("_BaseColor", new Color(2f, 2f, 2f, 1f));
         material.SetFloat("_Surface", 1f);
-        material.SetFloat("_Blend", 2f);
+        material.SetFloat("_Blend", additive ? 2f : 0f);
         material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-        material.SetFloat("_DstBlend", (float)BlendMode.One);
+        material.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
         material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
         material.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
         material.SetFloat("_ZWrite", 0f);

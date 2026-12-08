@@ -1,0 +1,622 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Wakamo_UpperBody
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: CH0175
+    m_Weight: 0
+  - m_Path: CH0175/bone_root
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001 L Calf
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001 L Calf/Bip001
+      L Foot
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001 L Calf/Bip001
+      L Foot/Bip001 L Toe0
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001 L Calf/Bip001_B_L
+      Knee
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001_B_L Hip
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/Bip001_B_L Thigh
+      Twist
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/bone_Flower_09
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/bone_Flower_10
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/bone_Flower_11
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/bone_Flower_12
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 L Thigh/bone_Flower_13
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001 R Calf
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001 R Calf/Bip001
+      R Foot
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001 R Calf/Bip001
+      R Foot/Bip001 R Toe0
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001 R Calf/Bip001_B_R
+      Knee
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001_B_R Hip
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 R Thigh/Bip001_B_R Thigh
+      Twist
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L Clavicle02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger0
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger0/Bip001
+      L Finger01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger1/Bip001
+      L Finger11
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger2/Bip001
+      L Finger21
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger3
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger3/Bip001
+      L Finger31
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001_B_L Elbow
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001_B_L Wrist
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/bone_bracelet_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001 L UpperArm/Bip001_B_L UpperArm Twist
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      L Clavicle/Bip001_B_L Deltoid
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_L
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_L/Bip001 bone_eye_D_L_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_L/Bip001 bone_eye_D_L_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_R
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_R/Bip001 bone_eye_D_R_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 bone_eye_D_R/Bip001 bone_eye_D_R_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_L
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_L/Bip001 eye_L_1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_L/Bip001 eye_L_2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_R
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_R/Bip001 eye_R_1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 eye_R/Bip001 eye_R_2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeblowL1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeblowL2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeblowR1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeblowR2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeL
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bip001 Xtra_eyeR
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_ear_L_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_ear_L_00/bone_ear_L_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_ear_R_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_ear_R_00/bone_ear_R_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_b_L_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_b_L_01/bone_hair_b_L_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_b_L_01/bone_hair_b_L_02/bone_hair_b_L_03
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_b_L_01/bone_hair_b_L_02/bone_hair_b_L_03/bone_hair_b_L_04
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_b_L_01/bone_hair_b_L_02/bone_hair_b_L_03/bone_hair_b_L_04/bone_hair_b_L_05
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_00/bone_hair_F_F_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_002
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_002/bone_hair_F_F_003
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_004
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_F_004/bone_hair_F_F_005
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_L_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_L_00/bone_hair_F_L_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_F_L_00/bone_hair_F_L_01/bone_hair_F_L_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_L_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_L_01/bone_hair_L_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_L_01/bone_hair_L_02/bone_hair_L_03
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_L_01/bone_hair_L_02/bone_hair_L_03/bone_hair_L_04
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_R_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_R_01/bone_hair_R_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_R_01/bone_hair_R_02/bone_hair_R_03
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/bone_hair_R_01/bone_hair_R_02/bone_hair_R_03/bone_hair_R_04
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask/FX_CH0175_Pickup_Emotion
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask/FX_CH0175_Pickup_Emotion/L (2)
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask/FX_CH0175_Pickup_Emotion/R (2)
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask/FX_CH0175_Pickup_Emotion/L Back (1)
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask/FX_CH0175_Pickup_Emotion/R Back (1)
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Bone_mask_position
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      Neck/Bip001 Head/Halo_Position
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R Clavicle02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger0
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger0/Bip001
+      R Finger01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger1
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger1/Bip001
+      R Finger11
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger2
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger2/Bip001
+      R Finger21
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger3
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger3/Bip001
+      R Finger31
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001_B_R Elbow
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001_B_R Wrist
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/bone_bracelet_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/bone_bracelet_01/bone_bracelet_01_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/bone_bracelet_01/bone_bracelet_01_01/bone_bracelet_01_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001 R UpperArm/Bip001_B_R UpperArm Twist
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001
+      R Clavicle/Bip001_B_R Deltoid
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_breast_L
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_breast_R
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_00/bone_coat_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_00/bone_coat_01/bone_coat_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_00/bone_coat_01/bone_coat_02/bone_coat_03
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_04
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_04/bone_coat_05
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_04/bone_coat_05/bone_coat_06
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_04/bone_coat_05/bone_coat_06/bone_coat_07
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_04/bone_coat_05/bone_coat_06/bone_coat_08
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_09
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_09/bone_coat_10
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_09/bone_coat_10/bone_coat_11
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_09/bone_coat_10/bone_coat_11/bone_coat_12
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_09/bone_coat_10/bone_coat_11/bone_coat_13
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_14
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_14/bone_coat_15
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_14/bone_coat_15/bone_coat_16
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_14/bone_coat_15/bone_coat_16/bone_coat_17
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_14/bone_coat_15/bone_coat_16/bone_coat_18
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_19
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_19/bone_coat_20
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_19/bone_coat_20/bone_coat_21
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/bone_coat_root/bone_coat_19/bone_coat_20/bone_coat_21/bone_coat_22
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point017
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone026
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone026/Bone027
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone029
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone029/Bone030
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone032
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone032/Bone033
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone035
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone035/Bone036
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone038
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone038/Bone039
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone041
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone041/Bone042
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone044
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone044/Bone045
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone044/Point021
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone047
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone047/Bone048
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone047/Point022
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone050
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone050/Bone051
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone050/Point023
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone053
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone053/Bone054
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Bone053/Point024
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point025
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point025/Bone056
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point025/Bone056/Bone057
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point025/Bone056/Bone057/Bone058
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point025/Bone056/Bone057/Bone058/Bone059
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point026
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point026/Bone060
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point026/Bone060/Bone061
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point026/Bone060/Bone061/Bone062
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point026/Bone060/Bone061/Bone062/Bone063
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point027
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point027/Bone064
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point027/Bone064/Bone065
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point027/Bone064/Bone065/Bone066
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point027/Bone064/Bone065/Bone066/Bone067
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point028
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point028/Bone068
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point028/Bone068/Bone069
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point028/Bone068/Bone069/Bone070
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point028/Bone068/Bone069/Bone070/Bone071
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point029
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point029/Bone072
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point029/Bone072/Bone073
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point029/Bone072/Bone073/Bone079
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point029/Bone072/Bone073/Bone079/Bone080
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point030
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point030/Bone076
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point030/Bone076/Bone077
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Point020/Point019/Point018/Point030/Bone076/Bone077/Bone078
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Tail
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Tail/Bip001 Tail1
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Tail/Bip001 Tail1/Bip001
+      Tail2
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Tail/Bip001 Tail1/Bip001
+      Tail2/Bone004
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/Bip001 Tail/Bip001 Tail1/Bip001
+      Tail2/Bone004/Bone009
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_00
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_00/bone_Flower_01
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_00/bone_Flower_01/bone_Flower_02
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_05
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_05/bone_Flower_04
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_05/bone_Flower_04/bone_Flower_03
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_06
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_07
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001 Pelvis/bone_Flower_08
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_buttstock
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_knife
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_knife/bone_knife_00
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_knife/bone_knife_00/bone_knife_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_knife/bone_knife_00/bone_knife_01/bone_knife_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/bone_magazine
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/fire_01
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/Bip001/Bip001_Weapon/fire_02
+    m_Weight: 1
+  - m_Path: CH0175/bone_root/bone_coat_23
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/bone_coat_23/bone_coat_24
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/bone_coat_25
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/bone_coat_25/bone_coat_26
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/bone_coat_27
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/bone_coat_27/bone_coat_28
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/FX_CH0175_Pickup_Emotion_02
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/FX_CH0175_Pickup_Emotion_02/sweat_1
+    m_Weight: 0
+  - m_Path: CH0175/bone_root/FX_CH0175_Pickup_Emotion_02/sweat_2
+    m_Weight: 0
+  - m_Path: CH0175/CH0175_Body
+    m_Weight: 0
+  - m_Path: CH0175/CH0175_Umbrella
+    m_Weight: 0
+  - m_Path: CH0175/CH0175_Weapon
+    m_Weight: 0
+  - m_Path: CH0175/HaloRoot
+    m_Weight: 0
+  - m_Path: CH0175/HaloRoot/Wakamo_Original_Halo
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/FX_Local_DM
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/Camera001
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/Camera001.Target
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/Directional Light
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/PPV_DOF
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/PPV
+    m_Weight: 0
+  - m_Path: CH0175/EX_Root/CH0175_Exs_Cutin_Cam/PPV_2
+    m_Weight: 0
+  - m_Path: CH0175_Body
+    m_Weight: 0
+  - m_Path: CH0175_Umbrella
+    m_Weight: 0
+  - m_Path: CH0175_Weapon
+    m_Weight: 0

@@ -30,6 +30,7 @@ public static class BattleFlowBuilder
     {
         ("CH0331", "Rio_(Battle)_00.png"),
         ("CH0187", "Toki_00.png"),
+        // 使用者 2026-12-08：結算畫面 Arisu 用一般戰鬥立繪、Wakamo 用泳裝 (技能特寫仍是戰損 / 和服)
         ("CH0334", "Arisu_(Battle)_00.png"),
         ("CH0175", "Wakamo_(Swimsuit)_diorama_00.png"),
     };

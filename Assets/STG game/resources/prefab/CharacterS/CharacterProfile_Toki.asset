@@ -21,6 +21,8 @@ MonoBehaviour:
     shotsPerSecond: 4
     shotDamage: 3
     shotScale: 0
+    shotLength: 0
+    shotMaterial: {fileID: 0}
     volleyCount: 3
     volleyShotInterval: 0.1
     volleyCooldown: 0.9

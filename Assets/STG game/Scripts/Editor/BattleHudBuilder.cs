@@ -148,8 +148,38 @@ public static class BattleHudBuilder
         settings.FindProperty("cutInSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(CutInSoundPath);
         settings.FindProperty("cutInSound.volume").floatValue = 0.9f;
         settings.ApplyModifiedPropertiesWithoutUndo();
+        WireCutInTint(component);
 
         cutIn.gameObject.SetActive(false);
+    }
+
+    // 特寫帶依角色換色 (SkillCutIn.SetTint) 要換的部件：上下線條、瞄準框、閃光 + 帶子的深色底。
+    // 沒接上的話 SetTint 什麼都不會改，每個角色都是 Rio 的紅色。可重複執行 (已存在的場景也能補接)
+    public static void WireCutInTint(SkillCutIn cutIn)
+    {
+        if (cutIn == null) return;
+
+        string[] accentNames = { "LineTop", "LineBottom", "Brackets", "Flash" };
+        Graphic[] accents = new Graphic[accentNames.Length];
+        Graphic bandBackground = null;
+        foreach (Graphic graphic in cutIn.GetComponentsInChildren<Graphic>(true))
+        {
+            int index = System.Array.IndexOf(accentNames, graphic.name);
+            if (index >= 0) accents[index] = graphic;
+            else if (graphic.name == "BandBg") bandBackground = graphic;
+        }
+
+        SerializedObject settings = new SerializedObject(cutIn);
+        SerializedProperty list = settings.FindProperty("accentGraphics");
+        list.arraySize = accents.Length;
+        for (int i = 0; i < accents.Length; i++)
+        {
+            if (accents[i] == null) Debug.LogWarning("[BattleHudBuilder] 技能特寫找不到 " + accentNames[i]);
+            list.GetArrayElementAtIndex(i).objectReferenceValue = accents[i];
+        }
+
+        settings.FindProperty("bandBackground").objectReferenceValue = bandBackground;
+        settings.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // 立繪匯入時是壓縮格式，放大十幾倍會看到 4×4 的壓縮方塊：從原始 PNG 裁出眼睛一帶另存一張不壓縮的小圖給特寫用
@@ -413,7 +443,7 @@ public static class BattleHudBuilder
     }
 
     // 8×8 全白不透明的 sprite，給需要 Filled 模式又要邊緣俐落的長條使用
-    private static Sprite SolidWhiteSprite()
+    internal static Sprite SolidWhiteSprite()
     {
         string path = BadgeFolder + "/SolidWhite.png";
         if (!System.IO.File.Exists(path))
@@ -1105,6 +1135,64 @@ public static class BattleHudBuilder
         settings.FindProperty("cutIn").objectReferenceValue = hud.GetComponentInChildren<SkillCutIn>(true);
         settings.ApplyModifiedPropertiesWithoutUndo();
         return view;
+    }
+
+    // Wakamo 的子彈條：放在左下血條正上方，左緣對齊血條；slotCount 個子彈圖示由左到右 (Filled 由下往上，換彈進度用)。
+    // 圖片四周有很寬的光暈，圖示框比看到的子彈大很多，所以彼此重疊排列。可重複執行，會就地重建。
+    // 使用者 2026-12-07：黑框 (Outline)、放大一倍、順時鐘轉 45 度
+    private static readonly Vector2 BulletSlotSize = new Vector2(80f, 120f);
+    private const float BulletSlotStep = 44f;
+    private const float BulletTilt = -45f;
+    private static readonly Vector2 BulletOutlineDistance = new Vector2(3f, -3f);
+    private const float BulletBarGap = 2f;
+
+    public static MagazineBarUI AddMagazineBar(GameObject hud, Sprite bulletSprite, int slotCount)
+    {
+        Transform healthBar = FindPath(hud.transform, "BottomLeft/HealthBar");
+        if (healthBar == null) return null;
+
+        RectTransform health = (RectTransform)healthBar;
+        Transform existing = health.parent.Find("MagazineBar");
+        if (existing != null) Object.DestroyImmediate(existing.gameObject);
+
+        RectTransform bar = NewRect("MagazineBar", health.parent);
+        bar.SetSiblingIndex(health.GetSiblingIndex() + 1);
+        bar.anchorMin = health.anchorMin;
+        bar.anchorMax = health.anchorMax;
+        bar.pivot = Vector2.zero;
+        bar.anchoredPosition = health.anchoredPosition + new Vector2(0f, health.sizeDelta.y + BulletBarGap);
+        bar.sizeDelta = new Vector2(BulletSlotStep * (slotCount - 1) + BulletSlotSize.x, BulletSlotSize.y);
+
+        Image[] slots = new Image[slotCount];
+        for (int i = 0; i < slotCount; i++)
+        {
+            RectTransform slot = NewRect("Bullet_" + i, bar);
+            // 以中心旋轉，斜著的子彈還是排在同一條線上
+            slot.anchorMin = slot.anchorMax = Vector2.zero;
+            slot.pivot = new Vector2(0.5f, 0.5f);
+            slot.anchoredPosition = new Vector2(BulletSlotStep * i + BulletSlotSize.x * 0.5f, BulletSlotSize.y * 0.5f);
+            slot.sizeDelta = BulletSlotSize;
+            slot.localRotation = Quaternion.Euler(0f, 0f, BulletTilt);
+            Image image = slot.gameObject.AddComponent<Image>();
+            image.sprite = bulletSprite;
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Vertical;
+            image.fillOrigin = (int)Image.OriginVertical.Bottom;
+            Outline outline = slot.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = BulletOutlineDistance;
+            slots[i] = image;
+        }
+
+        MagazineBarUI ui = bar.gameObject.AddComponent<MagazineBarUI>();
+        SerializedObject settings = new SerializedObject(ui);
+        SerializedProperty slotArray = settings.FindProperty("slots");
+        slotArray.arraySize = slots.Length;
+        for (int i = 0; i < slots.Length; i++) slotArray.GetArrayElementAtIndex(i).objectReferenceValue = slots[i];
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return ui;
     }
 
     private static Transform FindPath(Transform root, string path)

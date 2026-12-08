@@ -321,7 +321,7 @@ public class ArisuSkillTests : InputTestFixture
 
         Assert.IsTrue(burst.TryActivate());
 
-        Assert.AreEqual(before + 10, health.CurrentHealth);
+        Assert.AreEqual(before + 5, health.CurrentHealth);
     }
 
     // 蓄力聲只在蓄力時播 (原檔 4.7 秒比蓄力長，光束一出就切掉)；光束聲整段光束期間循環，結束就停

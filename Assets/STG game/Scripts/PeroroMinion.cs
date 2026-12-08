@@ -37,6 +37,9 @@ public class PeroroMinion : MonoBehaviour
     private static readonly int AttackHash = Animator.StringToHash("Attack");
     private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
 
+    // 場上的小 Peroro (Boss 吸收時找目標用)；數量很少，直接線性找
+    private static readonly List<PeroroMinion> Spawned = new List<PeroroMinion>();
+
     private readonly List<GameObject> bolts = new List<GameObject>();
     private EnemyHealth health;
     private EnemyHealth boss;
@@ -49,6 +52,29 @@ public class PeroroMinion : MonoBehaviour
     private int nextMuzzleIndex;
 
     public bool IsDead => health != null && health.IsDead;
+    // 被 Boss 吸走中 (正在被拉過去、之後消失)
+    public bool IsAbsorbed { get; private set; }
+    // 倒下或被吸走：不算場上還活著的小怪
+    public bool IsGone => IsDead || IsAbsorbed;
+    public static IReadOnlyList<PeroroMinion> All => Spawned;
+
+    // 場上還「活著」的小雞數 (倒下、被吸走的不算)：雷射與吸收都靠它判斷一波還在不在
+    public static int CountAlive()
+    {
+        int alive = 0;
+        for (int i = 0; i < Spawned.Count; i++)
+        {
+            if (Spawned[i] != null && !Spawned[i].IsGone) alive++;
+        }
+        return alive;
+    }
+
+    // 專案關掉了 Domain Reload，靜態清單每次進 Play 要清空
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Spawned.Clear();
+    }
 
     private void Awake()
     {
@@ -70,8 +96,48 @@ public class PeroroMinion : MonoBehaviour
         patrolDirection = Random.value < 0.5f ? -1f : 1f;
     }
 
+    // 召喚時指定屬性盾的顏色 (沒有 ColorShield 時忽略)
+    public void SetShieldColor(AttackColor color)
+    {
+        ColorShield shield = GetComponent<ColorShield>();
+        if (shield != null) shield.SetColor(color);
+    }
+
+    // 被 Boss 吸收：停止一切行動、不再把傷害轉給 Boss (被吸走不算擊倒，沒有擊倒獎勵)，
+    // duration 秒內縮小並被拉到 into，之後消失。回傳被吸走時剩下的血量 (Boss 回這麼多血)；已倒下或已被吸走回傳 0
+    public int Absorb(Vector3 into, float duration)
+    {
+        if (IsGone) return 0;
+
+        IsAbsorbed = true;
+        int remaining = health.CurrentHealth;
+        StopAllCoroutines();
+        health.OnHealthChanged -= HandleHealthChanged;
+        health.OnDied -= HandleDied;
+        if (boss != null) boss.OnDied -= HandleBossDied;
+        SetWalking(false);
+        StartCoroutine(PullRoutine(into, duration));
+        return remaining;
+    }
+
+    private IEnumerator PullRoutine(Vector3 into, float duration)
+    {
+        Vector3 from = transform.position;
+        Vector3 startScale = transform.localScale;
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        {
+            float t = elapsed / duration;
+            transform.position = Vector3.Lerp(from, into, t * t);
+            transform.localScale = startScale * Mathf.Lerp(1f, 0.1f, t);
+            yield return null;
+        }
+
+        Destroy(gameObject);
+    }
+
     private void OnEnable()
     {
+        Spawned.Add(this);
         if (target == null)
         {
             GameObject player = GameObject.FindWithTag("Player");
@@ -81,11 +147,12 @@ public class PeroroMinion : MonoBehaviour
         health.OnHealthChanged += HandleHealthChanged;
         health.OnDied += HandleDied;
         if (boss != null) boss.OnDied += HandleBossDied;
-        if (!health.IsDead) StartCoroutine(BehaviourLoop());
+        if (!IsGone) StartCoroutine(BehaviourLoop());
     }
 
     private void OnDisable()
     {
+        Spawned.Remove(this);
         health.OnHealthChanged -= HandleHealthChanged;
         health.OnDied -= HandleDied;
         if (boss != null) boss.OnDied -= HandleBossDied;

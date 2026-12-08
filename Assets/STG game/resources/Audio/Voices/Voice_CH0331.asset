@@ -61,3 +61,7 @@ MonoBehaviour:
     clip: {fileID: 0}
     volume: 0.25
     minInterval: 0
+  empoweredShot:
+    clip: {fileID: 0}
+    volume: 0.8
+    minInterval: 0

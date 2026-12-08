@@ -10,6 +10,7 @@ public struct CharacterWeaponStats
     [Min(0.1f), Tooltip("連射時每秒射出幾發")] public float shotsPerSecond;
     [Min(1), Tooltip("每發的傷害")] public int shotDamage;
     [Min(0f), Tooltip("子彈粗細與命中判定的倍率 (0 = 1 倍；Arisu 的電磁砲比較粗)")] public float shotScale;
+    [Min(0f), Tooltip("每發光束的長度 (m，0 = 用 PlayerLaser 的預設)；Wakamo 的子彈是長長一條線")] public float shotLength;
     [Tooltip("子彈的材質，留空用預設 (加亮的光)；粗子彈用一般混合才看得出黃色，加亮疊在淺藍場地上會變白")] public Material shotMaterial;
     [Min(1), Tooltip("三連射：一組幾發")] public int volleyCount;
     [Min(0.01f), Tooltip("三連射：同一組每發的間隔 (秒)")] public float volleyShotInterval;

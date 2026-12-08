@@ -73,12 +73,18 @@ public class PlayerEnergy : MonoBehaviour
         return true;
     }
 
-    private void HandleAttackAbsorbed(BulletPolarity polarity)
+    // 回復能量 (例如撿到道具箱)，不超過上限
+    public void Add(BulletPolarity polarity, float amount)
     {
         int index = IndexOf(polarity);
-        if (index < 0 || energy[index] >= energyCapacity) return;
+        if (index < 0 || amount <= 0f || energy[index] >= energyCapacity) return;
 
-        SetEnergy(index, polarity, Mathf.Min(energyCapacity, energy[index] + absorbGain));
+        SetEnergy(index, polarity, Mathf.Min(energyCapacity, energy[index] + amount));
+    }
+
+    private void HandleAttackAbsorbed(BulletPolarity polarity)
+    {
+        Add(polarity, absorbGain);
     }
 
     private void SetEnergy(int index, BulletPolarity polarity, float value)

@@ -64,6 +64,8 @@ public static class CharacterAnimatorBuilder
         // 移動動作會把整個人 (Bip001 / Pelvis) 往前傾的角色 (Toki 裝甲 Move_Ing02)：攻擊層連這兩個節點一起蓋過，
         // 不然上半身射擊姿勢疊在前傾的骨盆上會整個人往前倒；腿還是照播移動
         public bool attackOverridesHips;
+        // 換彈 (Wakamo 的彈匣)：Reloading 期間上半身播一次；留空表示沒有
+        public string reload;
 
         public string ControllerPath => OutputFolder + "/" + controllerName + ".controller";
         public string MaskPath => OutputFolder + "/" + controllerName.Replace("_BA", "") + "_UpperBody.mask";
@@ -160,6 +162,32 @@ public static class CharacterAnimatorBuilder
         fullBodyAttack = true,
     };
 
+    // Wakamo：一般射擊一發一發 (彈匣)，原作 Normal_Attack_Ing (1.5 秒) 本來就只有一下後座力 (約 0.37 秒)，整段當作一發的射擊動作，
+    // 從 0.33 秒 (後座力前) 開始播；組間播 Attack_Delay 舉槍。換彈播 Normal_Reload (2.33 秒 = PlayerMagazine 的換彈時間)。
+    // Q：Exs 的 0.7~2.4 秒 (舉槍指向前方、連開幾槍)
+    private static readonly Spec Wakamo = new Spec
+    {
+        id = "CH0175",
+        modelPath = "Assets/STG game/resources/model/CH0175_狐坂ワカモ/bundles/Assets/_MX/AddressableAsset/Character/CH0175/CH0175.glb",
+        controllerName = "Wakamo_BA",
+        idle = "CH0175_Normal_Idle",
+        move = "CH0175_Move_Ing",
+        attack = "CH0175_Normal_Attack_Ing",
+        attackEnd = "CH0175_Normal_Attack_End",
+        death = "CH0175_Vital_Death",
+        victoryStart = "CH0175_Victory_Start",
+        victoryLoop = "CH0175_Victory_End",
+        attackDelay = "CH0175_Normal_Attack_Delay",
+        volleyStart = 0.33f,
+        exSkill = "CH0175_Exs",
+        exStart = 0.7f,
+        exEnd = 2.4f,
+        reload = "CH0175_Normal_Reload",
+    };
+
+    [MenuItem("Tools/STG/Build Wakamo Animator")]
+    public static void BuildWakamo() => Build(Wakamo);
+
     [MenuItem("Tools/STG/Build Arisu Animator")]
     private static void BuildArisu() => Build(Arisu);
 
@@ -201,9 +229,11 @@ public static class CharacterAnimatorBuilder
         AnimationClip victoryLoop = FindClip(spec, spec.victoryLoop);
         AvatarMask upperBody = spec.fullBodyAttack ? null : CreateUpperBodyMask(model.transform, spec.MaskPath, spec.attackOverridesHips);
         bool volley = !string.IsNullOrEmpty(spec.attackDelay);
-        AnimationClip volleyClip = volley
-            ? CreateClipWithoutSegment(attack, spec.volleyCutStart, spec.volleyCutEnd, OutputFolder + "/" + spec.id + "_Normal_Attack_Volley.anim")
-            : null;
+        // 沒有要剪的段落 (volleyCutEnd <= volleyCutStart)：整段射擊動作只播一次
+        AnimationClip volleyClip = !volley ? null
+            : spec.volleyCutEnd > spec.volleyCutStart
+                ? CreateClipWithoutSegment(attack, spec.volleyCutStart, spec.volleyCutEnd, OutputFolder + "/" + spec.id + "_Normal_Attack_Volley.anim")
+                : CreateNonLoopingCopy(attack, OutputFolder + "/" + spec.id + "_Normal_Attack_Volley.anim");
         AnimationClip attackDelay = volley ? FindClip(spec, spec.attackDelay) : null;
 
         AnimatorController controller = GetOrCreateController(spec.ControllerPath);
@@ -220,6 +250,7 @@ public static class CharacterAnimatorBuilder
         }
 
         if (!string.IsNullOrEmpty(spec.lob)) controller.AddParameter("BurstLob", AnimatorControllerParameterType.Bool);
+        if (!string.IsNullOrEmpty(spec.reload)) controller.AddParameter("Reloading", AnimatorControllerParameterType.Bool);
         if (!string.IsNullOrEmpty(spec.fullBurst))
         {
             controller.AddParameter("FullBurst", AnimatorControllerParameterType.Bool);
@@ -232,6 +263,7 @@ public static class CharacterAnimatorBuilder
         if (volley) AddVolleyStates(attackMachine, volleyClip, attackDelay, attackEnd, spec.volleyStart / volleyClip.length);
         if (!string.IsNullOrEmpty(spec.lob)) AddLobStates(attackMachine, spec);
         if (!string.IsNullOrEmpty(spec.fullBurst)) AddFullBurstStates(attackMachine, spec);
+        if (!string.IsNullOrEmpty(spec.reload)) AddReloadState(attackMachine, CreateNonLoopingCopy(FindClip(spec, spec.reload), OutputFolder + "/" + spec.reload + "_Once.anim"));
         if (spec.fullBodyAttack) SkipAttackEnd(attackMachine);
 
         EditorUtility.SetDirty(controller);
@@ -419,6 +451,20 @@ public static class CharacterAnimatorBuilder
         release.exitTime = 1f;
         release.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsAttacking");
         AddTransition(delayState.AddTransition(endState), 0.1f).AddCondition(AnimatorConditionMode.IfNot, 0f, "IsAttacking");
+    }
+
+    // 換彈：Reloading 期間上半身從任何動作切進來播一次 (換彈中不能射，不會被射擊打斷)；換完 (或 F 快速裝填) 淡回 Empty
+    private static void AddReloadState(AnimatorStateMachine machine, AnimationClip clip)
+    {
+        AnimatorState reloadState = machine.AddState("Reload");
+        reloadState.motion = clip;
+        AnimatorState empty = FindState(machine, "Empty");
+
+        AnimatorStateTransition toReload = AddTransition(machine.AddAnyStateTransition(reloadState), 0.1f);
+        toReload.AddCondition(AnimatorConditionMode.If, 0f, "Reloading");
+        toReload.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDead");
+        toReload.canTransitionToSelf = false;
+        AddTransition(reloadState.AddTransition(empty), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Reloading");
     }
 
     // F 能量球 (BurstLob)：從任何上半身動作切進 Lob 播一次，播完還在拋射就循環 LobHold；射完 (BurstLob = false) 收槍

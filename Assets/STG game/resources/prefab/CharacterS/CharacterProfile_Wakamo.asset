@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97a46bd120dd57747a316260f0f3b9ba, type: 3}
+  m_Name: CharacterProfile_Wakamo
+  m_EditorClassIdentifier: 
+  characterId: CH0175
+  displayName: "\u72D0\u5742\u30EF\u30AB\u30E2"
+  animatorController: {fileID: 9100000, guid: 40f1423b4e4fe1e4b83530777b4b0582, type: 2}
+  gripClip: {fileID: 5093800579440495888, guid: dbfed33a4d5012743abef8840fcb5c9d, type: 3}
+  weapon:
+    shotMode: 2
+    shotsPerSecond: 1.25
+    shotDamage: 8
+    shotScale: 1.3
+    shotLength: 0
+    shotMaterial: {fileID: 0}
+    volleyCount: 1
+    volleyShotInterval: 0.07
+    volleyCooldown: 0.8
+    burstMode: 3
+    burstDuration: 5
+    burstEnergyCost: 30
+    burstDamagePerTick: 2
+    burstTickInterval: 0.1
+    burstShotsPerSecond: 10
+    burstShotDamage: 2
+  portrait: {fileID: 21300000, guid: 6f044263ae7f4184fa746b35d099917a, type: 3}
+  burstIcon: {fileID: 21300000, guid: 0cf42532b22317f49ba8f9a255b567ab, type: 3}
+  burstName: Reload
+  specialIcon: {fileID: 21300000, guid: 287262749d5bf56498cc1da7c409671e, type: 3}
+  specialName: Detonate
+  cutInTexture: {fileID: 2800000, guid: 4906074af215e6d44a6d810c53e57741, type: 3}
+  cutInRect:
+    x: 0
+    y: 0
+    width: 110
+    height: 44
+  cutInTint: {r: 0.62, g: 0.22, b: 0.95, a: 1}

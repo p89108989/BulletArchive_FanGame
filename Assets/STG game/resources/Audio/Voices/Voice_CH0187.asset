@@ -61,3 +61,7 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6184ec20a6818424286a117f4ffb9acf, type: 3}
     volume: 0.25
     minInterval: 0
+  empoweredShot:
+    clip: {fileID: 0}
+    volume: 0.8
+    minInterval: 0

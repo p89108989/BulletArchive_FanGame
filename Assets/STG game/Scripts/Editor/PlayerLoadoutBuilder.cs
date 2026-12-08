@@ -47,6 +47,8 @@ public static class PlayerLoadoutBuilder
         public int volleyCount;
         public float volleyCooldown;
         public float shotScale;
+        // 子彈長度 (m，0 = PlayerLaser 預設，和 Rio / Toki 一樣)；每次執行都會寫回設定檔
+        public float shotLength;
         // 粗子彈用一般混合的材質 (加亮的黃色疊在淺藍場地上會變白)；false = 子彈 Prefab 原本的加亮材質
         public bool solidShots;
         // 放進場景時要刪掉的節點 (例如 Arisu glb 裡 BA 的 EX 特寫相機 EX_Root)
@@ -118,8 +120,9 @@ public static class PlayerLoadoutBuilder
         burstName = "Burst",
         specialIconPath = IconFolder + "天童アリス/SKILLICON_CH0334_EXTRAPASSIVESKILL.png",
         specialName = "Full Burst",
-        cutInArtPath = FullArtFolder + "Arisu_(Battle)_00.png",
-        cutInEyes = new RectInt(585, 335, 160, 64),
+        // 使用者 2026-12-07 指定改用戰損立繪 (原檔是 WebP，已轉成 PNG)
+        cutInArtPath = FullArtFolder + "Arisu_(Battle,_wounded)_00.png",
+        cutInEyes = new RectInt(525, 258, 130, 50),
         cutInTint = new Color(0.35f, 0.78f, 1f, 1f),
         shotsPerSecond = 1.5f,
         shotDamage = 6,
@@ -127,12 +130,47 @@ public static class PlayerLoadoutBuilder
         volleyCount = 1,
         volleyCooldown = 0.65f,
         shotScale = 2.2f,
-        solidShots = true,
+        // 使用者 2026-12-07：調回原本加亮的光 (不用一般混合的材質)
+        solidShots = false,
         burstMode = PlayerBurstMode.LobbedOrbs,
         removedNodes = new[] { "EX_Root" },
     };
 
-    private static readonly CharacterSpec[] Characters = { Rio, Toki, Arisu };
+    // Wakamo (使用者 2026-12-07 指定)：一般射擊 = 彈匣 (4 發，第 4 發 ×1.5)，每發 8、間隔 0.8 秒、綠色貫穿；
+    // F = 快速裝填 (COMMON_SKILLICON_RELOAD)、Q = 全體印記 10 秒後引爆 (SKILLICON_CH0175_PUBLICSKILL)。
+    // 特寫用和服立繪 (原檔是 WebP，已轉成 PNG)；特寫帶紫色。
+    // 子彈：線條、粗細 1.3 倍、和 Toki F 一樣的綠光；長度和 Rio / Toki 一樣 (20 m 太長)
+    private static readonly CharacterSpec Wakamo = new CharacterSpec
+    {
+        id = "CH0175",
+        displayName = "狐坂ワカモ",
+        profileName = "CharacterProfile_Wakamo",
+        modelPath = "Assets/STG game/resources/model/CH0175_狐坂ワカモ/bundles/Assets/_MX/AddressableAsset/Character/CH0175/CH0175.glb",
+        controllerPath = AnimationFolder + "Wakamo_BA.controller",
+        gripClip = "CH0175_Normal_Attack_Ing",
+        portraitPath = PortraitFolder + "Skill_Portrait_CH0175.png",
+        burstIconPath = IconFolder + "狐坂ワカモ/COMMON_SKILLICON_RELOAD.png",
+        burstName = "Reload",
+        specialIconPath = IconFolder + "狐坂ワカモ/SKILLICON_CH0175_PUBLICSKILL.png",
+        specialName = "Detonate",
+        cutInArtPath = FullArtFolder + "Wakamo_(Kimono)_00.png",
+        cutInEyes = new RectInt(250, 318, 110, 44),
+        // 使用者 2026-12-07：Rio 紅、Toki 靛、Arisu 天藍、Wakamo 紫
+        cutInTint = new Color(0.62f, 0.22f, 0.95f, 1f),
+        shotsPerSecond = 1.25f,
+        shotDamage = 8,
+        shotMode = PlayerShotMode.Magazine,
+        volleyCount = 1,
+        volleyCooldown = 0.8f,
+        // 使用者 2026-12-08：粗 1.3 倍；顏色和 Toki F 的綠色子彈一樣 (子彈 Prefab 原本加亮的光)
+        shotScale = 1.3f,
+        solidShots = false,
+        burstMode = PlayerBurstMode.QuickReload,
+        // 傘只在原作的部分動作裡出現，平常拿在手上會擋住槍
+        hiddenMeshes = new[] { "CH0175_Umbrella" },
+    };
+
+    private static readonly CharacterSpec[] Characters = { Rio, Toki, Arisu, Wakamo };
 
     [MenuItem("Tools/STG/Setup Player Loadout")]
     public static void Build()
@@ -233,7 +271,8 @@ public static class PlayerLoadoutBuilder
             rig.FindPropertyRelative("muzzle").objectReferenceValue = FindDeep(model, "fire_01");
             SetArray(rig.FindPropertyRelative("skills"), Characters[i] == Rio ? new Object[] { laser.GetComponent<PlayerDroneStrike>() }
                 : Characters[i] == Toki ? new Object[] { SetupArmorForm(laser, model, aim) }
-                : Characters[i] == Arisu ? SetupArisu(laser, model) : new Object[0]);
+                : Characters[i] == Arisu ? SetupArisu(laser, model)
+                : Characters[i] == Wakamo ? SetupWakamo(laser, model) : new Object[0]);
             SetArray(rig.FindPropertyRelative("extraObjects"), FindRims(player, Characters[i].id));
         }
 
@@ -247,8 +286,15 @@ public static class PlayerLoadoutBuilder
         }
 
         PauseController hud = FindInScene<PauseController>(scene);
-        if (hud != null) BattleHudBuilder.AddCharacterView(hud.transform.root.gameObject);
+        if (hud != null)
+        {
+            BattleHudBuilder.AddCharacterView(hud.transform.root.gameObject);
+            BattleHudBuilder.AddMagazineBar(hud.transform.root.gameObject, LoadSprite(BulletIconPath), MagazineCapacity);
+            BattleHudBuilder.WireCutInTint(hud.transform.root.GetComponentInChildren<SkillCutIn>(true));
+        }
         else Debug.LogWarning("[PlayerLoadoutBuilder] 戰鬥場景找不到 HUD (PauseController)");
+
+        ExcludeFromSkillTargets(FindInScene<ApacheGunship>(scene));
     }
 
     // Toki 的 Q (外骨骼裝甲)：女僕裝 ⇄ 戰鬥服 + 外骨骼、裝甲 Controller、左右兩挺機槍的槍口、光束砲口 fire_05；
@@ -366,6 +412,49 @@ public static class PlayerLoadoutBuilder
         return new Object[] { burst, launcher, thrusters };
     }
 
+    // Wakamo 的彈匣 (PlayerMagazine) 與 Q (PlayerDetonationMark)；槍口火光用 Rio 無人機的爆炸 (使用者指定先試這個)，
+    // 換彈時間 = Normal_Reload 動畫的長度；Q 的特寫和其他角色共用同一個 HUD 特寫
+    private const string BulletIconPath = IconFolder + "狐坂ワカモ/wakamo bullet.png";
+    private const int MagazineCapacity = 8;
+    private const float WakamoShotInterval = 0.8f;
+    private const float WakamoFastShotInterval = 0.3f;
+    private const float WakamoMarkDuration = 10f;
+
+    private static Object[] SetupWakamo(PlayerLaser laser, Transform model)
+    {
+        PlayerMagazine magazine = GetOrAdd<PlayerMagazine>(laser.gameObject);
+        SerializedObject mag = new SerializedObject(magazine);
+        mag.FindProperty("capacity").intValue = MagazineCapacity;
+        mag.FindProperty("loadNormal").intValue = 3;
+        mag.FindProperty("loadEmpowered").intValue = 1;
+        mag.FindProperty("empoweredMultiplier").floatValue = 1.5f;
+        mag.FindProperty("pierces").boolValue = true;
+        mag.FindProperty("shotInterval").floatValue = WakamoShotInterval;
+        mag.FindProperty("fastShotInterval").floatValue = WakamoFastShotInterval;
+        mag.FindProperty("fastShotCount").intValue = 4;
+        mag.FindProperty("quickReloadCost").floatValue = 40f;
+        AnimationClip reload = FindClip(Wakamo.modelPath, "CH0175_Normal_Reload");
+        if (reload != null) mag.FindProperty("reloadTime").floatValue = reload.length;
+        mag.FindProperty("muzzle").objectReferenceValue = FindDeep(model, "fire_01");
+
+        PlayerDroneStrike strike = laser.GetComponent<PlayerDroneStrike>();
+        SerializedObject drone = strike != null ? new SerializedObject(strike) : null;
+        if (drone != null) mag.FindProperty("muzzleFlashPrefab").objectReferenceValue = drone.FindProperty("impactEffectPrefab").objectReferenceValue;
+        // 第 4 發 (×1.5) 身上纏繞的紅光 (使用者 2026-12-07)
+        mag.FindProperty("empoweredTrailPrefab").objectReferenceValue = WakamoFxBuilder.BuildEmpoweredTrail();
+        mag.ApplyModifiedPropertiesWithoutUndo();
+
+        PlayerDetonationMark mark = GetOrAdd<PlayerDetonationMark>(laser.gameObject);
+        SerializedObject q = new SerializedObject(mark);
+        q.FindProperty("markDuration").floatValue = WakamoMarkDuration;
+        q.FindProperty("healAmount").intValue = 5;
+        q.FindProperty("markEffectPrefab").objectReferenceValue = WakamoFxBuilder.BuildMarkSmoke();
+        q.FindProperty("detonationEffectPrefab").objectReferenceValue = WakamoFxBuilder.BuildDetonation();
+        if (drone != null) q.FindProperty("cutIn").objectReferenceValue = drone.FindProperty("cutIn").objectReferenceValue;
+        q.ApplyModifiedPropertiesWithoutUndo();
+        return new Object[] { magazine, mark };
+    }
+
     // F 光波半徑 (m)：第一版 60 太大，減半
     private const float OrbWaveRadius = 30f;
     // Q 光束：每秒 20 傷 (每 0.25 秒 5)，發射前蓄力 2 秒
@@ -385,10 +474,25 @@ public static class PlayerLoadoutBuilder
         return component != null ? component : target.AddComponent<T>();
     }
 
-    // Q 特寫帶的代表色：設定檔還沒設定過 (透明) 才寫入，Inspector 上改過的保留
+    // 角色技能找目標時跳過 (使用者 2026-12-07：Apache 不能被指定)。Apache 的 EnemyHealth 是場景上的覆寫，所以寫在場景裡
+    private static void ExcludeFromSkillTargets(Component enemy)
+    {
+        EnemyHealth health = enemy != null ? enemy.GetComponent<EnemyHealth>() : null;
+        if (health == null)
+        {
+            Debug.LogWarning("[PlayerLoadoutBuilder] 戰鬥場景找不到 Apache 的 EnemyHealth");
+            return;
+        }
+
+        SerializedObject settings = new SerializedObject(health);
+        settings.FindProperty("skillTargetable").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 技能特寫帶的代表色：每次都同步成這裡的設定 (透明 = 保留 HUD 原本的紅色，Rio)
     private static void ApplyCutInTint(CharacterProfile profile, CharacterSpec spec)
     {
-        if (profile == null || spec.cutInTint.a <= 0f || profile.CutInTint.a > 0f) return;
+        if (profile == null) return;
 
         SerializedObject settings = new SerializedObject(profile);
         settings.FindProperty("cutInTint").colorValue = spec.cutInTint;
@@ -538,6 +642,7 @@ public static class PlayerLoadoutBuilder
         if (profile != null)
         {
             ApplyShotMaterial(profile, spec);
+            ApplyCutInArt(profile, spec);
             return profile;
         }
 
@@ -576,13 +681,28 @@ public static class PlayerLoadoutBuilder
         return profile;
     }
 
-    // 子彈材質每次都同步 (設定檔建立後才加的欄位，已存在的設定檔也要補上)
+    // 子彈材質、長度、粗細每次都同步 (設定檔建立後才加的欄位，已存在的設定檔也要補上)
     private static void ApplyShotMaterial(CharacterProfile profile, CharacterSpec spec)
     {
         SerializedObject settings = new SerializedObject(profile);
         settings.FindProperty("weapon.shotMaterial").objectReferenceValue = spec.solidShots ? ArisuFxBuilder.BuildSolidShotMaterial() : null;
+        settings.FindProperty("weapon.shotLength").floatValue = spec.shotLength;
+        if (spec.shotScale > 0f) settings.FindProperty("weapon.shotScale").floatValue = spec.shotScale;
         settings.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
+    }
+
+    // 特寫的眼睛每次都從立繪重新裁 (換立繪、調整範圍後重跑就會更新)
+    private static void ApplyCutInArt(CharacterProfile profile, CharacterSpec spec)
+    {
+        Texture2D eyes = BattleHudBuilder.BakeCutInEyes(spec.cutInArtPath, spec.cutInEyes, "CutIn_" + spec.id + "_Eyes.png");
+        if (eyes == null) return;
+
+        SerializedObject settings = new SerializedObject(profile);
+        settings.FindProperty("cutInTexture").objectReferenceValue = eyes;
+        settings.FindProperty("cutInRect").rectIntValue = new RectInt(0, 0, eyes.width, eyes.height);
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(profile);
     }
 
     // 圖片可能還是 Default 類型 (HUD 建置時才轉成 Sprite)：沒有 Sprite 就轉一次

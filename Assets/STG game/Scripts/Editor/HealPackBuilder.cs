@@ -19,8 +19,11 @@ public static class HealPackBuilder
     private const string TurretPrefabPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
     private const string HudPrefabPath = "Assets/STG game/resources/prefab/UI/BattleHUD.prefab";
     private const string ModelRoot = "Assets/STG game/resources/model/NP0075_鷲見セリナ/bundles/Assets/_MX/";
-    private const string ModelPath = ModelRoot + "3DObject/Serina_Original_Healpack/Serina_Original_Healpack.glb";
-    private const string ModelTexturePath = ModelRoot + "3DObject/Serina_Original_Healpack/Materials/Serina_Original_Healpack.png";
+    public const string ModelPath = ModelRoot + "3DObject/Serina_Original_Healpack/Serina_Original_Healpack.glb";
+    public const string ModelTexturePath = ModelRoot + "3DObject/Serina_Original_Healpack/Materials/Serina_Original_Healpack.png";
+    // 撿道具的音效 (醫療箱、無人機次數道具共用，使用者 2026-12-08 指定，從 BA 輸出複製)
+    public const string PickupSoundPath = "Assets/STG game/resources/Audio/SE_Zipper_01.ogg";
+    public const float PickupSoundVolume = 0.4f;
     private const string SpawnSoundPath = ModelRoot + "Characters/Serina_Original/Audio_Serina/SFX_Serina_Support_Ex.ogg";
 
     // 箱子高度 (m)；角色約 11m 高，影片裡箱子約角色的 1/3
@@ -83,11 +86,12 @@ public static class HealPackBuilder
         spawn.transform.SetParent(root.transform, false);
 
         HealPack pack = root.AddComponent<HealPack>();
-        SetFields(pack, ("healAmount", 2), ("landDelay", LandDelay / PackFxSpeed), ("model", model), ("pickupEffect", pickupEffect));
+        SetFields(pack, ("healAmount", 3), ("landDelay", LandDelay / PackFxSpeed), ("model", model), ("pickupEffect", pickupEffect));
         SerializedObject packSettings = new SerializedObject(pack);
         packSettings.FindProperty("spawnSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(SpawnSoundPath);
         packSettings.FindProperty("spawnSound.volume").floatValue = 0.8f;
         packSettings.ApplyModifiedPropertiesWithoutUndo();
+        SetPickupSound(pack);
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PackPrefabPath);
         Object.DestroyImmediate(root);
@@ -334,6 +338,16 @@ public static class HealPackBuilder
         emitter.FindPropertyRelative("fadeStart").floatValue = fadeStart;
         emitter.FindPropertyRelative("erodeStart").floatValue = erodeStart;
         emitter.FindPropertyRelative("flatOnGround").boolValue = flat;
+    }
+
+    // 撿起道具的聲音 (target 需有 pickupSound 欄位)
+    public static void SetPickupSound(Object target)
+    {
+        SerializedObject settings = new SerializedObject(target);
+        settings.FindProperty("pickupSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(PickupSoundPath);
+        settings.FindProperty("pickupSound.volume").floatValue = PickupSoundVolume;
+        settings.FindProperty("pickupSound.minInterval").floatValue = 0f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void SetFields(Object target, params (string field, object value)[] values)

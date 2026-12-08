@@ -62,6 +62,8 @@ public class AreaStrike : MonoBehaviour
     private Action<AreaStrike> onFinished;
 
     public BulletPolarity Polarity { get; private set; }
+    // 額外傷害 (例如 Boss 吸收小雞後變強)；每次 Begin 歸零，要在 Begin 之後設定
+    public int BonusDamage { get; set; }
     // 距離爆炸判定還剩幾秒 (已爆炸為 0)，供飛彈等演出對準爆炸時間
     public float TimeUntilDetonation => detonated ? 0f : Mathf.Max(0f, warningDuration - timer);
 
@@ -90,6 +92,7 @@ public class AreaStrike : MonoBehaviour
         timer = 0f;
         detonated = false;
         indicatorHidden = false;
+        BonusDamage = 0;
 
         // 只縮放圈形，根物件保持等比例，爆炸粒子才不會被壓扁
         ringRenderer.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
@@ -164,7 +167,7 @@ public class AreaStrike : MonoBehaviour
             // 同極性護盾吸收這次攻擊
             if (hit.TryGetComponent(out IPolarityAbsorber absorber) && absorber.TryAbsorb(Polarity)) continue;
 
-            damageable.TakeDamage(damage);
+            damageable.TakeDamage(damage + BonusDamage);
         }
     }
 

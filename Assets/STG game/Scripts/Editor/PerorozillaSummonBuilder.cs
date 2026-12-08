@@ -116,6 +116,7 @@ public static class PerorozillaSummonBuilder
             for (int i = 0; i < EyeBoneNames.Length; i++) muzzles.GetArrayElementAtIndex(i).objectReferenceValue = FindChild(model.transform, EyeBoneNames[i]);
             minionSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            PerorozillaRedesignBuilder.ConfigureMinion(root);
             return PrefabUtility.SaveAsPrefabAsset(root, MinionPrefabPath);
         }
         finally

@@ -49,13 +49,16 @@ public static class GameplayAudioSetup
             SetSound(serialized, "defeat", lower + "_tactic_defeat_1", 1f);
             SetSound(serialized, "damage", lower + "_battle_damage_1", 1f);
             // Arisu 一次只響一發、又短，用連射角色的 0.25 聽起來太小
-            SetSound(serialized, "basicAttack", BasicAttackClip(id), id == "CH0334" ? 0.8f : 0.25f);
+            // Wakamo 一發一發射、間隔長，也要比連射角色大聲
+            SetSound(serialized, "basicAttack", BasicAttackClip(id), id == "CH0334" ? 0.8f : id == "CH0175" ? 0.6f : 0.25f);
             // F 技能 = EX 語音 1、Q 技能 = EX 語音 2 (Arisu 的檔名多一段變化編號，例如 ch0334_exskill_1_1)
             SetSound(serialized, "burstSkill", ExSkillLine(lower, 1), 1f);
             SetSound(serialized, "exSkill", ExSkillLine(lower, 2), 1f);
             // 開 F 的雷射聲只有 Rio (光束大招)；Toki 的 F 綠色連射每發都播槍聲
             SetSound(serialized, "burstStart", id == "CH0331" ? "SE_Laser_02" : null, 1f);
             SetSound(serialized, "burstShot", id == "CH0187" ? TokiShot : null, 0.25f);
+            // Wakamo 第 4 發 (×1.5) 的槍聲 (使用者 2026-12-07 指定)；其他角色留空 = 用一般槍聲
+            SetSound(serialized, "empoweredShot", id == "CH0175" ? "SFX_CH0175_Public_Hit_01" : null, 0.8f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(set);
             sets[i] = set;
@@ -76,6 +79,8 @@ public static class GameplayAudioSetup
         switch (id)
         {
             case "CH0187": return TokiShot;
+            // 使用者 2026-12-07 指定
+            case "CH0175": return "SFX_Ch0175_Hit_Start_01";
             case "CH0334": return ArisuSingleShot() != null ? System.IO.Path.GetFileNameWithoutExtension(ArisuSingleShotPath) : null;
             default: return "SFX_Common_HG_Suppressed_01";
         }
@@ -175,6 +180,7 @@ public static class GameplayAudioSetup
         if (laser != null)
         {
             ApplySkillSounds(laser.gameObject);
+            ApplyWakamoSounds(laser.gameObject);
             PlayerVoice voice = GetOrAdd<PlayerVoice>(laser.gameObject);
             Configure(voice, so =>
             {
@@ -224,6 +230,18 @@ public static class GameplayAudioSetup
             so.FindProperty("gunLoop").objectReferenceValue = Loop(player, "Sound_TokiArmorGun", "SE_MGShot_03", 0.5f);
             // 光束砲用 Rio F 的雷射聲
             SetSound(so, "cannonSound", "SE_Laser_02", 1f);
+        });
+    }
+
+    // Wakamo (第一版，使用者沒指定，先用 BA 的 Wakamo 音效)：換彈 = 狙擊槍拉槍栓 (從 BA 輸出複製到 resources/Audio)，
+    // Q 掛印記 = 她的技能氣場聲、引爆 = 她的爆炸命中聲
+    private static void ApplyWakamoSounds(GameObject player)
+    {
+        Configure(player.GetComponent<PlayerMagazine>(), so => SetSound(so, "reloadSound", "SFX_Common_CH0161_SR_Bolt_Reload_01", 0.8f));
+        Configure(player.GetComponent<PlayerDetonationMark>(), so =>
+        {
+            SetSound(so, "markSound", "SFX_CH0175_Public_Aura_Start_01", 0.8f);
+            SetSound(so, "detonateSound", "SFX_CH0175_Hit_Explosion", 0.8f);
         });
     }
 

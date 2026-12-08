@@ -22,6 +22,7 @@ public class CharacterVoiceSet : ScriptableObject
     [SerializeField, Tooltip("一般射擊每一發的聲音")] private SoundEffect basicAttack = new SoundEffect();
     [SerializeField, Tooltip("按 F 開啟大招時的音效 (Rio 的雷射)，可留空")] private SoundEffect burstStart = new SoundEffect();
     [SerializeField, Tooltip("F 大招連射每一發的聲音 (Toki 的綠色子彈)，可留空")] private SoundEffect burstShot = new SoundEffect();
+    [SerializeField, Tooltip("強化子彈 (Wakamo 第 4 發 ×1.5) 的聲音，留空用一般射擊的聲音")] private SoundEffect empoweredShot = new SoundEffect();
 
     public string CharacterId => characterId;
     public SoundEffect BattleStart => battleStart;
@@ -36,6 +37,7 @@ public class CharacterVoiceSet : ScriptableObject
     public SoundEffect BasicAttack => basicAttack;
     public SoundEffect BurstStart => burstStart;
     public SoundEffect BurstShot => burstShot;
+    public SoundEffect EmpoweredShot => empoweredShot;
 
     // 這種子彈每一發的槍聲；裝甲機槍是持續循環的連射音 (PlayerArmorForm 負責)，這裡不播
     public SoundEffect ShotSound(PlayerShotKind kind)
@@ -44,6 +46,7 @@ public class CharacterVoiceSet : ScriptableObject
         {
             case PlayerShotKind.Normal: return basicAttack;
             case PlayerShotKind.Burst: return burstShot;
+            case PlayerShotKind.Empowered: return empoweredShot.Clip != null ? empoweredShot : basicAttack;
             default: return null;
         }
     }

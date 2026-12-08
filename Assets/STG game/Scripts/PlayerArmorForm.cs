@@ -25,7 +25,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
 
     [Header("Transform")]
     [SerializeField, Min(0.01f), Tooltip("光柱罩住後多久換裝 (秒，這段時間無敵)")] private float transformTime = 0.4f;
-    [SerializeField, Min(0), Tooltip("變身時回復的血量 (可超過最大血量，上限見 PlayerHealth)")] private int healAmount = 10;
+    [SerializeField, Min(0), Tooltip("變身時回復的血量 (可超過最大血量，上限見 PlayerHealth)")] private int healAmount = 5;
     [SerializeField, Tooltip("一般型態才顯示的物件 (例如女僕裝 CH0187_A_Body)")] private GameObject[] normalObjects = Array.Empty<GameObject>();
     [SerializeField, Tooltip("裝甲型態才顯示的物件 (例如戰鬥服 CH0187_B_Body、外骨骼 CH0187_Machine)")] private GameObject[] armorObjects = Array.Empty<GameObject>();
     [SerializeField, Tooltip("裝甲型態的 Animator Controller (待機、移動、射擊、光束砲 = ExSkill)")] private RuntimeAnimatorController armorController;
@@ -107,9 +107,14 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     // 開始播光束砲動作時 (動畫切到 ExSkill)
     public event Action OnCannonStarted;
 
+    // 被鎖住不能攻擊 (例如變成雞) 時按鍵不發動
+    private PlayerActionLock actionLock;
+    private bool IsActionLocked => actionLock != null && actionLock.IsLocked;
+
     private void Awake()
     {
         Charges = maxCharges;
+        actionLock = GetComponent<PlayerActionLock>();
         laser = GetComponent<PlayerLaser>();
         movement = GetComponent<PlayerMovement>();
         health = GetComponent<PlayerHealth>();
@@ -163,7 +168,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
         if (Time.timeScale <= 0f) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard[key].wasPressedThisFrame) TryActivate();
+        if (keyboard != null && keyboard[key].wasPressedThisFrame && !IsActionLocked) TryActivate();
     }
 
     // 有次數、場上有敵人、不在裝甲型態中才發動；回傳是否發動

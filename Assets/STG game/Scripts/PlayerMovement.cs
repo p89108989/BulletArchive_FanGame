@@ -46,6 +46,8 @@ public class PlayerMovement : MonoBehaviour
 
     private bool hasFacingOverride;
     private bool controlLocked;
+    private bool isAutoMoving;
+    private Vector3 autoMoveDirection;
     private Vector3 facingOverride;
 
     // 跟隨角色的視角 (相機掛在角色身上) 改用「W/S 沿面向前後、A/D 轉向」，否則角色轉向會帶著相機一起轉，方向鍵跟著改變
@@ -86,6 +88,15 @@ public class PlayerMovement : MonoBehaviour
     // 每幀讀取 WASD 輸入，換算成以參考相機為基準的移動方向
     private void Update()
     {
+        // 自動移動 (變成雞)：不吃方向鍵、不能衝刺，照指定方向走
+        if (isAutoMoving && !controlLocked)
+        {
+            moveDirection = autoMoveDirection;
+            turnInput = 0f;
+            animator.SetBool(IsMovingHash, moveDirection.sqrMagnitude > 0f);
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
         {
@@ -149,7 +160,7 @@ public class PlayerMovement : MonoBehaviour
     // 角色同時轉向衝刺方向
     public bool TryStartDash()
     {
-        if (controlLocked || isDashing || IsBeingPushed || Time.time < nextDashTime) return false;
+        if (controlLocked || isAutoMoving || isDashing || IsBeingPushed || Time.time < nextDashTime) return false;
 
         nextDashTime = Time.time + dashCooldown;
         isDashing = true;
@@ -227,6 +238,29 @@ public class PlayerMovement : MonoBehaviour
         isDashing = false;
         animator.SetBool(IsMovingHash, false);
         animator.SetBool(IsDashingHash, false);
+    }
+
+    // 自動移動中 (例如變成雞亂走)：方向鍵與衝刺無效
+    public bool IsAutoMoving => isAutoMoving;
+
+    // 開始 / 更新自動移動：direction 的長度 = 移動速度的倍率 (0.5 = 一半速度)，只看水平方向
+    public void SetAutoMove(Vector3 direction)
+    {
+        direction.y = 0f;
+        autoMoveDirection = direction;
+        if (isAutoMoving) return;
+
+        isAutoMoving = true;
+        isDashing = false;
+        animator.SetBool(IsDashingHash, false);
+    }
+
+    public void ClearAutoMove()
+    {
+        isAutoMoving = false;
+        autoMoveDirection = Vector3.zero;
+        moveDirection = Vector3.zero;
+        animator.SetBool(IsMovingHash, false);
     }
 
     // 由外部 (例如射擊時) 指定角色要面向的水平方向，優先於移動方向的轉向

@@ -21,7 +21,8 @@ MonoBehaviour:
     shotsPerSecond: 1.5
     shotDamage: 6
     shotScale: 2.2
-    shotMaterial: {fileID: 2100000, guid: fa79e13f4120d8748bcab26415ee18d7, type: 2}
+    shotLength: 0
+    shotMaterial: {fileID: 0}
     volleyCount: 1
     volleyShotInterval: 0.07
     volleyCooldown: 0.65
@@ -41,6 +42,6 @@ MonoBehaviour:
   cutInRect:
     x: 0
     y: 0
-    width: 160
-    height: 64
+    width: 130
+    height: 50
   cutInTint: {r: 0.35, g: 0.78, b: 1, a: 1}

@@ -19,7 +19,7 @@ public class PlayerFullBurst : MonoBehaviour, IChargedSkill
 
     [Header("Charges")]
     [SerializeField, Min(1), Tooltip("每場戰鬥的次數上限 (開場就是滿的)")] private int maxCharges = 3;
-    [SerializeField, Min(0), Tooltip("發動時回復的血量 (和 Toki 的 Q 一樣，可超過最大血量)")] private int healAmount = 10;
+    [SerializeField, Min(0), Tooltip("發動時回復的血量 (和 Toki 的 Q 一樣，可超過最大血量)")] private int healAmount = 5;
     [SerializeField, Min(0.1f), Tooltip("光束發射持續幾秒 (蓄力完才開始倒數，HUD 顯示)")] private float duration = 5f;
 
     [Header("Charge")]
@@ -97,9 +97,14 @@ public class PlayerFullBurst : MonoBehaviour, IChargedSkill
 
     public event Action OnSkillStarted;
 
+    // 被鎖住不能攻擊 (例如變成雞) 時按鍵不發動
+    private PlayerActionLock actionLock;
+    private bool IsActionLocked => actionLock != null && actionLock.IsLocked;
+
     private void Awake()
     {
         Charges = maxCharges;
+        actionLock = GetComponent<PlayerActionLock>();
         laser = GetComponent<PlayerLaser>();
         health = GetComponent<PlayerHealth>();
         missileArrived = HandleMissileArrived;
@@ -197,7 +202,7 @@ public class PlayerFullBurst : MonoBehaviour, IChargedSkill
         if (Time.timeScale <= 0f) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard[key].wasPressedThisFrame) TryActivate();
+        if (keyboard != null && keyboard[key].wasPressedThisFrame && !IsActionLocked) TryActivate();
         if (!IsActive) return;
 
         if (IsCharging)

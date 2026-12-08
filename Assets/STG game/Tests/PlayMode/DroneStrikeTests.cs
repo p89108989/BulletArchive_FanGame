@@ -73,7 +73,7 @@ public class DroneStrikeTests
 
         Assert.IsTrue(strike.TryStrike());
 
-        Assert.AreEqual(before + 10, health.CurrentHealth);
+        Assert.AreEqual(before + 5, health.CurrentHealth);
     }
 
     [UnityTest]
