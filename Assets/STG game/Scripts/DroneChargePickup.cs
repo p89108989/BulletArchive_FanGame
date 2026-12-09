@@ -16,7 +16,6 @@ public class DroneChargePickup : MonoBehaviour
 
     [Header("Effects")]
     [SerializeField, Tooltip("被撿起時生成的特效 Prefab，可留空")] private GameObject pickupEffect;
-    [SerializeField, Tooltip("撿起的聲音")] private SoundEffect pickupSound = new SoundEffect();
 
     private static readonly System.Collections.Generic.List<IChargedSkill> skillBuffer = new System.Collections.Generic.List<IChargedSkill>();
     private Vector3 modelBase;
@@ -43,7 +42,6 @@ public class DroneChargePickup : MonoBehaviour
         IChargedSkill skill = EquippedSkill(other);
         if (skill == null || !skill.AddCharges(chargeAmount)) return;
 
-        pickupSound.Play();
         if (pickupEffect != null) Instantiate(pickupEffect, transform.position, Quaternion.identity).SetActive(true);
         Destroy(gameObject);
     }

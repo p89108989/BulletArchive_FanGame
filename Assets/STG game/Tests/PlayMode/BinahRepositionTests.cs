@@ -66,4 +66,42 @@ public class BinahRepositionTests
         yield return new WaitForSeconds(0.3f);
         Assert.IsFalse(reposition.IsMoving);
     }
+
+    // 實機 bug：換位時剛好在播普通攻擊 → MoveStart 觸發器卡在佇列裡；龍車把動畫定格在 MoveIng、竄出後回到 Idle，
+    // 殘留的 MoveStart 又把 Binah 拉回地底的 MoveIng 迴圈 (再也沒有 MoveEnd)，結果人不見了、攻擊照打
+    [UnityTest]
+    public IEnumerator MoveTo_DuringAnAttack_DivesAtOnce_AndNeverGetsStuckUnderground()
+    {
+        GameObject modelObject = new GameObject("Model");
+        modelObject.transform.SetParent(boss.transform);
+        Animator animator = modelObject.AddComponent<Animator>();
+        animator.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/resources/prefab/Boss_Binah.controller");
+        TestUtil.SetField(reposition, "animator", animator);
+        animator.Play("Attack", 0, 0f);
+        yield return null;
+
+        bool sawDive = false;
+        reposition.StartCoroutine(reposition.MoveTo(Vector3.zero, Quaternion.identity, () => FreezeLikeTheDragon(animator, () => sawDive = true)));
+        while (reposition.IsMoving) yield return null;
+        Assert.IsTrue(sawDive, "dives right away instead of finishing the attack first");
+
+        // 普通攻擊整段 (約 2.9 秒) 播完也不能再被殘留的觸發器拉回地底
+        yield return new WaitForSeconds(3.5f);
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+        Assert.IsFalse(state.IsName("MoveStart") || state.IsName("MoveIng"), "back above ground, not looping underground");
+        Assert.IsFalse(animator.GetBool("MoveStart"), "no stale dive trigger left behind");
+    }
+
+    // 模擬龍車：在地底時把動畫定格在 MoveIng 第一格，結束時恢復
+    private static IEnumerator FreezeLikeTheDragon(Animator animator, System.Action onDiving)
+    {
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+        AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
+        if (state.IsName("MoveStart") || state.IsName("MoveIng") || next.IsName("MoveStart") || next.IsName("MoveIng")) onDiving();
+        animator.Play("MoveIng", 0, 0f);
+        animator.Update(0f);
+        animator.speed = 0f;
+        yield return new WaitForSeconds(0.2f);
+        animator.speed = 1f;
+    }
 }

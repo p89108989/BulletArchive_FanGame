@@ -99,6 +99,21 @@ public class BinahDuneField : MonoBehaviour
         dunes.Clear();
     }
 
+    // 打破 Z 座標在 fromZ ~ toZ 之間的沙堆 (光炮清場的煙塵鋒面經過時)
+    public void BreakBetween(float fromZ, float toZ)
+    {
+        float min = Mathf.Min(fromZ, toZ);
+        float max = Mathf.Max(fromZ, toZ);
+        for (int i = 0; i < dunes.Count; i++)
+        {
+            BinahDune dune = dunes[i];
+            if (dune == null || dune.IsDestroyed) continue;
+
+            float z = dune.transform.position.z;
+            if (z >= min && z <= max) dune.TakeDamage(dune.MaxHealth);
+        }
+    }
+
     public void Clear()
     {
         for (int i = 0; i < dunes.Count; i++)

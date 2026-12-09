@@ -23,20 +23,13 @@ public class ShieldTrooperDropTests
         Assert.AreEqual("SE_Electric_04", clip.name);
     }
 
-    // 撿起的聲音原本是 SE_Laser_02，和 Toki 裝甲的光束砲同一個：光束砲打死身邊的盾兵時道具馬上被撿走，
-    // 聽起來像光束砲響了兩次 (使用者 2026-12-08 回報)。撿道具的音效統一用 SE_Zipper_01，音量小一點
+    // 撿東西都不出聲 (使用者 2026-12-09：移除所有撿到東西的音效)
     [Test]
-    public void Pickups_ShareTheQuietZipperSound()
+    public void Pickups_HaveNoSound()
     {
-        GameObject drone = AssetDatabase.LoadAssetAtPath<GameObject>(PickupPath);
-        GameObject heal = AssetDatabase.LoadAssetAtPath<GameObject>(HealPackPath);
-        foreach (Component pickup in new Component[] { drone.GetComponent<DroneChargePickup>(), heal.GetComponent<HealPack>() })
+        foreach (System.Type type in new[] { typeof(HealPack), typeof(DroneChargePickup), typeof(EnergyBox) })
         {
-            SerializedObject settings = new SerializedObject(pickup);
-            Object clip = settings.FindProperty("pickupSound.clip").objectReferenceValue;
-            Assert.IsNotNull(clip, pickup.name);
-            Assert.AreEqual("SE_Zipper_01", clip.name, pickup.name);
-            Assert.LessOrEqual(settings.FindProperty("pickupSound.volume").floatValue, 0.5f, pickup.name + " quieter");
+            Assert.IsNull(type.GetField("pickupSound", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), type.Name);
         }
     }
 

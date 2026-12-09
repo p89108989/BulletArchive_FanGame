@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Binah 的光炮特殊機制：血量每掉 25% 觸發一次 (75%、50%、25%)，蓄力 5 秒
 // 1. 潛入地底消失 (Move_Start) → 在場地遠側中間竄出 (Move_End)，探出地面的同時潑沙、流沙 (無傷害) 鋪滿整個場地
-//    → 流沙把玩家沖到最下方，到底時玩家的藍黃護盾破掉 (暫時失效) → 流沙停下後堆出 2~3 座沙丘 (與例行潑沙共用，場上最多 3 座)
+//    → 流沙把玩家沖到最下方，到底時玩家的藍黃護盾破掉 (暫時失效) (不另外補沙丘：場上原本有幾座 (尾巴死掉留下的) 就是幾座，沒有就沒有掩護)
 // 2. 蓄力：Binah 張大嘴、嘴前的能量球越聚越大，地板紅色警示從 Binah 那側漸漸塗滿 (塗滿 = 發射)、越閃越快：
 //    - 蓄力期間玩家累積造成 interruptDamage 以上的傷害 → 打斷，Binah 暈眩 groggyDuration 秒、受到的傷害 ×1.5
 //    - 沒打斷 → 光炮 (涵蓋整個場地) 發射 fireDuration 秒：閃亮出現、閃爍、淡出，鏡頭震動；
@@ -16,10 +16,12 @@ public class BinahCannonMechanic : MonoBehaviour
     public enum Phase
     {
         Idle,
-        // 回到中間、潑沙、流沙推人、堆沙丘
+        // 回到中間、潑沙、流沙推人
         Splash,
         Charging,
         Firing,
+        // 光炮打完後，破壞煙塵從 Binah 那側推過整個場地、依序打碎沙丘 (清場)
+        Clearing,
         // 被打斷後的暈眩
         Groggy,
     }
@@ -46,7 +48,6 @@ public class BinahCannonMechanic : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("探出地面 (潑沙、流沙出現) 後多久開始把玩家沖走 (秒)")] private float splashDelay = 0.2f;
     [SerializeField, Min(0.01f), Tooltip("流沙把玩家沖到最下方花的時間 (秒)")] private float pushDuration = 1.5f;
     [SerializeField, Tooltip("玩家被沖到的 Z 座標 (整個場地的最下方，靠相機那側；地板邊緣約 Z = 88)")] private float pushZ = 84f;
-    [SerializeField, Tooltip("流沙停下後堆出的沙丘數量 (最少, 最多)；場上最多 3 座，滿了就不再堆")] private Vector2Int duneCount = new Vector2Int(2, 3);
 
     [Header("Charge")]
     [SerializeField, Min(1), Tooltip("蓄力期間累積多少傷害就能打斷 (5 秒內一般射擊最多約 40、F 大招約 100：要開大招才打得斷)")] private int interruptDamage = 80;
@@ -65,6 +66,9 @@ public class BinahCannonMechanic : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("光炮結束前淡出的時間 (秒)")] private float beamFadeOut = 0.35f;
     [SerializeField, Range(0f, 1f), Tooltip("光炮閃爍的幅度 (亮度 ±)")] private float beamFlicker = 0.15f;
     [SerializeField, Min(0f), Tooltip("光炮發射時的鏡頭震動幅度 (m)")] private float shakeAmplitude = 1.5f;
+    [SerializeField, Tooltip("發射期間在整個場地冒出的煙 (循環粒子，世界座標模擬；發射時移到場地中央播放)，可留空")] private ParticleSystem beamSmoke;
+    [SerializeField, Tooltip("打完後從 Binah 那側推過場地的破壞煙塵 (循環粒子，跟著鋒面移動)，可留空")] private ParticleSystem clearingDust;
+    [SerializeField, Min(0.01f), Tooltip("破壞煙塵從場地一側推到另一側的時間 (秒)；鋒面經過的沙丘依序破掉")] private float clearDuration = 1.2f;
     [SerializeField, Tooltip("整個場地 (地板) 的最小 X / Z，光炮要涵蓋的範圍")] private Vector2 fieldMin = new Vector2(-109f, -9f);
     [SerializeField, Tooltip("整個場地 (地板) 的最大 X / Z")] private Vector2 fieldMax = new Vector2(7.3f, 88.5f);
     [SerializeField, Tooltip("地板高度")] private float floorHeight = 0.35f;
@@ -116,6 +120,8 @@ public class BinahCannonMechanic : MonoBehaviour
         SetActive(chargeWarning, false);
         SetActive(chargeEffect, false);
         SetActive(beamEffect, false);
+        StopEmitting(beamSmoke);
+        StopEmitting(clearingDust);
         SetActive(quicksand, false);
         if (chargeFill != null) SetActive(chargeFill.gameObject, false);
     }
@@ -209,14 +215,13 @@ public class BinahCannonMechanic : MonoBehaviour
             transform.position = centerPosition;
         }
 
-        // 流沙把玩家沖到最下方，到底時護盾破掉；沖完流沙停下，沙丘才堆出來 (先出現的話玩家會卡在沙丘上)
+        // 流沙把玩家沖到最下方，到底時護盾破掉
         SetActive(quicksand, true);
         yield return new WaitForSeconds(splashDelay);
         PushPlayerDown();
         yield return new WaitForSeconds(pushDuration);
         if (playerPolarity != null) playerPolarity.SetShieldSuppressed(true);
         SetActive(quicksand, false);
-        SpawnDunes();
 
         // 竄出動作播完 (回到 Idle) 才開始蓄力，頭部轉向才不會跟竄出動作打架
         while (reposition != null && reposition.IsMoving) yield return null;
@@ -257,6 +262,7 @@ public class BinahCannonMechanic : MonoBehaviour
         SetActive(chargeEffect, false);
         if (chargeFill != null) SetActive(chargeFill.gameObject, false);
         SetActive(beamEffect, true);
+        PlayAt(beamSmoke, new Vector3((fieldMin.x + fieldMax.x) * 0.5f, floorHeight, (fieldMin.y + fieldMax.y) * 0.5f));
         fireSound.Play();
         if (cameraShake != null) cameraShake.Shake(shakeAmplitude, fireDuration);
         bool hit = false;
@@ -275,7 +281,46 @@ public class BinahCannonMechanic : MonoBehaviour
             yield return null;
         }
 
+        StopEmitting(beamSmoke);
+        yield return ClearField();
         EndMechanic();
+    }
+
+    // 清場：破壞煙塵的鋒面從靠 Binah 的場地邊緣推到另一側，鋒面經過的沙丘依序破掉 (發射期間沙丘仍要擋光炮，所以放在發射之後)
+    private IEnumerator ClearField()
+    {
+        CurrentPhase = Phase.Clearing;
+        SetActive(beamEffect, false);
+        float nearZ = Mathf.Abs(centerPosition.z - fieldMin.y) <= Mathf.Abs(centerPosition.z - fieldMax.y) ? fieldMin.y : fieldMax.y;
+        float farZ = nearZ == fieldMin.y ? fieldMax.y : fieldMin.y;
+        float centerX = (fieldMin.x + fieldMax.x) * 0.5f;
+        PlayAt(clearingDust, new Vector3(centerX, floorHeight, nearZ));
+        float start = Time.time;
+        float front = nearZ;
+        while (front != farZ)
+        {
+            front = Mathf.Lerp(nearZ, farZ, (Time.time - start) / clearDuration);
+            if (clearingDust != null) clearingDust.transform.position = new Vector3(centerX, floorHeight, front);
+            if (duneField != null) duneField.BreakBetween(nearZ, front);
+            yield return null;
+        }
+
+        StopEmitting(clearingDust);
+    }
+
+    private static void PlayAt(ParticleSystem system, Vector3 position)
+    {
+        if (system == null) return;
+
+        system.transform.position = position;
+        if (!system.gameObject.activeSelf) system.gameObject.SetActive(true);
+        system.Play(true);
+    }
+
+    // 停止噴出但讓已經冒出的煙自然散掉
+    private static void StopEmitting(ParticleSystem system)
+    {
+        if (system != null) system.Stop(true, ParticleSystemStopBehavior.StopEmitting);
     }
 
     // 蓄力進度 0~1：嘴裡的光越聚越大、紅色警示越閃越快
@@ -377,14 +422,6 @@ public class BinahCannonMechanic : MonoBehaviour
 
         Vector3 current = playerMovement.transform.position;
         playerMovement.PushTo(new Vector3(current.x, current.y, pushZ), pushDuration);
-    }
-
-    private void SpawnDunes()
-    {
-        if (duneField == null) return;
-
-        int count = UnityEngine.Random.Range(duneCount.x, Mathf.Max(duneCount.x, duneCount.y) + 1);
-        for (int i = 0; i < count; i++) duneField.TrySpawnRandom();
     }
 
     private void HandleDied()

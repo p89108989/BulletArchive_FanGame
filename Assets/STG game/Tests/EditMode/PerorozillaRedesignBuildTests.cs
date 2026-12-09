@@ -45,6 +45,34 @@ public class PerorozillaRedesignBuildTests
         Assert.IsTrue(debris.FindProperty("waitForTurn").boolValue, "basic attacks never get skipped");
     }
 
+    // Kotori 箱子的 glb 是躺著的：模型的 +Z 才是箱子的上方。繞 X 轉 -90 度立起來 = 蓋子直立在後、彈藥在前 (使用者 2026-12-09 附圖確認)；
+    // 立起來後仍站在地面上
+    [Test]
+    public void EnergyBox_Model_IsUpright()
+    {
+        GameObject box = Load("Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab");
+        Transform model = box.transform.Find("Model").GetChild(0);
+        Assert.Greater(Vector3.Dot(model.forward, Vector3.up), 0.99f, "the model's +Z (top of the box) points up");
+        Assert.Greater(Vector3.Dot(model.up, Vector3.back), 0.99f, "lid behind, ammo facing the camera");
+
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(box);
+        try
+        {
+            Bounds bounds = instance.GetComponentInChildren<Renderer>().bounds;
+            foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(renderer.bounds);
+            Assert.That(bounds.min.y, Is.InRange(0f, 0.5f), "resting on the ground");
+            // 使用者 2026-12-09：放大 1.2 倍 (原本 3 m 高)；撿取範圍跟著放大
+            Assert.AreEqual(3.6f, bounds.size.y, 0.05f, "1.2x the original 3 m");
+            Assert.AreEqual(3.6f, box.GetComponent<SphereCollider>().radius, 0.01f, "pickup range grows with it");
+            Assert.AreEqual(0f, bounds.center.x, 0.1f, "centred on the spin axis");
+            Assert.AreEqual(0f, bounds.center.z, 0.1f, "centred on the spin axis");
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
     [Test]
     public void WaterBall_IsLobbedAndSpreadsARipple()
     {
@@ -151,21 +179,27 @@ public class PerorozillaRedesignBuildTests
         Assert.IsNotNull(ring, "water ring around the bubble");
         Assert.IsNotNull(ring.GetComponent<Renderer>());
         Assert.IsNotNull(ball.GetComponentInChildren<ParticleSystem>(true), "droplet trail");
-        // 使用者：水球太透了，要不透一點、亮一點
+        // 使用者 2026-12-09：護盾的 Hologram 有網格紋路，看起來像沒貼材質；要像水滴一樣微微透光
         Material water = ball.transform.Find("Bubble").GetComponent<Renderer>().sharedMaterial;
-        Assert.GreaterOrEqual(water.GetFloat("_Opacity_On_Centre"), 0.5f);
+        Assert.AreEqual("STG/WaterDrop", water.shader.name, "no hologram grid");
+        Assert.GreaterOrEqual(water.renderQueue, 3000, "see-through");
+        Assert.That(water.GetColor("_Color").a, Is.InRange(0.3f, 0.75f), "centre lets a little light through");
+        Assert.Greater(water.GetColor("_RimColor").a, water.GetColor("_Color").a, "edges more solid, like a droplet");
+        Assert.AreEqual("STG/WaterDrop", ring.GetComponent<Renderer>().sharedMaterial.shader.name);
     }
 
     [Test]
     public void LaserEyes_AreSeeThrough_WithABlueFlame()
     {
         GameObject beam = Load(BeamPath);
-        Renderer eyeBall = beam.transform.Find("Muzzle/EyeBall").GetComponent<Renderer>();
-        // 保留原本的卡通光球風格，只是半透明 (不是全像護盾那種幾乎全透明)
-        Assert.AreEqual("STG/ToonBeam", eyeBall.sharedMaterial.shader.name);
-        Assert.GreaterOrEqual(eyeBall.sharedMaterial.renderQueue, 3000, "transparent, eyes show through");
-        Assert.That(eyeBall.sharedMaterial.GetFloat("_Alpha"), Is.InRange(0.4f, 0.85f));
-        Assert.AreNotEqual("Battle_LaserBall", eyeBall.sharedMaterial.name, "Toki / Arisu share that material");
+        Material eyeBall = beam.transform.Find("Muzzle/EyeBall").GetComponent<Renderer>().sharedMaterial;
+        // 保留卡通光球風格；周圍透明、往中間漸層到完全不透明，漸層集中在外圈 (使用者 2026-12-09：像 0/20/80/100)
+        Assert.AreEqual("STG/ToonBeam", eyeBall.shader.name);
+        Assert.GreaterOrEqual(eyeBall.renderQueue, 3000, "transparent rim, eyes show through there");
+        Assert.AreEqual(1f, eyeBall.GetFloat("_Alpha"), 0.001f, "centre fully opaque");
+        Assert.That(eyeBall.GetFloat("_EdgeFade"), Is.InRange(0.3f, 0.8f), "only the outer ring fades");
+        Assert.AreEqual(0f, eyeBall.GetColor("_OutlineColor").a, 0.001f, "no dark outline around a see-through rim");
+        Assert.AreNotEqual("Battle_LaserBall", eyeBall.name, "Toki / Arisu share that material");
 
         // 放在 MuzzleGlow 底下：BossBeamVisual 只播 muzzleParticles (含子物件)，放旁邊不會播
         Transform flame = beam.transform.Find("Muzzle/MuzzleGlow/BlueFlame");
@@ -174,6 +208,26 @@ public class PerorozillaRedesignBuildTests
         Color color = system.main.startColor.color;
         Assert.Greater(color.b, color.r, "blue");
         Assert.GreaterOrEqual(color.a, 0.5f, "fairly solid");
+
+        // 火焰圍著眼睛一圈 (不是推到光束射出去的方向)，用雜訊讓火舌像波一樣晃動
+        ParticleSystem.ShapeModule shape = system.shape;
+        Assert.That(shape.shapeType, Is.EqualTo(ParticleSystemShapeType.Circle).Or.EqualTo(ParticleSystemShapeType.Donut));
+        Assert.LessOrEqual(Mathf.Abs(shape.position.z), 5f, "around the eye, not out along the beam");
+        Assert.Greater(shape.radius, 8f, "ring around the eye ball");
+        Assert.IsTrue(system.noise.enabled, "wavy flames");
+    }
+
+    // 砲台被打掉也有機率掉能量道具箱 (使用者 2026-12-09)
+    [Test]
+    public void Turret_SometimesDropsAnEnergyBox()
+    {
+        GameObject turret = Load("Assets/STG game/resources/prefab/EnemyTurret.prefab");
+        HealPackDrop energyDrop = System.Array.Find(turret.GetComponents<HealPackDrop>(),
+            d => Serialized(d).FindProperty("healPackPrefab").objectReferenceValue is GameObject item && item.GetComponent<EnergyBox>() != null);
+        Assert.IsNotNull(energyDrop, "a drop that spawns the energy box");
+        Assert.That(Serialized(energyDrop).FindProperty("dropChance").floatValue, Is.InRange(0.05f, 0.95f));
+        Assert.IsTrue(System.Array.Exists(turret.GetComponents<HealPackDrop>(),
+            d => Serialized(d).FindProperty("healPackPrefab").objectReferenceValue is GameObject item && item.GetComponent<HealPack>() != null), "still drops heal packs");
     }
 
     [Test]

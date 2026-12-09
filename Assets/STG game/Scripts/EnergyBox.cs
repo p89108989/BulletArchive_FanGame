@@ -1,13 +1,13 @@
 using UnityEngine;
 
-// 能量道具箱 (Perorozilla 的石塊落地時機率掉落)：玩家碰到就藍、黃能量各回一格 (10%) 並消失；
+// 能量道具箱 (Perorozilla 的石塊、Binah 的能量球落地與砲台被打掉時機率掉落)：玩家碰到就藍、黃能量各回一格半 (15%) 並消失；
 // 兩種能量都滿時留在地上。落地後上下浮動、自轉，一眼看得出是可以撿的東西。
 // 用 OnTriggerStay：掉下來時玩家正好站在上面也撿得到
 [RequireComponent(typeof(Collider))]
 public class EnergyBox : MonoBehaviour
 {
     [Header("Energy")]
-    [SerializeField, Min(0f), Tooltip("藍、黃能量各回復多少 (%)；能量條一格 = 10%")] private float energyPerColor = 10f;
+    [SerializeField, Min(0f), Tooltip("藍、黃能量各回復多少 (%)；能量條一格 = 10%")] private float energyPerColor = 15f;
 
     [Header("Idle")]
     [SerializeField, Tooltip("箱子模型 (浮動、自轉)，可留空")] private Transform model;
@@ -18,7 +18,6 @@ public class EnergyBox : MonoBehaviour
 
     [Header("Effects")]
     [SerializeField, Tooltip("被撿起時生成的特效 Prefab，可留空")] private GameObject pickupEffect;
-    [SerializeField, Tooltip("撿起的聲音")] private SoundEffect pickupSound = new SoundEffect();
 
     private float age;
     private Vector3 modelBase;
@@ -58,7 +57,6 @@ public class EnergyBox : MonoBehaviour
 
         energy.Add(BulletPolarity.Blue, energyPerColor);
         energy.Add(BulletPolarity.Yellow, energyPerColor);
-        pickupSound.Play();
         if (pickupEffect != null) Instantiate(pickupEffect, transform.position, Quaternion.identity);
         Destroy(gameObject);
         return true;

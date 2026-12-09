@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Boss 普通攻擊：播放攻擊動畫 (Start → Ing → End)，嘴巴張開時一次吐出 debrisPerAttack 塊碎塊：
 // 一塊落在玩家當下的位置，其餘散落在玩家周圍。落點顯示紅色倒數圈 (無法以護盾吸收)，碎塊落地瞬間判定傷害；
-// 每塊落地時有機率留下能量道具箱 (藍黃能量各回一格)。Boss 強化 (BossPower) 後間隔變短、傷害變高
+// 每塊落地時有機率留下能量道具箱 (藍黃能量各回一格半)；指定了 landingBurst 時，散落在周圍的那幾塊落地會散開一圈子彈 (瞄準玩家的那塊不散)。Boss 強化 (BossPower) 後間隔變短、傷害變高
 [RequireComponent(typeof(EnemyHealth))]
 [RequireComponent(typeof(BossAttackGate))]
 public class BossDebrisAttack : MonoBehaviour
@@ -37,6 +37,9 @@ public class BossDebrisAttack : MonoBehaviour
     [SerializeField, Tooltip("碎塊落地時可能掉出的道具箱 Prefab (需帶 EnergyBox)，留空時不掉")] private GameObject itemBoxPrefab;
     [SerializeField, Range(0f, 1f), Tooltip("每塊碎塊落地掉出道具箱的機率")] private float itemBoxChance = 0.2f;
 
+    [Header("Landing Burst")]
+    [SerializeField, Tooltip("散落在玩家周圍的碎塊落地時散開一圈子彈 (瞄準玩家的那塊不散)，留空時不散")] private LandingBurst landingBurst;
+
     [Header("Impact")]
     [SerializeField, Tooltip("落地傷害範圍半徑 (m)")] private float strikeRadius = 8f;
     [SerializeField, Tooltip("地板表面高度")] private float groundHeight = 0.31f;
@@ -52,6 +55,8 @@ public class BossDebrisAttack : MonoBehaviour
     private GameObjectPool strikePool;
     private BossPower power;
     private System.Action<ArcProjectile> debrisLanded;
+    // 這次攻擊瞄準玩家的那幾塊 (落地時不散開子彈)；落地就移除，不會累積
+    private readonly System.Collections.Generic.HashSet<ArcProjectile> aimedDebris = new System.Collections.Generic.HashSet<ArcProjectile>();
 
     private void Awake()
     {
@@ -120,7 +125,7 @@ public class BossDebrisAttack : MonoBehaviour
         if (!health.IsDead)
         {
             Vector3 player = target.position;
-            for (int i = 0; i < debrisPerAttack; i++) SpitDebris(i == 0 ? player : ScatterAround(player));
+            for (int i = 0; i < debrisPerAttack; i++) SpitDebris(i == 0 ? player : ScatterAround(player), i == 0);
         }
 
         // 飛行時間比攻擊動畫剩下的時間短：在這段等待中途播落地聲
@@ -133,7 +138,7 @@ public class BossDebrisAttack : MonoBehaviour
     }
 
     // 紅圈與碎塊同時出發，倒數結束時碎塊剛好落地
-    private void SpitDebris(Vector3 point)
+    private void SpitDebris(Vector3 point, bool aimed)
     {
         Vector3 landingPoint = new Vector3(point.x, groundHeight, point.z);
 
@@ -144,6 +149,7 @@ public class BossDebrisAttack : MonoBehaviour
 
         GameObject prefab = debrisPrefabs[Random.Range(0, debrisPrefabs.Length)];
         ArcProjectile debris = Instantiate(prefab, mouth.position, Quaternion.identity).GetComponent<ArcProjectile>();
+        if (aimed) aimedDebris.Add(debris);
         debris.Launch(mouth.position, landingPoint, flightTime, arcHeight, debrisLanded);
     }
 
@@ -155,10 +161,14 @@ public class BossDebrisAttack : MonoBehaviour
 
     private void HandleDebrisLanded(ArcProjectile debris)
     {
-        if (itemBoxPrefab == null || health.IsDead || Random.value >= itemBoxChance) return;
+        bool aimed = aimedDebris.Remove(debris);
+        if (health.IsDead) return;
 
         Vector3 position = debris.transform.position;
         position.y = groundHeight;
+        if (!aimed && landingBurst != null) landingBurst.Fire(position);
+        if (itemBoxPrefab == null || Random.value >= itemBoxChance) return;
+
         Instantiate(itemBoxPrefab, position, Quaternion.identity).SetActive(true);
     }
 

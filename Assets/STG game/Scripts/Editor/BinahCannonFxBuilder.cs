@@ -46,7 +46,8 @@ public static class BinahCannonFxBuilder
     // 沙色：與流沙、沙塵一致的米黃 (原模型偏橘)；霧面
     private static readonly Color SandHillColor = new Color(0.95f, 0.86f, 0.66f, 1f);
     private const float SandHillGlossiness = 0.1f;
-    private const int DuneHealth = 30;
+    // 沙堆 10 血 (使用者 2026-12-09：讓 Boss 的攻擊更容易打掉)
+    private const int DuneHealth = 10;
     private const float DuneCoverLength = 25f;
     private const float DuneTipWidthRatio = 0.4f;
 
@@ -57,6 +58,10 @@ public static class BinahCannonFxBuilder
     private static readonly Vector2 SandFlowTiling = new Vector2(3f, 2.5f);
     private static readonly Vector2 SandFlowSpeed = new Vector2(0f, -0.9f);
     private static readonly Color SandDustColor = new Color(0.88f, 0.75f, 0.53f, 1f);
+    // 光炮的煙：偏灰的褐色，跟亮色的沙地與白色光錐拉開對比
+    private static readonly Color BeamSmokeColor = new Color(0.45f, 0.4f, 0.36f, 1f);
+    // 清場煙塵：比沙地淡的米白色，在沙地上才看得出鋒面
+    private static readonly Color ClearingDustColor = new Color(0.98f, 0.93f, 0.82f, 1f);
     private const float SandDustSpeed = 45f;
     private static readonly Color WarningColor = new Color(1f, 0.1f, 0.1f, 0.18f);
     private static readonly Color BeamColor = new Color(1f, 0.55f, 0.55f, 1f);
@@ -207,6 +212,161 @@ public static class BinahCannonFxBuilder
         Texture2D puff = AssetDatabase.LoadAssetAtPath<Texture2D>(PuffTexturePath);
         renderer.sharedMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(SandDustMaterialPath, puff, 1f, false, 1);
         renderer.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    // 龍車衝刺時頭部翻起的沙浪：往兩側與上方噴的沙塵，留在世界座標裡拖成一條沙痕 (Binah 根物件 = 頭部位置)
+    internal static GameObject CreateSandTrail(Transform parent)
+    {
+        GameObject trail = new GameObject("DragonSandTrail");
+        trail.transform.SetParent(parent, false);
+        ParticleSystem system = trail.AddComponent<ParticleSystem>();
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = system.main;
+        main.loop = true;
+        main.playOnAwake = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(8f, 18f);
+        main.startSize = new ParticleSystem.MinMaxCurve(8f, 16f);
+        main.startColor = SandDustColor;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = 0.6f;
+        main.maxParticles = 400;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.scalingMode = ParticleSystemScalingMode.Shape;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.rateOverTime = 160f;
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 55f;
+        shape.radius = 10f;
+        // 錐形預設往本地 +Z 噴，轉成往上
+        shape.rotation = new Vector3(-90f, 0f, 0f);
+        ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
+        color.enabled = true;
+        Gradient fade = new Gradient();
+        fade.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+        color.color = fade;
+        ParticleSystemRenderer renderer = trail.GetComponent<ParticleSystemRenderer>();
+        Texture2D puff = AssetDatabase.LoadAssetAtPath<Texture2D>(PuffTexturePath);
+        renderer.sharedMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(SandDustMaterialPath, puff, 1f, false, 1);
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        trail.SetActive(false);
+        return trail;
+    }
+
+    // 一次性的揚沙爆發 (尾巴破土、清場煙塵等)：從地面一圈往外、往上噴的米色煙團，生成即播放、不循環
+    internal static GameObject CreateSandBurst(Transform parent, string name, float radius, Vector2 size, int count, Vector2 speed)
+    {
+        GameObject burst = new GameObject(name);
+        burst.transform.SetParent(parent, false);
+        ParticleSystem system = burst.AddComponent<ParticleSystem>();
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = system.main;
+        main.loop = false;
+        main.playOnAwake = true;
+        main.duration = 0.4f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
+        main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+        main.startColor = SandDustColor;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = 0.35f;
+        main.maxParticles = count * 2;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        main.stopAction = ParticleSystemStopAction.None;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.rateOverTime = 0f;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(count * 0.6f)), new ParticleSystem.Burst(0.15f, (short)(count * 0.4f)) });
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 70f;
+        shape.radius = radius;
+        shape.rotation = new Vector3(-90f, 0f, 0f);
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = system.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.dampen = 0.12f;
+        limit.limit = 2f;
+        ParticleSystem.SizeOverLifetimeModule grow = system.sizeOverLifetime;
+        grow.enabled = true;
+        grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.4f));
+        ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
+        color.enabled = true;
+        Gradient fade = new Gradient();
+        fade.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.75f, 0.45f), new GradientAlphaKey(0f, 1f) });
+        color.color = fade;
+        ParticleSystemRenderer renderer = burst.GetComponent<ParticleSystemRenderer>();
+        Texture2D puff = AssetDatabase.LoadAssetAtPath<Texture2D>(PuffTexturePath);
+        renderer.sharedMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(SandDustMaterialPath, puff, 1f, false, 1);
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        return burst;
+    }
+
+    // 光炮發射期間在整個場地冒出的灰褐色煙 (光炮不只是一片白光)：鋪滿場地的方形範圍往上飄，停止後自然散掉
+    internal static ParticleSystem CreateBeamSmoke(Transform parent, Vector2 fieldMin, Vector2 fieldMax)
+    {
+        Vector3 area = new Vector3(fieldMax.x - fieldMin.x, 1f, fieldMax.y - fieldMin.y);
+        return CreateFieldDust(parent, "CannonBeamSmoke", area, 150f, new Vector2(14f, 30f), new Vector2(1.6f, 2.6f), new Vector2(5f, 12f), BeamSmokeColor, 700);
+    }
+
+    // 光炮打完後的破壞煙塵：橫跨整個場地寬度的一道鋒面 (BinahCannonMechanic 讓它從 Binah 那側推到另一側)，
+    // 世界座標模擬，鋒面走過的地方留下一路揚起的沙塵
+    internal static ParticleSystem CreateClearingDust(Transform parent, Vector2 fieldMin, Vector2 fieldMax)
+    {
+        Vector3 front = new Vector3(fieldMax.x - fieldMin.x, 1f, 6f);
+        return CreateFieldDust(parent, "CannonClearingDust", front, 320f, new Vector2(12f, 26f), new Vector2(0.9f, 1.6f), new Vector2(8f, 20f), ClearingDustColor, 900);
+    }
+
+    private static ParticleSystem CreateFieldDust(Transform parent, string name, Vector3 area, float rate, Vector2 size, Vector2 lifetime, Vector2 riseSpeed, Color tint, int maxParticles)
+    {
+        GameObject dust = new GameObject(name);
+        dust.transform.SetParent(parent, false);
+        ParticleSystem system = dust.AddComponent<ParticleSystem>();
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = system.main;
+        main.loop = true;
+        main.playOnAwake = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+        main.startColor = tint;
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.maxParticles = maxParticles;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.scalingMode = ParticleSystemScalingMode.Shape;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.rateOverTime = rate;
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = area;
+        ParticleSystem.VelocityOverLifetimeModule velocity = system.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        velocity.y = new ParticleSystem.MinMaxCurve(riseSpeed.x, riseSpeed.y);
+        velocity.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        ParticleSystem.SizeOverLifetimeModule grow = system.sizeOverLifetime;
+        grow.enabled = true;
+        grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.5f, 1f, 1.5f));
+        ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
+        color.enabled = true;
+        Gradient fade = new Gradient();
+        fade.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        color.color = fade;
+        ParticleSystemRenderer renderer = dust.GetComponent<ParticleSystemRenderer>();
+        Texture2D puff = AssetDatabase.LoadAssetAtPath<Texture2D>(PuffTexturePath);
+        renderer.sharedMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(SandDustMaterialPath, puff, 1f, false, 1);
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        return system;
     }
 
     private static Texture2D GetOrCreateSandFlowTexture()

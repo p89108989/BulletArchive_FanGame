@@ -26,12 +26,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Alpha: 0.6
+    - _Alpha: 1
     - _CoreSize: 0.35
     - _CustomTime: 0
     - _DstBlend: 10
+    - _EdgeFade: 0.8
     - _EdgeSize: 0.3
-    - _OutlineWidth: 0.08
+    - _OutlineWidth: 0
     - _SrcBlend: 5
     - _UseCustomTime: 0
     - _WaveAmplitude: 0
@@ -44,6 +45,6 @@ Material:
     - _EdgeColor: {r: 0.12, g: 0.4, b: 0.95, a: 1}
     - _MainColor: {r: 0.35, g: 0.85, b: 1, a: 1}
     - _OutlineAxis: {r: 0, g: 0, b: 0, a: 0}
-    - _OutlineColor: {r: 0.05, g: 0.12, b: 0.35, a: 1}
+    - _OutlineColor: {r: 0.049999982, g: 0.11999995, b: 0.34999996, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

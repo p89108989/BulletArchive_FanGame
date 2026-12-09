@@ -47,6 +47,10 @@ public class BinahLaneBeamTests
         TestUtil.SetField(attack, "laneWidth", 12f);
         TestUtil.SetField(attack, "laneLength", 100f);
         TestUtil.SetField(attack, "fireZonePrefab", zonePrefab);
+        // 這裡驗證單條長條的行為 (三條的散開另見 BinahRedesignTests)，場地放大不裁火焰
+        TestUtil.SetField(attack, "beamCount", 1);
+        TestUtil.SetField(attack, "fieldMin", new Vector2(-500f, -500f));
+        TestUtil.SetField(attack, "fieldMax", new Vector2(500f, 500f));
     }
 
     [TearDown]

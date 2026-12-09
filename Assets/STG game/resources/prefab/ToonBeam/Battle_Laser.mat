@@ -30,6 +30,7 @@ Material:
     - _CoreSize: 0.35
     - _CustomTime: 0
     - _DstBlend: 0
+    - _EdgeFade: 0
     - _EdgeSize: 0.3
     - _OutlineWidth: 0.08
     - _SrcBlend: 1

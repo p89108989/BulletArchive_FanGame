@@ -54,7 +54,7 @@ public class PerorozillaRedesignTests
     }
 
     [UnityTest]
-    public IEnumerator EnergyBox_GivesOneSegmentOfEachColour_ThenDisappears()
+    public IEnumerator EnergyBox_GivesOneAndAHalfSegmentsOfEachColour_ThenDisappears()
     {
         PlayerEnergy energy = CreateEnergy();
         GameObject boxObject = Track(new GameObject("Box"));
@@ -64,8 +64,8 @@ public class PerorozillaRedesignTests
         Assert.IsTrue(box.Collect(energy));
         yield return null;
 
-        Assert.AreEqual(10f, energy.GetEnergy(BulletPolarity.Blue), 0.001f, "1 格 = 10%");
-        Assert.AreEqual(10f, energy.GetEnergy(BulletPolarity.Yellow), 0.001f);
+        Assert.AreEqual(15f, energy.GetEnergy(BulletPolarity.Blue), 0.001f, "一格半 = 15% (使用者 2026-12-09，原本一格)");
+        Assert.AreEqual(15f, energy.GetEnergy(BulletPolarity.Yellow), 0.001f);
         Assert.IsTrue(boxObject == null);
     }
 
@@ -84,23 +84,50 @@ public class PerorozillaRedesignTests
         return shield;
     }
 
+    // 跟盾兵的能量盾一樣 (使用者 2026-12-09)：藍盾要黃色打、黃盾要藍色打；同色打不動
     [Test]
-    public void BlueShield_BlocksEverything_UntilBlueShotsBreakIt()
+    public void BlueShield_BlocksEverything_UntilYellowShotsBreakIt()
     {
         ColorShield shield = CreateShieldedEnemy(AttackColor.Blue, out EnemyHealth health);
 
-        health.TakeDamage(50);
-        health.TakeDamage(50, AttackColor.Yellow);
-        health.TakeDamage(4, AttackColor.Blue);
+        health.TakeDamage(50, AttackColor.Blue);
+        health.TakeDamage(50, AttackColor.Red);
+        health.TakeDamage(4, AttackColor.Yellow);
         Assert.AreEqual(100, health.CurrentHealth, "shield up: no damage gets through");
         Assert.IsFalse(shield.IsBroken);
 
-        health.TakeDamage(6, AttackColor.Blue);
+        health.TakeDamage(6, AttackColor.Yellow);
         Assert.IsTrue(shield.IsBroken);
         Assert.AreEqual(100, health.CurrentHealth, "the breaking hit is spent on the shield");
 
-        health.TakeDamage(5, AttackColor.Yellow);
+        health.TakeDamage(5, AttackColor.Blue);
         Assert.AreEqual(95, health.CurrentHealth, "broken: any attack hurts");
+    }
+
+    [Test]
+    public void YellowShield_BreaksFromBlueShots_NotYellow()
+    {
+        ColorShield shield = CreateShieldedEnemy(AttackColor.Yellow, out _);
+
+        shield.Absorbs(50, AttackColor.Yellow);
+        Assert.IsFalse(shield.IsBroken);
+
+        shield.Absorbs(10, AttackColor.Blue);
+        Assert.IsTrue(shield.IsBroken);
+    }
+
+    // 綠色 (技能、無極性子彈) 也能削藍黃盾
+    [Test]
+    public void GreenAttacks_AlsoBreakBlueAndYellowShields()
+    {
+        ColorShield blue = CreateShieldedEnemy(AttackColor.Blue, out _);
+        ColorShield yellow = CreateShieldedEnemy(AttackColor.Yellow, out _);
+
+        blue.Absorbs(10, AttackColor.Green);
+        yellow.Absorbs(10, AttackColor.Green);
+
+        Assert.IsTrue(blue.IsBroken);
+        Assert.IsTrue(yellow.IsBroken);
     }
 
     [Test]
@@ -153,7 +180,7 @@ public class PerorozillaRedesignTests
 
         yield return null;
         Assert.IsFalse(sphere.enabled, "hidden while the chicken lands");
-        health.TakeDamage(50, AttackColor.Blue);
+        health.TakeDamage(50, AttackColor.Yellow);
         Assert.AreEqual(100, health.CurrentHealth, "but already protecting it");
 
         yield return new WaitForSeconds(0.45f);

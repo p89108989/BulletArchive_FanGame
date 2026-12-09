@@ -53,8 +53,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 3
-  m_Center: {x: 0, y: 1.5, z: 0}
+  m_Radius: 3.6000001
+  m_Center: {x: 0, y: 1.8000001, z: 0}
 --- !u!114 &9119512841102472189
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -67,17 +67,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bae19385d286ca54ab88ae98d0bfb531, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  energyPerColor: 10
+  energyPerColor: 15
   model: {fileID: 2941491572075925692}
   bobHeight: 0.4
   bobPeriod: 1.6
   spinSpeed: 60
   lifetime: 20
   pickupEffect: {fileID: 0}
-  pickupSound:
-    clip: {fileID: 8300000, guid: 79ca385e9651f0442b7c4431e754a408, type: 3}
-    volume: 0.4
-    minInterval: 0
 --- !u!1 &5241866607549943207
 GameObject:
   m_ObjectHideFlags: 0
@@ -120,35 +116,35 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalScale.x
-      value: 4.311825
+      value: 3.80113
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalScale.y
-      value: 4.311825
+      value: 3.80113
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalScale.z
-      value: 4.311825
+      value: 3.80113
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.00050389767
+      value: 0.0004441738
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.0953846
+      value: 2.5830505
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.6613846
+      value: 0.5330044
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -3970243614316841892, guid: 039ac63ad91042846af02b99167a19e8, type: 3}
       propertyPath: m_LocalRotation.y

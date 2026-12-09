@@ -67,7 +67,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         TakeDamage(amount, AttackColor.Green);
     }
 
-    // 帶顏色的傷害：有屬性盾時先交給盾判斷 (同色才削盾，盾在時本體不受傷)
+    // 帶顏色的傷害：有屬性盾時先交給盾判斷 (對的顏色才削盾，盾在時本體不受傷)
     public void TakeDamage(int amount, AttackColor color)
     {
         if (IsDead || amount <= 0) return;

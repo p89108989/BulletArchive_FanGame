@@ -21,9 +21,6 @@ public static class HealPackBuilder
     private const string ModelRoot = "Assets/STG game/resources/model/NP0075_鷲見セリナ/bundles/Assets/_MX/";
     public const string ModelPath = ModelRoot + "3DObject/Serina_Original_Healpack/Serina_Original_Healpack.glb";
     public const string ModelTexturePath = ModelRoot + "3DObject/Serina_Original_Healpack/Materials/Serina_Original_Healpack.png";
-    // 撿道具的音效 (醫療箱、無人機次數道具共用，使用者 2026-12-08 指定，從 BA 輸出複製)
-    public const string PickupSoundPath = "Assets/STG game/resources/Audio/SE_Zipper_01.ogg";
-    public const float PickupSoundVolume = 0.4f;
     private const string SpawnSoundPath = ModelRoot + "Characters/Serina_Original/Audio_Serina/SFX_Serina_Support_Ex.ogg";
 
     // 箱子高度 (m)；角色約 11m 高，影片裡箱子約角色的 1/3
@@ -91,7 +88,6 @@ public static class HealPackBuilder
         packSettings.FindProperty("spawnSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(SpawnSoundPath);
         packSettings.FindProperty("spawnSound.volume").floatValue = 0.8f;
         packSettings.ApplyModifiedPropertiesWithoutUndo();
-        SetPickupSound(pack);
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PackPrefabPath);
         Object.DestroyImmediate(root);
@@ -236,8 +232,7 @@ public static class HealPackBuilder
         GameObject root = PrefabUtility.LoadPrefabContents(TurretPrefabPath);
         try
         {
-            HealPackDrop drop = root.GetComponent<HealPackDrop>();
-            if (drop == null) drop = root.AddComponent<HealPackDrop>();
+            HealPackDrop drop = GetOrAddDrop<HealPack>(root);
             SetFields(drop, ("healPackPrefab", packPrefab), ("dropChance", 0.5f));
             DisableOnDeath death = root.GetComponent<DisableOnDeath>();
             if (death != null) SetFields(death, ("respawnEffectPrefab", respawnFx), ("respawnRevealDelay", LandDelay));
@@ -247,6 +242,19 @@ public static class HealPackBuilder
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    // 砲台上可能有好幾個掉落 (醫療箱、能量道具箱)：找掉 T 這種道具的那個，沒有就新增一個。
+    // 還沒指定道具的空掉落也算，舊 Prefab 重跑時不會多掛一個
+    internal static HealPackDrop GetOrAddDrop<T>(GameObject root) where T : Component
+    {
+        foreach (HealPackDrop drop in root.GetComponents<HealPackDrop>())
+        {
+            Object item = new SerializedObject(drop).FindProperty("healPackPrefab").objectReferenceValue;
+            if (item == null || ((GameObject)item).GetComponent<T>() != null) return drop;
+        }
+
+        return root.AddComponent<HealPackDrop>();
     }
 
     // HUD 血條的 Gauge 底下 (畫在綠色血量之上、分隔線之下) 加一層淡紫色的額外血量
@@ -340,15 +348,6 @@ public static class HealPackBuilder
         emitter.FindPropertyRelative("flatOnGround").boolValue = flat;
     }
 
-    // 撿起道具的聲音 (target 需有 pickupSound 欄位)
-    public static void SetPickupSound(Object target)
-    {
-        SerializedObject settings = new SerializedObject(target);
-        settings.FindProperty("pickupSound.clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(PickupSoundPath);
-        settings.FindProperty("pickupSound.volume").floatValue = PickupSoundVolume;
-        settings.FindProperty("pickupSound.minInterval").floatValue = 0f;
-        settings.ApplyModifiedPropertiesWithoutUndo();
-    }
 
     private static void SetFields(Object target, params (string field, object value)[] values)
     {

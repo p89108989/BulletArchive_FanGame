@@ -25,7 +25,10 @@ public static class PerorozillaRedesignBuilder
     private const string HudPath = PrefabFolder + "/UI/BattleHUD.prefab";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
 
-    private const string EnergyBoxPath = Folder + "/EnergyBox.prefab";
+    internal const string EnergyBoxPath = Folder + "/EnergyBox.prefab";
+    private const string TurretPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
+    // 砲台被打掉時掉能量道具箱的機率 (使用者 2026-12-09)；和醫療箱 (50%) 分開擲，偶爾兩個一起掉
+    private const float TurretEnergyBoxChance = 0.3f;
     private const string WaterBallPath = Folder + "/Boss_WaterBall.prefab";
     private const string RipplePath = Folder + "/Boss_WaterRipple.prefab";
     private const string ChickenPath = Folder + "/Player_Chicken.prefab";
@@ -42,7 +45,9 @@ public static class PerorozillaRedesignBuilder
 
     // ---- 數值 (使用者說「先做一版看節奏」，之後在 Inspector 調) ----
     private const int DebrisPerAttack = 3;
-    private const float ItemBoxChance = 0.2f;
+    internal const float ItemBoxChance = 0.2f;
+    // 道具箱藍黃能量各回一格半 (使用者 2026-12-09，原本一格)
+    private const float BoxEnergyPerColor = 15f;
     private const int SummonCount = 4;
     private static readonly float[] SpitTimes = { 2.4f, 2.8f, 3.2f, 3.6f };
     private static readonly BulletPolarity[] MinionPolarities = { BulletPolarity.Blue, BulletPolarity.Blue, BulletPolarity.Yellow, BulletPolarity.Yellow };
@@ -50,8 +55,9 @@ public static class PerorozillaRedesignBuilder
     // 4 隻要塞進 95×42 m 的落點範圍，間距從 25 降到 20
     private const float MinLandingSeparation = 20f;
 
-    private const float BoxHeight = 3f;
-    private const float BoxPickupRadius = 3f;
+    // 道具箱高度與撿取範圍：原本 3 m，使用者 2026-12-09 要放大 1.2 倍
+    private const float BoxHeight = 3f * 1.2f;
+    private const float BoxPickupRadius = 3f * 1.2f;
     // 波次事件 (使用者 2026-12-08)：時間從召喚開始算，小雞約 4.5 秒落地。
     // 雷射 16 秒觸發 → 光束約在小雞落地後 15~26 秒；吸收 36 秒觸發 → 39 秒吞下 = 小雞在場約 34 秒；吸收完休息 15 秒再召喚
     private const float FirstWaveDelay = 4f;
@@ -63,8 +69,7 @@ public static class PerorozillaRedesignBuilder
     // 水球 9 秒一顆 ≈ 每兩次石塊一次水球 (使用者 2026-12-08)
     private const float WaterBallInterval = 9f;
     private const float WaterBallDiameter = 6f;
-    // 影片裡的水泡外面繞著一圈水環；中心不透明度提高 (使用者：太透了，要不透一點、亮一點)
-    private const float WaterBallCentreOpacity = 0.65f;
+    // 影片裡的水泡外面繞著一圈水環
     private const float WaterRingRadius = 4.2f;
     private const float WaterRingThickness = 0.45f;
     private const string WaterRingMeshPath = Folder + "/WaterRing_Torus.asset";
@@ -93,8 +98,10 @@ public static class PerorozillaRedesignBuilder
         new Color(0.4f, 16f, 1f, 0f),
         new Color(16f, 0.4f, 0.3f, 0f),
     };
-    private static readonly Color WaterEdge = new Color(0.6f, 6f, 8f, 0f);
-    private static readonly Color WaterPattern = new Color(1f, 9f, 13f, 0f);
+    // 水滴材質 (STG/WaterDrop)：中間微微透光、輪廓較亮較實 (使用者 2026-12-09：護盾的 Hologram 有網格紋路，像沒貼材質)
+    private static readonly Color WaterCentre = new Color(0.3f, 0.78f, 1f, 0.5f);
+    private static readonly Color WaterRim = new Color(0.8f, 0.97f, 1f, 0.95f);
+    private static readonly Color WaterRingCentre = new Color(0.45f, 0.88f, 1f, 0.7f);
     private static readonly Color WaterDrop = new Color(0.55f, 0.95f, 1f, 0.8f);
     // 影片裡水球落地炸成粉紅色的水花與光圈
     private static readonly Color RipplePink = new Color(1.6f, 0.35f, 0.9f, 1f);
@@ -116,6 +123,7 @@ public static class PerorozillaRedesignBuilder
         Patch(MinionPath, ConfigureMinion);
         Patch(BossPath, ConfigureBoss);
         Patch(HudPath, ConfigureHud);
+        Patch(TurretPath, ConfigureTurret);
         ConfigureScenePlayer();
         AssetDatabase.SaveAssets();
         Debug.Log("[PerorozillaRedesignBuilder] 已套用 Perorozilla 重新設計");
@@ -435,6 +443,25 @@ public static class PerorozillaRedesignBuilder
         renderer.sharedMaterial = (Material)materials.GetArrayElementAtIndex(0).objectReferenceValue;
     }
 
+    // ---- 砲台 ----
+
+    // 砲台被打掉也有機率在玩家附近掉能量道具箱 (醫療箱的掉落另外一個，不動它)
+    public static void ConfigureTurret(GameObject root)
+    {
+        GameObject box = AssetDatabase.LoadAssetAtPath<GameObject>(EnergyBoxPath);
+        if (box == null)
+        {
+            Debug.LogError("[PerorozillaRedesignBuilder] 找不到 " + EnergyBoxPath);
+            return;
+        }
+
+        HealPackDrop drop = HealPackBuilder.GetOrAddDrop<EnergyBox>(root);
+        SerializedObject serialized = new SerializedObject(drop);
+        serialized.FindProperty("healPackPrefab").objectReferenceValue = box;
+        serialized.FindProperty("dropChance").floatValue = TurretEnergyBoxChance;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     // ---- 道具箱 ----
 
     private static GameObject BuildEnergyBox()
@@ -451,8 +478,8 @@ public static class PerorozillaRedesignBuilder
             EnergyBox box = root.AddComponent<EnergyBox>();
             SerializedObject serialized = new SerializedObject(box);
             serialized.FindProperty("model").objectReferenceValue = model;
+            serialized.FindProperty("energyPerColor").floatValue = BoxEnergyPerColor;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            HealPackBuilder.SetPickupSound(box);
             return PrefabUtility.SaveAsPrefabAsset(root, EnergyBoxPath);
         }
         finally
@@ -469,6 +496,8 @@ public static class PerorozillaRedesignBuilder
 
         GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BoxModelPath));
         model.transform.SetParent(pivot, false);
+        // glb 是躺著的 (模型的 +Z 才是箱子上方)：繞 X 轉 -90 度立起來 = 蓋子直立在後、彈藥在前 (使用者 2026-12-09 附圖確認)
+        model.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
 
         Material material = LoadOrCreate(Folder + "/EnergyBox_Body.mat", Shader.Find("Universal Render Pipeline/Simple Lit"));
         material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(BoxTexturePath));
@@ -503,9 +532,7 @@ public static class PerorozillaRedesignBuilder
             bubble.transform.SetParent(root.transform, false);
             bubble.transform.localScale = Vector3.one * WaterBallDiameter;
             Renderer renderer = bubble.GetComponent<Renderer>();
-            Material water = HologramMaterial("WaterBall", WaterEdge, WaterPattern);
-            water.SetFloat("_Opacity_On_Centre", WaterBallCentreOpacity);
-            renderer.sharedMaterial = water;
+            renderer.sharedMaterial = WaterDropMaterial("WaterBall_Body", WaterCentre);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             // 水環斜斜地套在水泡外面，跟著 ArcProjectile 的自轉一起轉
@@ -514,7 +541,7 @@ public static class PerorozillaRedesignBuilder
             ring.transform.localRotation = Quaternion.Euler(65f, 0f, 20f);
             ring.AddComponent<MeshFilter>().sharedMesh = WaterRingMesh();
             MeshRenderer ringRenderer = ring.AddComponent<MeshRenderer>();
-            ringRenderer.sharedMaterial = HologramMaterial("WaterRing", WaterEdge * 1.4f, WaterPattern);
+            ringRenderer.sharedMaterial = WaterDropMaterial("WaterRing_Body", WaterRingCentre);
             ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ringRenderer.receiveShadows = false;
 
@@ -525,6 +552,18 @@ public static class PerorozillaRedesignBuilder
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    private static Material WaterDropMaterial(string name, Color centre)
+    {
+        Shader shader = Shader.Find("STG/WaterDrop");
+        Material material = LoadOrCreate(Folder + "/" + name + ".mat", shader);
+        material.shader = shader;
+        material.SetColor("_Color", centre);
+        material.SetColor("_RimColor", WaterRim);
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     // 圓環網格 (躺在 XZ 平面)：主半徑 WaterRingRadius、管半徑 WaterRingThickness

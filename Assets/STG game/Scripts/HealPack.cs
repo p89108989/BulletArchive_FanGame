@@ -21,7 +21,6 @@ public class HealPack : MonoBehaviour
     [Header("Effects")]
     [SerializeField, Tooltip("被撿起時生成的特效 Prefab，可留空")] private GameObject pickupEffect;
     [SerializeField, Tooltip("光柱落下的聲音")] private SoundEffect spawnSound = new SoundEffect();
-    [SerializeField, Tooltip("撿起的聲音")] private SoundEffect pickupSound = new SoundEffect();
 
     private float age;
     private Vector3 modelBase;
@@ -60,7 +59,6 @@ public class HealPack : MonoBehaviour
         PlayerHealth player = other.GetComponentInParent<PlayerHealth>();
         if (player == null || !player.Heal(healAmount)) return;
 
-        pickupSound.Play();
         if (pickupEffect != null) Instantiate(pickupEffect, transform.position, Quaternion.identity);
         Destroy(gameObject);
     }

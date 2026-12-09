@@ -73,12 +73,12 @@ public class BinahCannonMechanicTests
         TestUtil.SetField(mechanic, "splashDelay", 0.02f);
         TestUtil.SetField(mechanic, "pushDuration", 0.1f);
         TestUtil.SetField(mechanic, "pushZ", 20f);
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(0, 0));
         TestUtil.SetField(mechanic, "interruptDamage", 60);
         TestUtil.SetField(mechanic, "fireDuration", 0.2f);
         TestUtil.SetField(mechanic, "cannonDamage", 15);
         TestUtil.SetField(mechanic, "groggyDuration", 0.3f);
         TestUtil.SetField(mechanic, "groggyDamageMultiplier", 1.5f);
+        TestUtil.SetField(mechanic, "clearDuration", 0.1f);
         boss.SetActive(true);
     }
 
@@ -124,18 +124,25 @@ public class BinahCannonMechanicTests
         Assert.IsFalse(quicksand.activeSelf);
     }
 
-    // 沙丘在流沙停下後才堆出來 (先出現的話玩家被沖到一半會卡在沙丘上)
+    // 進入機制時不另外補沙堆 (使用者 2026-12-09 第三輪)：場上原本有幾座 (尾巴死掉堆的) 就是幾座，沒有就是沒有
     [UnityTest]
-    public IEnumerator Dunes_FormAfterThePush()
+    public IEnumerator Mechanic_AddsNoDunes_OnlyTheOnesAlreadyThereStay()
     {
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(1, 1));
         yield return null;
+        Assert.IsTrue(duneField.TrySpawnRandom());
 
         DropToFirstThreshold();
-        Assert.AreEqual(0, mechanic.ActiveDuneCount, "no dunes while the player is being pushed");
-
         yield return WaitForPhase(BinahCannonMechanic.Phase.Charging);
         Assert.AreEqual(1, mechanic.ActiveDuneCount);
+    }
+
+    [UnityTest]
+    public IEnumerator Mechanic_WithNoDunesOnTheField_LeavesItEmpty()
+    {
+        yield return null;
+        DropToFirstThreshold();
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Charging);
+        Assert.AreEqual(0, mechanic.ActiveDuneCount, "no cover unless the tails left some");
     }
 
     // 有換位元件時，回到中間改成 Move_Start 潛入 → 竄出 (不是瞬間移動)，竄出後才開始流沙推人
@@ -255,12 +262,12 @@ public class BinahCannonMechanicTests
         Assert.IsFalse(polarity.IsShieldSuppressed);
     }
 
-    // 沙丘固定生成在 (0, 10)，寬 8 m (X -4 ~ 4)；玩家被推到 Z = 20
+    // 機制開始前先在 (0, 10) 放一座沙丘 (寬 8 m，X -4 ~ 4)，就像尾巴死掉留下的；玩家被推到 Z = 20
     private void PlaceOneDuneAhead()
     {
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(1, 1));
         TestUtil.SetField(duneField, "areaMin", new Vector2(0f, 10f));
         TestUtil.SetField(duneField, "areaMax", new Vector2(0f, 10f));
+        Assert.IsTrue(duneField.TrySpawnRandom());
     }
 
     // 擋住的是沙丘「正後方」(從 Binah 往場地的方向)，跟嘴的高度無關：
@@ -313,8 +320,8 @@ public class BinahCannonMechanicTests
     [UnityTest]
     public IEnumerator NearTheEnd_TrapezoidStillHasWidth()
     {
-        PlaceOneDuneAhead();
         TestUtil.SetField(dunePrefab.GetComponent<BinahDune>(), "coverLength", 10f);
+        PlaceOneDuneAhead();
         player.transform.position = new Vector3(1f, 0f, 15f);
         yield return null;
         DropToFirstThreshold();
@@ -329,8 +336,8 @@ public class BinahCannonMechanicTests
     [UnityTest]
     public IEnumerator BeyondTheCoverTip_TakesDamage()
     {
-        PlaceOneDuneAhead();
         TestUtil.SetField(dunePrefab.GetComponent<BinahDune>(), "coverLength", 5f);
+        PlaceOneDuneAhead();
         yield return null;
         DropToFirstThreshold();
 
@@ -338,21 +345,6 @@ public class BinahCannonMechanicTests
         yield return WaitForPhase(BinahCannonMechanic.Phase.Idle);
 
         Assert.AreEqual(5, playerHealth.CurrentHealth, "9 m behind, the cover is only 5 m long");
-    }
-
-    // 場上沒有空位 (與既有沙丘的距離都小於 duneSpacing) 時不硬塞，避免沙丘疊在一起
-    [UnityTest]
-    public IEnumerator NoRoomLeft_DoesNotStackDunes()
-    {
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(3, 3));
-        TestUtil.SetField(duneField, "areaMin", new Vector2(0f, 10f));
-        TestUtil.SetField(duneField, "areaMax", new Vector2(2f, 12f));
-        TestUtil.SetField(duneField, "spacing", 20f);
-        yield return null;
-        DropToFirstThreshold();
-        yield return WaitForPhase(BinahCannonMechanic.Phase.Charging);
-
-        Assert.AreEqual(1, mechanic.ActiveDuneCount, "the 3 x 3 area only has room for one dune");
     }
 
     // 機制結束 (光炮打完) 時場上的沙丘全部破掉
@@ -468,8 +460,9 @@ public class BinahCannonMechanicTests
     [UnityTest]
     public IEnumerator BossDies_MidMechanic_CleansUp()
     {
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(2, 2));
         yield return null;
+        duneField.TrySpawnRandom();
+        Assert.AreEqual(1, mechanic.ActiveDuneCount);
         DropToFirstThreshold();
         yield return WaitForPhase(BinahCannonMechanic.Phase.Charging);
 
@@ -479,5 +472,67 @@ public class BinahCannonMechanicTests
         Assert.AreEqual(BinahCannonMechanic.Phase.Idle, mechanic.CurrentPhase);
         Assert.AreEqual(0, mechanic.ActiveDuneCount);
         Assert.IsFalse(polarity.IsShieldSuppressed);
+    }
+
+    // ---- 第二輪回饋 (使用者 2026-12-09)：光炮不只白光，發射時冒煙；打完後破壞煙塵從 Binah 那側依序推過整個場地 (清場) ----
+
+    [UnityTest]
+    public IEnumerator Firing_FillsTheFieldWithSmoke()
+    {
+        ParticleSystem smoke = new GameObject("BeamSmoke").AddComponent<ParticleSystem>();
+        smoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        smoke.transform.SetParent(boss.transform);
+        TestUtil.SetField(mechanic, "beamSmoke", smoke);
+        TestUtil.SetField(mechanic, "fieldMin", new Vector2(-20f, 0f));
+        TestUtil.SetField(mechanic, "fieldMax", new Vector2(20f, 40f));
+        yield return null;
+        DropToFirstThreshold();
+
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Firing);
+        yield return null;
+        Assert.IsTrue(smoke.isEmitting, "smoke billows while the cannon fires");
+        Assert.AreEqual(new Vector3(0f, 0f, 20f).x, smoke.transform.position.x, 0.01f, "centred on the field");
+        Assert.AreEqual(20f, smoke.transform.position.z, 0.01f);
+    }
+
+    [UnityTest]
+    public IEnumerator AfterFiring_ADustFrontSweepsFromBinahsSide_BreakingDunesInOrder()
+    {
+        ParticleSystem dust = new GameObject("ClearingDust").AddComponent<ParticleSystem>();
+        dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        dust.transform.SetParent(boss.transform);
+        TestUtil.SetField(mechanic, "clearingDust", dust);
+        TestUtil.SetField(mechanic, "clearDuration", 0.8f);
+        TestUtil.SetField(mechanic, "fieldMin", new Vector2(-20f, 0f));
+        TestUtil.SetField(mechanic, "fieldMax", new Vector2(20f, 40f));
+        TestUtil.SetField(duneField, "spacing", 5f);
+        TestUtil.SetField(duneField, "areaMin", new Vector2(-20f, 0f));
+        TestUtil.SetField(duneField, "areaMax", new Vector2(20f, 40f));
+        yield return null;
+        DropToFirstThreshold();
+
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Charging);
+        duneField.TrySpawnNear(new Vector3(-10f, 0f, 5f), 0f);
+        duneField.TrySpawnNear(new Vector3(10f, 0f, 35f), 0f);
+        BinahDune[] dunes = Object.FindObjectsByType<BinahDune>(FindObjectsSortMode.None);
+        BinahDune near = System.Array.Find(dunes, d => d.transform.position.z < 10f && d.gameObject.activeInHierarchy);
+        BinahDune far = System.Array.Find(dunes, d => d.transform.position.z > 30f && d.gameObject.activeInHierarchy);
+        Assert.IsNotNull(near);
+        Assert.IsNotNull(far);
+
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Firing);
+        Assert.IsFalse(near.IsDestroyed, "dunes still cover while the cannon fires");
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Clearing);
+        yield return null;
+        Assert.IsTrue(dust.isEmitting, "the destruction dust rolls over the field");
+
+        float end = Time.realtimeSinceStartup + 2f;
+        while (near != null && !near.IsDestroyed && Time.realtimeSinceStartup < end) yield return null;
+        Assert.IsTrue(near == null || near.IsDestroyed, "the dune by Binah breaks first");
+        Assert.IsFalse(far.IsDestroyed, "the far dune is still waiting for the front");
+        Assert.AreEqual(BinahCannonMechanic.Phase.Clearing, mechanic.CurrentPhase);
+
+        yield return WaitForPhase(BinahCannonMechanic.Phase.Idle);
+        Assert.IsTrue(far == null || far.IsDestroyed, "everything is cleared by the end");
     }
 }

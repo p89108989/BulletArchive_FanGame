@@ -100,6 +100,7 @@ GameObject:
   - component: {fileID: 3239012670936818038}
   - component: {fileID: 6758588595109783716}
   - component: {fileID: 2528587742033946672}
+  - component: {fileID: 2343577959002908560}
   m_Layer: 0
   m_Name: EnemyTurret
   m_TagString: Untagged
@@ -152,6 +153,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 30
   countsAsKill: 1
+  skillTargetable: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.35
@@ -211,6 +213,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   healPackPrefab: {fileID: 56259804903005315, guid: 550dc8cd8fb34b243a329e79c7e3b05d, type: 3}
   dropChance: 0.5
+  player: {fileID: 0}
+  minDistance: 6
+  maxDistance: 12
+  areaMin: {x: -95, y: 0}
+  areaMax: {x: -5, y: 79}
+  groundHeight: 0.31
+--- !u!114 &2343577959002908560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8731321667003501582}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0838a16f9cd76946ae449d3f0aa3063, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  healPackPrefab: {fileID: 946242942364453705, guid: 3582c4bd7d1177e4b92958fe32f3b0c1, type: 3}
+  dropChance: 0.3
   player: {fileID: 0}
   minDistance: 6
   maxDistance: 12

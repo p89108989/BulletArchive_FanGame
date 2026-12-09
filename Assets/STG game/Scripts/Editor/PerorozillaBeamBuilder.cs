@@ -28,9 +28,10 @@ public static class PerorozillaBeamBuilder
     private const float BeamWidthScale = 0.7f;
     // 發射期間蓋住整顆眼球的光球 (直徑)；光管起點往後退一半，從球裡面射出來
     private const float EyeFlareDiameter = 24f;
-    // Perorozilla 的眼睛光球保留卡通風格但半透明 (使用者 2026-12-08：不透明的光球像 2D 貼片壓在臉上)，
-    // 外面再冒一層藍色火焰；Toki / Arisu 的光束仍用不透明的 Battle_LaserBall
-    private const float EyeBallAlpha = 0.6f;
+    // Perorozilla 的眼睛光球保留卡通風格，外圈透明、往中心漸層到完全不透明 (使用者 2026-12-09：整顆不透明像 2D 貼片壓在臉上，
+    // 整顆半透明又太淡)；值 = 淡出區的寬度，0.8 ≈ 中間六成半徑實心、外圈慢慢淡掉。眼睛周圍再冒一圈藍色火焰；
+    // Toki / Arisu 的光束仍用不透明的 Battle_LaserBall
+    private const float EyeBallEdgeFade = 0.8f;
     private static readonly Color FlameColor = new Color(0.35f, 0.7f, 1f, 0.8f);
     // 發射點光團、地面波紋、火花粒子的藍白色
     private static readonly Color EffectColor = new Color(0.55f, 0.85f, 1f, 1f);
@@ -179,11 +180,16 @@ public static class PerorozillaBeamBuilder
         return system;
     }
 
-    // 眼睛光球：同一套卡通色塊，整體半透明 (一般混合、不寫深度、透明佇列)
+    // 眼睛光球：同一套卡通色塊，外圈淡出 (一般混合、不寫深度、透明佇列)；
+    // 輪廓已經透明，不畫深色描邊 (描邊會在淡掉的外圈留下一圈黑線)
     private static Material EyeBallMaterial()
     {
-        Material material = ToonBeamMaterials.GetOrCreate("Battle_LaserEyeBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
-        material.SetFloat("_Alpha", EyeBallAlpha);
+        Material material = ToonBeamMaterials.GetOrCreate("Battle_LaserEyeBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis, outlineWidth: 0f);
+        material.SetFloat("_Alpha", 1f);
+        material.SetFloat("_EdgeFade", EyeBallEdgeFade);
+        Color outline = material.GetColor("_OutlineColor");
+        outline.a = 0f;
+        material.SetColor("_OutlineColor", outline);
         material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         material.SetFloat("_ZWrite", 0f);
@@ -193,35 +199,45 @@ public static class PerorozillaBeamBuilder
         return material;
     }
 
-    // 眼睛周圍往上竄的淡藍色火焰：一般混合 (不是相加)，疊在 Boss 白色的身體上才看得到
+    // 圍著眼睛一圈的淡藍色火焰 (使用者 2026-12-09：要在眼睛周圍、有波動感，不是推到光束射出去那邊)。
+    // 一般混合 (不是相加)，疊在 Boss 白色的身體上才看得到
     private static void CreateBlueFlame(Transform muzzleGlow)
     {
         Material material = GetOrCreateParticleMaterial("BossBeam_Flame", AssetDatabase.LoadAssetAtPath<Texture2D>(DotTexturePath), additive: false);
         material.SetColor("_BaseColor", Color.white);
         ParticleSystem system = CreateSystem(muzzleGlow, "BlueFlame", material);
         ParticleSystem.MainModule main = system.main;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
-        main.startSpeed = 0f;
-        main.startSize = new ParticleSystem.MinMaxCurve(4f, 7f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 4f);
+        main.startSize = new ParticleSystem.MinMaxCurve(5f, 8f);
         main.startColor = FlameColor;
-        main.maxParticles = 150;
+        main.maxParticles = 300;
         ParticleSystem.EmissionModule emission = system.emission;
-        emission.rateOverTime = 70f;
+        emission.rateOverTime = 160f;
 
-        // 往世界上方飄、越往上越小越淡 = 火舌。眼睛嵌在頭的曲面上，以眼睛為中心生成會被頭擋掉大半，
-        // 所以生成範圍往光束方向 (朝玩家) 推出去，從正面才看得到
+        // 光球外緣一圈 (圓在 Muzzle 的 XY 平面 = 垂直於光束)，往外冒；只往光束方向推一點點，免得被頭的曲面擋掉
         ParticleSystem.ShapeModule shape = system.shape;
         shape.enabled = true;
-        shape.shapeType = ParticleSystemShapeType.Sphere;
-        shape.position = new Vector3(0f, 0f, 14f);
-        shape.radius = 9f;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.position = new Vector3(0f, 0f, 2f);
+        shape.rotation = Vector3.zero;
+        shape.radius = EyeFlareDiameter * 0.5f + 0.5f;
         shape.radiusThickness = 0f;
+        // 火舌稍微往上飄
         ParticleSystem.VelocityOverLifetimeModule velocity = system.velocityOverLifetime;
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
-        velocity.x = new ParticleSystem.MinMaxCurve(-2f, 2f);
-        velocity.y = new ParticleSystem.MinMaxCurve(10f, 16f);
-        velocity.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
+        velocity.x = new ParticleSystem.MinMaxCurve(0f, 0f);
+        velocity.y = new ParticleSystem.MinMaxCurve(3f, 6f);
+        velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+        // 低頻雜訊：相鄰的火舌一起往同一邊扭，整圈看起來像一波波晃動的火
+        ParticleSystem.NoiseModule noise = system.noise;
+        noise.enabled = true;
+        noise.strength = 5f;
+        noise.frequency = 0.12f;
+        noise.scrollSpeed = 0.8f;
+        noise.octaveCount = 1;
+        noise.damping = true;
         ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime;
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
@@ -230,8 +246,8 @@ public static class PerorozillaBeamBuilder
         // 順著速度拉長成火舌形狀
         ParticleSystemRenderer renderer = system.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
-        renderer.velocityScale = 0.25f;
-        renderer.lengthScale = 1.5f;
+        renderer.velocityScale = 0.2f;
+        renderer.lengthScale = 1.3f;
     }
 
     // 落點：平貼地面的光環一圈圈往外擴散 (地面上的波紋)，跟光束的波動節奏呼應

@@ -46,10 +46,14 @@ public static class BinahAttackFxBuilder
     private const string ScorchMaterialPath = Folder + "/Binah_Scorch.mat";
     private static readonly Color ScorchColor = new Color(0.08f, 0.03f, 0.02f, 0.6f);
 
-    // 地面火焰：沿長條冒出的火焰粒子 + 貼地的橘色光帶
+    // 地面火焰 (卡通風格，使用者 2026-12-09)：沿長條冒出的硬邊卡通火舌 (紅邊 → 橘 → 黃芯三段色塊，垂直面向鏡頭) + 貼地的橘色光帶
     private static readonly Color FireGlowColor = new Color(1f, 0.4f, 0.08f, 0.55f);
-    private static readonly Color FireFlameColor = new Color(1f, 0.55f, 0.15f, 1f);
-    private const float FireRate = 260f;
+    private const float FireRate = 200f;
+    private const string ToonFlameTexturePath = Folder + "/Binah_ToonFlame.asset";
+    private const int ToonFlameTextureSize = 128;
+    private static readonly Color ToonFlameOutline = new Color(0.75f, 0.12f, 0.05f, 1f);
+    private static readonly Color ToonFlameBody = new Color(1f, 0.45f, 0.08f, 1f);
+    private static readonly Color ToonFlameCore = new Color(1f, 0.88f, 0.3f, 1f);
 
     public static GameObject BuildEnergyBall()
     {
@@ -86,9 +90,9 @@ public static class BinahAttackFxBuilder
     }
 
     // 長條警示：根物件放在起點、朝長條方向並依 (寬, 1, 長) 縮放；子物件以大小 1 製作。回傳 (根物件, 塗滿的部分)
-    public static WarningFill CreateLaneWarning(Transform root, out Transform laneWarning)
+    public static WarningFill CreateLaneWarning(Transform root, out Transform laneWarning, string name = "LaneWarning")
     {
-        GameObject warning = new GameObject("LaneWarning");
+        GameObject warning = new GameObject(name);
         warning.transform.SetParent(root, false);
         laneWarning = warning.transform;
 
@@ -109,9 +113,9 @@ public static class BinahAttackFxBuilder
     }
 
     // 長條光炮本體 (Y 軸為長度)，根物件的位置與長度由 BinahLaneBeamAttack 每幀設定
-    public static GameObject CreateLaneBeam(Transform root)
+    public static GameObject CreateLaneBeam(Transform root, string name = "LaneBeam")
     {
-        GameObject beam = new GameObject("LaneBeam");
+        GameObject beam = new GameObject(name);
         beam.transform.SetParent(root, false);
         AddToonLaneBeam(beam.transform);
         beam.SetActive(false);
@@ -217,16 +221,20 @@ public static class BinahAttackFxBuilder
             CreateUnitQuad(visual.transform, "Glow", 0.05f, BinahCannonFxBuilder.GetOrCreateColorMaterial(FireGlowMaterialPath, FireGlowColor, true));
             visual.transform.GetChild(1).localPosition = new Vector3(0f, 0.05f, 0f);
 
-            Material flameMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(FireFlameMaterialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(PuffTexturePath), 1f, true, 2);
+            // 卡通火舌：不透明的硬邊三段色塊 (不加亮)，垂直面向鏡頭、底部貼地往上竄
+            Material flameMaterial = AreaStrikeExplosionBuilder.GetOrCreateParticleMaterial(FireFlameMaterialPath, GetOrCreateToonFlameTexture(), 1f, false, 2);
             ParticleSystem flames = BinahCannonFxBuilder.CreateLoopingSystem(visual.transform, "Flames", flameMaterial);
+            ParticleSystemRenderer flameRenderer = flames.GetComponent<ParticleSystemRenderer>();
+            flameRenderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            flameRenderer.pivot = new Vector3(0f, 0.45f, 0f);
             ParticleSystem.MainModule main = flames.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Shape;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 7f);
-            main.startSize = new ParticleSystem.MinMaxCurve(3f, 6f);
-            main.startColor = FireFlameColor;
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(4f, 7.5f);
+            main.startColor = Color.white;
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
             main.maxParticles = 600;
             main.prewarm = false;
             ParticleSystem.EmissionModule emission = flames.emission;
@@ -239,8 +247,8 @@ public static class BinahAttackFxBuilder
             shape.rotation = new Vector3(-90f, 0f, 0f);
             ParticleSystem.SizeOverLifetimeModule size = flames.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.2f));
-            BinahCannonFxBuilder.FadeInOut(flames, 0.85f);
+            // 火舌冒出 → 竄高 → 縮回去消失 (卡通火焰不淡出，用大小收掉)
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.25f, 1f), new Keyframe(0.7f, 0.9f), new Keyframe(1f, 0f)));
 
             GroundFireZone zone = root.AddComponent<GroundFireZone>();
             SerializedObject serialized = new SerializedObject(zone);
@@ -255,6 +263,53 @@ public static class BinahAttackFxBuilder
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    // 卡通火舌貼圖：上尖下圓的水滴形，硬邊的三段色塊 (外圈紅邊 → 橘色 → 黃色火芯)，頂端分出一小撮火苗。
+    // 資產已存在時只更新像素，保留 GUID
+    private static Texture2D GetOrCreateToonFlameTexture()
+    {
+        Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ToonFlameTexturePath);
+        bool create = texture == null;
+        if (create) texture = new Texture2D(ToonFlameTextureSize, ToonFlameTextureSize, TextureFormat.RGBA32, false);
+        texture.name = "Binah_ToonFlame";
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+
+        Color[] pixels = new Color[ToonFlameTextureSize * ToonFlameTextureSize];
+        for (int y = 0; y < ToonFlameTextureSize; y++)
+        {
+            for (int x = 0; x < ToonFlameTextureSize; x++)
+            {
+                float u = (x + 0.5f) / ToonFlameTextureSize * 2f - 1f;
+                float v = (y + 0.5f) / ToonFlameTextureSize;
+                float shape = FlameShape(u, v);
+                Color color = shape < 0.12f ? ToonFlameOutline : shape < 0.5f ? ToonFlameBody : ToonFlameCore;
+                // 邊緣只留約 1 像素的反鋸齒
+                color.a = Mathf.Clamp01(shape * ToonFlameTextureSize * 0.25f);
+                pixels[y * ToonFlameTextureSize + x] = color;
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply();
+        if (create) AssetDatabase.CreateAsset(texture, ToonFlameTexturePath);
+        else EditorUtility.SetDirty(texture);
+        return texture;
+    }
+
+    // 火焰形狀的「內部程度」：0 = 邊緣、越大越靠內 (負值 = 外面)。u = 水平 -1~1、v = 由下往上 0~1
+    private static float FlameShape(float u, float v)
+    {
+        // 主體：底部圓、往上收尖，中段略往右彎
+        float bend = Mathf.Sin(v * Mathf.PI) * 0.12f;
+        float halfWidth = 0.78f * Mathf.Pow(Mathf.Clamp01(1f - v), 0.75f) * Mathf.Sqrt(Mathf.Clamp01(v * 3.5f));
+        float body = halfWidth > 0f ? 1f - Mathf.Abs(u - bend) / halfWidth : -1f;
+        // 左上方分出的一小撮火苗
+        float tongueV = (v - 0.45f) / 0.4f;
+        float tongueHalf = 0.22f * Mathf.Clamp01(1f - tongueV) * Mathf.Sqrt(Mathf.Clamp01(tongueV * 4f));
+        float tongue = tongueV > 0f && tongueHalf > 0f ? 1f - Mathf.Abs(u + 0.42f - tongueV * 0.1f) / tongueHalf : -1f;
+        return Mathf.Max(body, tongue * 0.6f);
     }
 
     // 平放在地上、大小 1 的面 (中心在本地 Z = 0.5，起點在 Z = 0)

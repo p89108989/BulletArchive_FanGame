@@ -3,8 +3,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// Binah 的例行攻擊「換位潑沙」：每 interval 秒隨機換到另一個位置 (潛入 → 竄出)，竄出時潑沙並在前方堆一個沙堆
-// (場上最多 3 個，滿了不堆)；光炮特殊機制進行中暫停；Boss 死亡後停止
+// Binah 的例行換位：沒接長條光炮時每 interval 秒隨機換到另一個位置 (潛入 → 竄出，竄出時潑沙、不再堆沙堆)；
+// 光炮特殊機制進行中暫停；Boss 死亡後停止 (光炮次數觸發與龍車另見 BinahRedesignTests)
 public class BinahSplashAttackTests
 {
     private static readonly Vector3 SpotA = Vector3.zero;
@@ -48,21 +48,17 @@ public class BinahSplashAttackTests
         TestUtil.SetField(mechanic, "centerPosition", SpotA);
         TestUtil.SetField(mechanic, "splashDelay", 0.02f);
         TestUtil.SetField(mechanic, "pushDuration", 0.05f);
-        TestUtil.SetField(mechanic, "duneCount", new Vector2Int(0, 0));
         TestUtil.SetField(mechanic, "fireDuration", 0.05f);
 
         attack = boss.AddComponent<BinahSplashAttack>();
         TestUtil.SetField(attack, "reposition", reposition);
         TestUtil.SetField(attack, "mechanic", mechanic);
-        TestUtil.SetField(attack, "duneField", duneField);
         TestUtil.SetField(attack, "interval", 0.3f);
         TestUtil.SetField(attack, "spots", new[]
         {
             new BinahSplashAttack.Spot { position = SpotA, yaw = 0f },
             new BinahSplashAttack.Spot { position = SpotB, yaw = -90f },
         });
-        TestUtil.SetField(attack, "duneDistance", 20f);
-        TestUtil.SetField(attack, "duneRadius", 3f);
         boss.SetActive(true);
     }
 
@@ -81,18 +77,16 @@ public class BinahSplashAttackTests
     }
 
     [UnityTest]
-    public IEnumerator AfterTheInterval_MovesToAnotherSpotAndPilesADuneInFront()
+    public IEnumerator AfterTheInterval_MovesToAnotherSpot_WithoutPilingADune()
     {
         yield return null;
         Assert.AreEqual(SpotA, boss.transform.position);
 
-        yield return WaitUntil(() => duneField.ActiveCount > 0);
+        yield return WaitUntil(() => boss.transform.position == SpotB && !attack.IsRelocating);
 
         Assert.AreEqual(SpotB, boss.transform.position, "the only other spot");
         Assert.AreEqual(-90f, Mathf.DeltaAngle(0f, boss.transform.eulerAngles.y), 0.01f);
-        Vector3 dune = Object.FindAnyObjectByType<BinahDune>().transform.position;
-        Vector3 expected = SpotB + Quaternion.Euler(0f, -90f, 0f) * Vector3.forward * 20f;
-        Assert.LessOrEqual(Vector2.Distance(new Vector2(dune.x, dune.z), new Vector2(expected.x, expected.z)), 3.01f, "the sand lands in front of Binah");
+        Assert.AreEqual(0, duneField.ActiveCount, "relocating no longer piles a dune");
     }
 
     [UnityTest]

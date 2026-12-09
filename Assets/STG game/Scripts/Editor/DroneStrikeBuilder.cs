@@ -196,8 +196,6 @@ public static class DroneStrikeBuilder
             settings.FindProperty("model").objectReferenceValue = model.transform;
             settings.FindProperty("pickupEffect").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PickupEffectPath);
             settings.ApplyModifiedPropertiesWithoutUndo();
-            // 和醫療箱共用撿道具的音效。不能用 Toki 光束砲的 SE_Laser_02：光束砲打死身邊的盾兵時道具馬上被撿走，聽起來像砲響兩次
-            HealPackBuilder.SetPickupSound(pickup);
 
             PrefabUtility.SaveAsPrefabAsset(root, PickupPath);
         }

@@ -1,11 +1,11 @@
 using UnityEngine;
 
-// 掛在會掉醫療箱的敵人 (砲台) 上：被玩家打倒時依機率在「玩家附近」掉一個醫療箱 (不是在敵人原地)，
+// 掛在會掉道具的敵人 (砲台) 上：被玩家打倒時依機率在「玩家附近」掉一個道具 (醫療箱、能量道具箱)，不是在敵人原地；
 // 落點在玩家周圍 minDistance ~ maxDistance 公尺、場地範圍內。系統直接清掉的 (Demolish，例如進入 Boss 戰) 不掉
 [RequireComponent(typeof(EnemyHealth))]
 public class HealPackDrop : MonoBehaviour
 {
-    [SerializeField, Tooltip("醫療箱 Prefab (需帶有 HealPack)")] private GameObject healPackPrefab;
+    [SerializeField, Tooltip("掉落的道具 Prefab (醫療箱、能量道具箱…)；一個砲台可以掛好幾個，各自擲機率")] private GameObject healPackPrefab;
     [SerializeField, Range(0f, 1f), Tooltip("掉落機率")] private float dropChance = 0.5f;
     [SerializeField, Tooltip("玩家，留空時自動抓 Tag 為 Player 的角色")] private Transform player;
 

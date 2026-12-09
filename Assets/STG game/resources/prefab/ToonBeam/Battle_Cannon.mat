@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _ZWRITE_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -25,13 +26,20 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Alpha: 1
     - _CoreSize: 0.35
+    - _CustomTime: 0
+    - _DstBlend: 0
+    - _EdgeFade: 0
     - _EdgeSize: 0.3
     - _OutlineWidth: 0.08
+    - _SrcBlend: 1
+    - _UseCustomTime: 0
     - _WaveAmplitude: 0
     - _WaveCoreBoost: 0.25
     - _WaveLength: 28
     - _WaveSpeed: 0
+    - _ZWrite: 1
     m_Colors:
     - _CoreColor: {r: 1, g: 0.98, b: 0.85, a: 1}
     - _EdgeColor: {r: 0.95, g: 0.35, b: 0.12, a: 1}

@@ -67,10 +67,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2066ae1bd51e0e345bc1b85ff61665fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 30
+  maxHealth: 10
   breakEffect: {fileID: 6937791890296120511, guid: eaaabff480c854841b60b0028c6e2994, type: 3}
   breakEffectLifetime: 3
   breakEffectScale: 0.35
+  flashBrightness: 1.9
+  flashHold: 0.04
+  flashFade: 0.06
   coverLength: 25
   tipWidthRatio: 0.4
 --- !u!1 &2812113188988073871

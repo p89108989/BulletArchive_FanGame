@@ -23,6 +23,9 @@ Shader "STG/ToonBeam"
         _CustomTime ("Custom Time", Float) = 0
         // 半透明版 (例如 Perorozilla 眼睛的光球要透出底下的眼睛)：預設不透明，材質改成 SrcAlpha / OneMinusSrcAlpha、ZWrite 0、Queue 3000 即可
         _Alpha ("Alpha (整體不透明度)", Range(0, 1)) = 1
+        // 外圈淡出 (球用)：輪廓透明、往中心漸層到 _Alpha；值 = 從輪廓往內多寬開始完全不透明 (以正對鏡頭的程度計)，0 = 不淡出。
+        // 用 smoothstep，漸層集中在外圈、中間大片實心 (約 0 / 20 / 80 / 100%)
+        _EdgeFade ("Edge Fade (外圈淡出寬度，0 = 關)", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
         [Toggle] _ZWrite ("ZWrite", Float) = 1
@@ -51,6 +54,7 @@ Shader "STG/ToonBeam"
             float _UseCustomTime;
             float _CustomTime;
             half _Alpha;
+            half _EdgeFade;
         CBUFFER_END
 
         // 長度軸 (單位向量)；設成 (0,0,0) = 球之類沒有長度方向的網格
@@ -171,6 +175,7 @@ Shader "STG/ToonBeam"
                 half4 color = facing < _EdgeSize ? _EdgeColor : _MainColor;
                 color = facing > 1 - coreSize ? _CoreColor : color;
                 color.a *= _Alpha;
+                if (_EdgeFade > 0) color.a *= smoothstep(0, _EdgeFade, facing);
                 return color;
             }
             ENDHLSL
