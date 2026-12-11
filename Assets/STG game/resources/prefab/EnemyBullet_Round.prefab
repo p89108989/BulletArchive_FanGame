@@ -70,7 +70,7 @@ MonoBehaviour:
   speed: 15
   lifeTime: 6
   hitTag: Player
-  damage: 2
+  damage: 1
 --- !u!1001 &1801504045145000773
 PrefabInstance:
   m_ObjectHideFlags: 0

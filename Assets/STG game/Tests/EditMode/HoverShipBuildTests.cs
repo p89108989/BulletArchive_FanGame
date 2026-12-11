@@ -212,19 +212,36 @@ public class HoverShipBuildTests
         SerializedObject attack = Serialized<HoverShipGuidedAttack>(ship);
         Assert.AreEqual(Load(EnergyBoxPath), attack.FindProperty("ammoBoxPrefab").objectReferenceValue);
         Assert.Greater(attack.FindProperty("hitboxes").arraySize, 0);
-        Assert.AreEqual(10, attack.FindProperty("missileCount").intValue);
         Assert.AreEqual(100, attack.FindProperty("shipDamageOnDeviceDestroyed").intValue);
         Assert.AreEqual(30f, attack.FindProperty("attackBuffDuration").floatValue);
 
-        SerializedProperty missiles = attack.FindProperty("missilePrefabs");
-        Assert.AreEqual(5, missiles.arraySize, "the five hovercraft missile models");
-        for (int i = 0; i < missiles.arraySize; i++)
+        // 使用者 2026-12-11 第九輪：只剩一顆巨大的 missile02 (15 傷害、大範圍爆炸)，其他飛彈改成四面八方的拋物線轟炸
+        GuidedMissile big = (GuidedMissile)attack.FindProperty("bigMissilePrefab").objectReferenceValue;
+        Assert.IsNotNull(big);
+        Assert.Greater(big.GetComponentsInChildren<Renderer>(true).Length, 0);
+        Assert.IsNull(big.GetComponentInChildren<Collider>(true), "cannot be shot down");
+        SerializedObject bigSettings = new SerializedObject(big);
+        Assert.AreEqual(15, bigSettings.FindProperty("damage").intValue);
+        Assert.GreaterOrEqual(bigSettings.FindProperty("blastRadius").floatValue, 50f, "a blast you basically cannot outrun");
+        Assert.IsNull(attack.FindProperty("missilePrefabs"), "the ten-missile version is gone");
+
+        HoverShipMissileBarrage barrage = ship.GetComponent<HoverShipMissileBarrage>();
+        Assert.IsNotNull(barrage);
+        Assert.AreEqual(barrage, attack.FindProperty("barrage").objectReferenceValue);
+        SerializedObject rain = new SerializedObject(barrage);
+        Assert.AreEqual(3f, rain.FindProperty("volleyInterval").floatValue);
+        Assert.AreEqual(4, rain.FindProperty("missilesPerVolley").intValue);
+        Assert.AreEqual(2, rain.FindProperty("damage").intValue);
+        Assert.IsNotNull(rain.FindProperty("warningPrefab").objectReferenceValue);
+        Assert.IsNull(rain.FindProperty("fireZonePrefab"), "no burning ground, unlike the mortar");
+        SerializedProperty shells = rain.FindProperty("missilePrefabs");
+        Assert.AreEqual(5, shells.arraySize, "the five hovercraft missile models");
+        for (int i = 0; i < shells.arraySize; i++)
         {
-            GuidedMissile missile = (GuidedMissile)missiles.GetArrayElementAtIndex(i).objectReferenceValue;
-            Assert.IsNotNull(missile);
-            Assert.Greater(missile.GetComponentsInChildren<Renderer>(true).Length, 0);
-            Assert.AreEqual(3, new SerializedObject(missile).FindProperty("damage").intValue);
-            Assert.IsNull(missile.GetComponentInChildren<Collider>(true), "missiles cannot be shot down");
+            ArcProjectile shell = (ArcProjectile)shells.GetArrayElementAtIndex(i).objectReferenceValue;
+            Assert.IsNotNull(shell);
+            Assert.Greater(shell.GetComponentsInChildren<Renderer>(true).Length, 0);
+            Assert.IsTrue(new SerializedObject(shell).FindProperty("alignToPath").boolValue, "nose first along the arc");
         }
 
         EnemyHealth device = (EnemyHealth)attack.FindProperty("devicePrefab").objectReferenceValue;
@@ -258,9 +275,6 @@ public class HoverShipBuildTests
         SerializedObject attack = Serialized<HoverShipGuidedAttack>(Load(ShipPath));
         // 第五輪 (2026-12-11)：出現位置維持第一版，但漂 20 s 才開始追蹤
         Assert.AreEqual(20f, attack.FindProperty("approachTime").floatValue);
-        // 第八輪 (2026-12-11)：改成從左右兩側外面繞上半圓進來，路線變長 = 同樣 20 s 但飛得快
-        Assert.AreEqual(60f, attack.FindProperty("spawnBeyondSide").floatValue);
-        Assert.AreEqual(-5f, attack.FindProperty("cruiseIntoField").floatValue);
 
         EnemyHealth device = (EnemyHealth)attack.FindProperty("devicePrefab").objectReferenceValue;
         WorldHealthBar bar = device.GetComponentInChildren<WorldHealthBar>(true);
@@ -389,35 +403,42 @@ public class HoverShipBuildTests
         Assert.AreEqual(5f, new SerializedObject(net).FindProperty("duration").floatValue, "5 seconds, same as the old fields");
     }
 
-    // 2026-12-11：ex03 的飛彈放大一倍 (7 m → 14 m) 更有壓迫感；尾煙和命中範圍跟著變大
+    // 2026-12-11：轟炸飛彈維持 14 m；第九輪的巨大飛彈是 missile02 再放大 5 倍 (70 m)
     [Test]
-    public void Ex03_GuidedMissilesAreTwiceAsBig()
+    public void Ex03_BarrageMissilesAre14m_TheBigOneIsFiveTimesThat()
     {
-        SerializedProperty missiles = Serialized<HoverShipGuidedAttack>(Load(ShipPath)).FindProperty("missilePrefabs");
-        for (int i = 0; i < missiles.arraySize; i++)
+        GameObject ship = Load(ShipPath);
+        SerializedProperty shells = Serialized<HoverShipMissileBarrage>(ship).FindProperty("missilePrefabs");
+        for (int i = 0; i < shells.arraySize; i++)
         {
-            GuidedMissile missile = (GuidedMissile)missiles.GetArrayElementAtIndex(i).objectReferenceValue;
-            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(missile.gameObject);
-            try
+            Component shell = (Component)shells.GetArrayElementAtIndex(i).objectReferenceValue;
+            Assert.AreEqual(14f, ModelLength(shell.gameObject), 1f, shell.name);
+        }
+        GuidedMissile big = (GuidedMissile)Serialized<HoverShipGuidedAttack>(ship).FindProperty("bigMissilePrefab").objectReferenceValue;
+        Assert.AreEqual(70f, ModelLength(big.gameObject), 3f, big.name);
+        StringAssert.Contains("02", big.name, "missile02");
+        Assert.GreaterOrEqual(new SerializedObject(big).FindProperty("hitRadius").floatValue, 15f);
+    }
+
+    private static float ModelLength(GameObject prefab)
+    {
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        try
+        {
+            Bounds bounds = new Bounds();
+            bool found = false;
+            foreach (MeshRenderer renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
             {
-                Bounds bounds = new Bounds();
-                bool found = false;
-                foreach (MeshRenderer renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
-                {
-                    if (!found) bounds = renderer.bounds;
-                    else bounds.Encapsulate(renderer.bounds);
-                    found = true;
-                }
-                Assert.IsTrue(found, missile.name);
-                Assert.AreEqual(14f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z), 1f, missile.name);
-                ParticleSystem smoke = instance.GetComponentsInChildren<ParticleSystem>(true).First(p => p.name == "Smoke");
-                Assert.GreaterOrEqual(smoke.main.startSize.constantMax, 7f, "smoke grows with the missile");
-                Assert.GreaterOrEqual(new SerializedObject(missile).FindProperty("hitRadius").floatValue, 6f);
+                if (!found) bounds = renderer.bounds;
+                else bounds.Encapsulate(renderer.bounds);
+                found = true;
             }
-            finally
-            {
-                Object.DestroyImmediate(instance);
-            }
+            Assert.IsTrue(found, prefab.name);
+            return Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
         }
     }
 
@@ -455,8 +476,9 @@ public class HoverShipBuildTests
         Assert.AreEqual("SE_Alarm_02", ClipName(alarm, "clip"));
         Assert.AreEqual(0.5f, new SerializedObject(alarm).FindProperty("volume").floatValue, 0.001f, "使用者 2026-12-11 調到 0.5");
         StringAssert.StartsWith("SFX_Obstacles_prop_Electronic_Explosion", ClipName(ship.GetComponent<HoverShipGuidedAttack>(), "deviceBreakSound"));
-        GuidedMissile missile = (GuidedMissile)attack.FindProperty("missilePrefabs").GetArrayElementAtIndex(0).objectReferenceValue;
+        GuidedMissile missile = (GuidedMissile)attack.FindProperty("bigMissilePrefab").objectReferenceValue;
         StringAssert.StartsWith("SFX_Obstacles_Explosion", ClipName(missile, "explosionSound"));
+        StringAssert.StartsWith("SFX_Obstacles_Explosion", ClipName(ship.GetComponent<HoverShipMissileBarrage>(), "landSound"));
         Assert.AreEqual("SFX_Obstacles_Explosion_L_04b", ClipName(ship.GetComponent<EnemyHealth>(), "deathSound"));
     }
 

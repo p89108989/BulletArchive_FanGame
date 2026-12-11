@@ -130,6 +130,7 @@ public class ApacheGunship : MonoBehaviour, ICombatPhaseListener
 
         while (true)
         {
+            while (EnemyCeasefire.Active) yield return null;
             float runStart = Time.time;
             yield return StrikeRun();
             yield return new WaitForSeconds(Mathf.Max(0f, appearInterval - (Time.time - runStart)));

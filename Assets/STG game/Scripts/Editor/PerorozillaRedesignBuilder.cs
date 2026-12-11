@@ -28,7 +28,6 @@ public static class PerorozillaRedesignBuilder
     internal const string EnergyBoxPath = Folder + "/EnergyBox.prefab";
     private const string TurretPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
     // 砲台被打掉時掉能量道具箱的機率 (使用者 2026-12-09)；和醫療箱 (50%) 分開擲，偶爾兩個一起掉
-    private const float TurretEnergyBoxChance = 0.3f;
     private const string WaterBallPath = Folder + "/Boss_WaterBall.prefab";
     private const string RipplePath = Folder + "/Boss_WaterRipple.prefab";
     private const string ChickenPath = Folder + "/Player_Chicken.prefab";
@@ -455,11 +454,7 @@ public static class PerorozillaRedesignBuilder
             return;
         }
 
-        HealPackDrop drop = HealPackBuilder.GetOrAddDrop<EnergyBox>(root);
-        SerializedObject serialized = new SerializedObject(drop);
-        serialized.FindProperty("healPackPrefab").objectReferenceValue = box;
-        serialized.FindProperty("dropChance").floatValue = TurretEnergyBoxChance;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
+        HealPackBuilder.SetTurretDrop(root, box, HealPackBuilder.TurretEnergyBoxChance);
     }
 
     // ---- 道具箱 ----
@@ -480,6 +475,7 @@ public static class PerorozillaRedesignBuilder
             serialized.FindProperty("model").objectReferenceValue = model;
             serialized.FindProperty("energyPerColor").floatValue = BoxEnergyPerColor;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            HealPackBuilder.AddSpawnBeam(root);
             return PrefabUtility.SaveAsPrefabAsset(root, EnergyBoxPath);
         }
         finally

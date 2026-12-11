@@ -21,7 +21,6 @@ public static class HoverShipPrefabBuilder
     private const string RingBlastSound = SfxFolder + "SFX_NitroBomb_Explosion_02.ogg";
     private const string AlarmSound = SfxFolder + "SE_Alarm_02.ogg";
     private const string DeviceBreakSound = SfxFolder + "SFX_Obstacles_prop_Electronic_Explosion_01.ogg";
-    private const string GuidedMissileBoomSound = SfxFolder + "SFX_Obstacles_Explosion_M_01.ogg";
     private const string ShipDeathSound = SfxFolder + "SFX_Obstacles_Explosion_L_04b.ogg";
     // 一直響的聲音：電網要小聲；警報使用者 2026-12-11 定為 0.5
     private const float AlarmVolume = 0.5f;
@@ -64,7 +63,9 @@ public static class HoverShipPrefabBuilder
     private const string DeviceControllerPath = FxFolder + "/HoverShip_GuidedDevice.controller";
     private const string DeviceModelPath = "Assets/STG game/resources/model/Boss_HoverCraft/bundles/Assets/_MX/AddressableAsset/Character/HoverCraft_Missile_GuidedDevice/HoverCraft_Missile_GuidedDevice.glb";
     private const string DeviceClipPrefix = "HoverCraft_Missile_GuidedDevice_";
-    private const string GuidedMissilePathFormat = FxFolder + "/HoverShip_GuidedMissile_0{0}.prefab";
+    // 第九輪 (使用者 2026-12-11)：四面八方的拋物線轟炸用 5 種飛彈 + 正上方一顆 missile02 放大 5 倍的巨大飛彈
+    private const string BarrageMissilePathFormat = FxFolder + "/HoverShip_BarrageMissile_0{0}.prefab";
+    private const string BigMissilePath = FxFolder + "/HoverShip_BigMissile_02.prefab";
     private const string GuidedMissileModelFormat = "Assets/STG game/resources/model/Boss_HoverCraft/bundles/Assets/_MX/NPCs/Wakamo_HoverCraft_Original/Model/Wakamo_HoverCraft_Missile_0{0}_Outline.glb";
     private const string GuidedMissileTexturePath = "Assets/STG game/resources/model/Boss_HoverCraft/bundles/Assets/_MX/NPCs/Wakamo_HoverCraft_Original/Model/Texture/Wakamo_HoverCraft_Missile.png";
     private const string ShieldMaterialFormat = "Assets/STG game/resources/prefab/Perorozilla/ChickenShield_{0}.mat";
@@ -75,7 +76,12 @@ public static class HoverShipPrefabBuilder
     // 2026-12-11 使用者要更有壓迫感：放大一倍 (原本 7 m)，尾煙和命中範圍跟著放大
     private const float GuidedMissileLength = 14f;
     private const float GuidedMissileSmokeScale = 2f;
-    private const float GuidedMissileHitRadius = 6f;
+    private const float BigMissileScale = 5f;
+    private const int BigMissileDamage = 15;
+    private const float BigMissileHitRadius = 15f;
+    // 場地約 116 × 97 m：60 m 的爆炸範圍幾乎蓋住整個場地 = 基本躲不掉
+    private const float BigMissileBlastRadius = 60f;
+    private const float BigMissileExplosionScale = 8f;
     private const string LaneWarningPath = FxFolder + "/HoverShip_LaneWarning.prefab";
     private const string BayMissilePath = FxFolder + "/HoverShip_BayMissile.prefab";
     private const string LaneWarningMaterialPath = FxFolder + "/HoverShip_LaneWarning.mat";
@@ -134,13 +140,14 @@ public static class HoverShipPrefabBuilder
         GroundRingWarning ringWarning = BuildRingWarning();
         AnimatorController controller = BuildController();
         EnemyHealth device = BuildGuidedDevice();
-        GuidedMissile[] guidedMissiles = BuildGuidedMissiles();
+        ArcProjectile[] barrageMissiles = BuildBarrageMissiles();
+        GuidedMissile bigMissile = BuildBigMissile();
 
         GameObject root = new GameObject("Boss_HoverShip");
         try
         {
             BuildShip(root, modelAsset, controller, shell, orb, netNode, net, ringWarning);
-            AddGuidedAttack(root, device, guidedMissiles);
+            AddGuidedAttack(root, device, bigMissile, barrageMissiles);
             AddMissileBay(root);
             AddWakamoGunner(root, controller);
             AddTurretLayer(root, controller);
@@ -512,7 +519,7 @@ public static class HoverShipPrefabBuilder
     }
 
     // ex03：開出場地 + 誘導裝置；船身佔地用受擊判定的大小
-    private static void AddGuidedAttack(GameObject root, EnemyHealth device, GuidedMissile[] missiles)
+    private static void AddGuidedAttack(GameObject root, EnemyHealth device, GuidedMissile bigMissile, ArcProjectile[] barrageMissiles)
     {
         BoxCollider hitbox = root.GetComponentInChildren<BoxCollider>(true);
         Animator animator = root.GetComponentInChildren<Animator>(true);
@@ -520,6 +527,14 @@ public static class HoverShipPrefabBuilder
         AnimationClip back = AssetDatabase.LoadAssetAtPath<AnimationClip>(Exs03BackClipPath);
         HoverShipGuidedAttack attack = root.AddComponent<HoverShipGuidedAttack>();
         LoopingSound alarm = AddLoopingSound(root, AlarmSound, AlarmVolume);
+        HoverShipMissileBarrage barrage = root.AddComponent<HoverShipMissileBarrage>();
+        SetProperties(barrage, s =>
+        {
+            SetArray(s.FindProperty("missilePrefabs"), barrageMissiles);
+            s.FindProperty("warningPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GroundWarningCircle>(WarningPrefabPath);
+            s.FindProperty("explosionPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPrefabPath);
+            Sound(s, "landSound", ShellLandSound, 0.5f, 0.05f);
+        });
         SetProperties(attack, s =>
         {
             s.FindProperty("animator").objectReferenceValue = animator;
@@ -531,7 +546,8 @@ public static class HoverShipPrefabBuilder
             s.FindProperty("deviceDeathEffect").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPrefabPath);
             Sound(s, "deviceBreakSound", DeviceBreakSound, 0.9f, 0f);
             s.FindProperty("alarm").objectReferenceValue = alarm;
-            SetArray(s.FindProperty("missilePrefabs"), missiles);
+            s.FindProperty("bigMissilePrefab").objectReferenceValue = bigMissile;
+            s.FindProperty("barrage").objectReferenceValue = barrage;
             s.FindProperty("ammoBoxPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PerorozillaRedesignBuilder.EnergyBoxPath);
             foreach (ParticleSystem effect in root.GetComponentsInChildren<ParticleSystem>(true))
             {
@@ -700,36 +716,23 @@ public static class HoverShipPrefabBuilder
         return controller;
     }
 
-    // 5 種氣墊船飛彈 (機頭 +Z) 加白煙尾巴，沒有碰撞體 (打不掉)
-    private static GuidedMissile[] BuildGuidedMissiles()
+    // 轟炸用 5 種氣墊船飛彈 (機頭 +Z、白煙尾巴、沿拋物線機頭朝前飛、落地就消失)
+    private static ArcProjectile[] BuildBarrageMissiles()
     {
-        Material material = HoverWakamoPrefabBuilder.TexturedMaterial(FxFolder + "/HoverWakamo_Missile.mat", GuidedMissileTexturePath, Color.white);
-        GameObject explosion = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPrefabPath);
-        GuidedMissile[] missiles = new GuidedMissile[5];
+        ArcProjectile[] missiles = new ArcProjectile[5];
         for (int i = 0; i < missiles.Length; i++)
         {
-            GameObject root = new GameObject("HoverShip_GuidedMissile_0" + (i + 1));
+            GameObject root = BuildMissileModel("HoverShip_BarrageMissile_0" + (i + 1), i + 1, 1f);
             try
             {
-                string modelPath = string.Format(GuidedMissileModelFormat, i + 1);
-                Renderer[] renderers = HoverWakamoPrefabBuilder.AddFittedModel(root.transform, modelPath, GuidedMissileLength, 0f, material, true);
-                if (renderers.Length == 0) Debug.LogWarning("[HoverShipPrefabBuilder] 飛彈模型沒有網格 " + modelPath);
-                foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
-                AddShellSmoke(root.transform);
-                ParticleSystem smoke = root.transform.Find("Smoke").GetComponent<ParticleSystem>();
-                ParticleSystem.MainModule smokeMain = smoke.main;
-                smokeMain.startSizeMultiplier *= GuidedMissileSmokeScale;
-                // 尾煙要從放大後的機尾冒出
-                smoke.transform.localPosition *= GuidedMissileSmokeScale;
-                GuidedMissile missile = root.AddComponent<GuidedMissile>();
-                SetProperties(missile, s =>
+                ArcProjectile projectile = root.AddComponent<ArcProjectile>();
+                SetProperties(projectile, s =>
                 {
-                    s.FindProperty("explosionPrefab").objectReferenceValue = explosion;
-                    s.FindProperty("hitRadius").floatValue = GuidedMissileHitRadius;
-                    // 十顆飛彈會一起炸，minInterval 避免疊成一聲超大爆音
-                    Sound(s, "explosionSound", GuidedMissileBoomSound, 0.6f, 0.08f);
+                    s.FindProperty("alignToPath").boolValue = true;
+                    s.FindProperty("vanishOnLanding").boolValue = true;
+                    s.FindProperty("spinSpeed").floatValue = 0f;
                 });
-                missiles[i] = PrefabUtility.SaveAsPrefabAsset(root, string.Format(GuidedMissilePathFormat, i + 1)).GetComponent<GuidedMissile>();
+                missiles[i] = PrefabUtility.SaveAsPrefabAsset(root, string.Format(BarrageMissilePathFormat, i + 1)).GetComponent<ArcProjectile>();
             }
             finally
             {
@@ -737,6 +740,49 @@ public static class HoverShipPrefabBuilder
             }
         }
         return missiles;
+    }
+
+    // 正上方的巨大飛彈：missile02 放大 5 倍；追到或追蹤時間到都引爆，爆炸幾乎蓋住整個場地
+    private static GuidedMissile BuildBigMissile()
+    {
+        GameObject root = BuildMissileModel("HoverShip_BigMissile_02", 2, BigMissileScale);
+        try
+        {
+            GuidedMissile missile = root.AddComponent<GuidedMissile>();
+            SetProperties(missile, s =>
+            {
+                s.FindProperty("explosionPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPrefabPath);
+                s.FindProperty("explosionScale").floatValue = BigMissileExplosionScale;
+                s.FindProperty("hitRadius").floatValue = BigMissileHitRadius;
+                s.FindProperty("blastRadius").floatValue = BigMissileBlastRadius;
+                s.FindProperty("damage").intValue = BigMissileDamage;
+                Sound(s, "explosionSound", ShipDeathSound, 1f, 0f);
+            });
+            return PrefabUtility.SaveAsPrefabAsset(root, BigMissilePath).GetComponent<GuidedMissile>();
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    // 氣墊船飛彈模型 (長 14 m × scale，沒有碰撞體 = 打不掉) + 跟著放大的白煙尾巴
+    private static GameObject BuildMissileModel(string name, int model, float scale)
+    {
+        Material material = HoverWakamoPrefabBuilder.TexturedMaterial(FxFolder + "/HoverWakamo_Missile.mat", GuidedMissileTexturePath, Color.white);
+        GameObject root = new GameObject(name);
+        string modelPath = string.Format(GuidedMissileModelFormat, model);
+        Renderer[] renderers = HoverWakamoPrefabBuilder.AddFittedModel(root.transform, modelPath, GuidedMissileLength * scale, 0f, material, true);
+        if (renderers.Length == 0) Debug.LogWarning("[HoverShipPrefabBuilder] 飛彈模型沒有網格 " + modelPath);
+        foreach (Collider collider in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
+        AddShellSmoke(root.transform);
+        ParticleSystem smoke = root.transform.Find("Smoke").GetComponent<ParticleSystem>();
+        ParticleSystem.MainModule smokeMain = smoke.main;
+        float smokeScale = GuidedMissileSmokeScale * scale;
+        smokeMain.startSizeMultiplier *= smokeScale;
+        // 尾煙要從放大後的機尾冒出
+        smoke.transform.localPosition *= smokeScale;
+        return root;
     }
 
     private static Bounds RendererBounds(GameObject target)

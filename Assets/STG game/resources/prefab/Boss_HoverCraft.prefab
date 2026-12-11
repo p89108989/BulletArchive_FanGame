@@ -311,7 +311,7 @@ MonoBehaviour:
   range: 150
   length: 7
   hitRadius: 1.2
-  damage: 3
+  damage: 2
   keepVertical: 0
   shotPrefab: {fileID: 476363561006668931, guid: 8bfc60c47a512654496bab398ff2b526, type: 3}
   widthScale: 2.2749999
@@ -401,8 +401,6 @@ MonoBehaviour:
   idleState: Idle
   castDuration: 1.6666667
   runeSpawnDelay: 0.6
-  auraPrefab: {fileID: 8179707376460703891, guid: 631221730ee8a0548a865a656eb7c096, type: 3}
-  playerAuraScale: 0.22222222
   runeSmokePrefab: {fileID: 8725174713992331420, guid: 9dd8f7cb9bab6664f9ca79f9832981f8, type: 3}
   footFieldPrefab: {fileID: 4033345781556266714, guid: b08422a0f69a0c848b03da507940c040, type: 3}
   footFieldRadius: 9

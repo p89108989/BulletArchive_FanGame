@@ -23,6 +23,7 @@ public class HoverShipEx03Tests
         }
         created.Clear();
         foreach (GuidedMissile missile in Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None)) Object.Destroy(missile.gameObject);
+        foreach (ArcProjectile shell in Object.FindObjectsByType<ArcProjectile>(FindObjectsSortMode.None)) Object.Destroy(shell.gameObject);
         foreach (EnergyBox box in Object.FindObjectsByType<EnergyBox>(FindObjectsSortMode.None)) Object.Destroy(box.gameObject);
         foreach (ShieldColorCycler device in Object.FindObjectsByType<ShieldColorCycler>(FindObjectsSortMode.None)) Object.Destroy(device.gameObject);
     }
@@ -121,7 +122,7 @@ public class HoverShipEx03Tests
     // ---- 追蹤飛彈 ----
 
     [UnityTest]
-    public IEnumerator Missile_DriftsSlowly_ThenHomesIn_AndHitsForThree()
+    public IEnumerator Missile_DriftsSlowly_ThenHomesIn_AndHitsForTwo()
     {
         PlayerHealth player = CreatePlayer(new Vector3(30f, 0.31f, 40f), out _);
         GameObject missileObject = Track(new GameObject("Missile"));
@@ -137,65 +138,108 @@ public class HoverShipEx03Tests
         float deadline = Time.time + 5f;
         while (result == null && Time.time < deadline) yield return null;
         Assert.AreEqual(true, result, "homes in and hits");
-        Assert.AreEqual(27, player.CurrentHealth);
+        Assert.AreEqual(28, player.CurrentHealth);
         yield return null;
         Assert.IsTrue(missileObject == null);
     }
 
-    // 第八輪 (使用者 2026-12-11)：飛彈原本平行直直飛下來，改成沿上半圓繞進來 (像被誘導過來)
+    // 第九輪 (使用者 2026-12-11)：巨大飛彈 — 追蹤時間到沒追到也會引爆，爆炸範圍很大 (基本躲不掉)
     [UnityTest]
-    public IEnumerator Missile_AlongAnArc_SweepsOverTheTop_ThenArrivesHeadingDown()
+    public IEnumerator BigMissile_BlowsUpWhenHomingRunsOut_AndTheBlastStillReachesThePlayer()
     {
-        PlayerHealth player = CreatePlayer(new Vector3(0f, 0.31f, 60f), out _);
-        GameObject missileObject = Track(new GameObject("Missile"));
-        GuidedMissile missile = missileObject.AddComponent<GuidedMissile>();
-        missile.LaunchAlongArc(player, new Vector3(-10f, 20f, 0f), new Vector3(10f, 20f, 0f), 0.6f, null);
-        Assert.AreEqual(-10f, missileObject.transform.position.x, 0.5f, "starts at the first end");
+        PlayerHealth player = CreatePlayer(new Vector3(30f, 0.31f, 0f), out _);
+        GuidedMissile missile = CreateBigMissile(new Vector3(0f, 20f, 0f), 50f);
+        bool? result = null;
+        missile.Launch(player, Vector3.zero, 0f, (_, hit) => result = hit);
 
-        yield return new WaitForSeconds(0.3f);
-        Vector3 middle = missileObject.transform.position;
-        Assert.AreEqual(0f, middle.x, 2.5f, "halfway = top of the half circle");
-        Assert.Less(middle.z, -8f, "bulges toward the top of the screen (-Z)");
-        Assert.AreEqual(20f, middle.y, 0.01f, "keeps its height");
-
-        yield return new WaitForSeconds(0.22f);
-        Assert.Greater(missileObject.transform.position.x, 7f, "nearly at the other end");
-        Assert.Greater(missileObject.transform.forward.z, 0.5f, "coming down toward the player when it starts homing");
+        float deadline = Time.time + 2f;
+        while (result == null && Time.time < deadline) yield return null;
+        Assert.AreEqual(true, result, "caught in the blast");
+        Assert.AreEqual(15, player.CurrentHealth, "30 - 15");
     }
 
     [UnityTest]
-    public IEnumerator Ex03_MissilesArchInFromTheSides_OverTheTop_CoveringMoreGround()
+    public IEnumerator BigMissile_BlastMissesAPlayerOutsideTheRadius()
     {
-        PlayerHealth player = CreatePlayer(new Vector3(-100f, 0.31f, 85f), out PlayerStatModifiers stats);
-        HoverShipGuidedAttack attack = CreateShip(out _, out _, 1f);
-        attack.StartCoroutine(attack.Fire(player, stats));
+        PlayerHealth player = CreatePlayer(new Vector3(40f, 0.31f, 0f), out _);
+        GuidedMissile missile = CreateBigMissile(new Vector3(0f, 20f, 0f), 10f);
+        bool? result = null;
+        missile.Launch(player, Vector3.zero, 0f, (_, hit) => result = hit);
 
-        float deadline = Time.time + 3f;
-        GuidedMissile[] missiles = System.Array.Empty<GuidedMissile>();
-        while (missiles.Length == 0 && Time.time < deadline)
+        float deadline = Time.time + 2f;
+        while (result == null && Time.time < deadline) yield return null;
+        Assert.AreEqual(false, result);
+        Assert.AreEqual(30, player.CurrentHealth);
+    }
+
+    // 不會動 (速度 0)、追 0.2 秒就引爆
+    private GuidedMissile CreateBigMissile(Vector3 position, float blastRadius)
+    {
+        GameObject missileObject = Track(new GameObject("BigMissile"));
+        missileObject.SetActive(false);
+        missileObject.transform.position = position;
+        GuidedMissile missile = missileObject.AddComponent<GuidedMissile>();
+        TestUtil.SetField(missile, "startSpeed", 0f);
+        TestUtil.SetField(missile, "maxSpeed", 0f);
+        TestUtil.SetField(missile, "homingLifetime", 0.2f);
+        TestUtil.SetField(missile, "damage", 15);
+        TestUtil.SetField(missile, "blastRadius", blastRadius);
+        missileObject.SetActive(true);
+        return missile;
+    }
+
+    // ---- 四面八方的拋物線轟炸 ----
+
+    private HoverShipMissileBarrage CreateBarrage(GameObject owner, float interval)
+    {
+        GameObject shellPrefab = Track(new GameObject("BarrageShell"));
+        shellPrefab.SetActive(false);
+        shellPrefab.AddComponent<ArcProjectile>();
+        HoverShipMissileBarrage barrage = owner.AddComponent<HoverShipMissileBarrage>();
+        TestUtil.SetField(barrage, "missilePrefabs", new[] { shellPrefab.GetComponent<ArcProjectile>() });
+        TestUtil.SetField(barrage, "volleyInterval", interval);
+        TestUtil.SetField(barrage, "firstVolleyDelay", 0f);
+        TestUtil.SetField(barrage, "flightTime", 0.2f);
+        return barrage;
+    }
+
+    [UnityTest]
+    public IEnumerator Barrage_FourMissilesFromDifferentDirections_EveryInterval_TheFirstOnThePlayer_UntilStopped()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(-50f, 0.31f, 40f), out _);
+        HoverShipMissileBarrage barrage = CreateBarrage(Track(new GameObject("Ship")), 0.5f);
+        List<Vector3> launches = new List<Vector3>();
+        barrage.OnMissileLaunched += (from, to) => launches.Add(from);
+
+        barrage.Begin(player);
+        yield return null;
+        Assert.IsTrue(barrage.IsRunning);
+        Assert.AreEqual(4, launches.Count, "four at once");
+        Vector3 centre = new Vector3(-50.85f, 0f, 39.75f);
+        for (int i = 0; i < launches.Count; i++)
         {
-            yield return null;
-            missiles = Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None);
-        }
-        Assert.AreEqual(10, missiles.Length);
-        foreach (GuidedMissile m in missiles)
-        {
-            float x = m.transform.position.x;
-            Assert.IsTrue(x < -109f || x > 7.3f, "enters from outside the left / right edge " + x);
+            Vector3 a = launches[i] - centre;
+            a.y = 0f;
+            Assert.Greater(a.magnitude, 60f, "from far outside the field");
+            for (int j = i + 1; j < launches.Count; j++)
+            {
+                Vector3 b = launches[j] - centre;
+                b.y = 0f;
+                Assert.Greater(Vector3.Angle(a, b), 45f, "from all around, not one side");
+            }
         }
 
-        Transform first = missiles[0].transform;
-        Vector3 last = first.position;
-        float travelled = 0f;
-        for (float t = 0f; t < 0.45f; t += Time.deltaTime)
-        {
-            yield return null;
-            travelled += Vector3.Distance(first.position, last);
-            last = first.position;
-        }
-        foreach (GuidedMissile m in missiles) Assert.Less(m.transform.position.z, 20f, "halfway: over the top of the screen");
-        // 舊版直線 65 m / 1 s，前 0.45 s 只走 ~29 m
-        Assert.Greater(travelled, 60f, "a longer path in the same time = faster");
+        yield return new WaitForSeconds(0.35f);
+        Assert.AreEqual(28, player.CurrentHealth, "the one aimed at the player hits for 2, the rest land around");
+        Assert.IsNull(Object.FindFirstObjectByType<GroundFireZone>(), "no burning ground");
+
+        yield return new WaitForSeconds(0.3f);
+        Assert.AreEqual(8, launches.Count, "next volley after the interval");
+
+        barrage.Stop();
+        Assert.IsFalse(barrage.IsRunning);
+        yield return new WaitForSeconds(0.7f);
+        Assert.AreEqual(8, launches.Count, "stopped");
     }
 
     [UnityTest]
@@ -262,9 +306,8 @@ public class HoverShipEx03Tests
         TestUtil.SetField(attack, "returnAnimationTime", 0f);
         TestUtil.SetField(attack, "returnDuration", 0.2f);
         TestUtil.SetField(attack, "devicePrefab", devicePrefab.GetComponent<EnemyHealth>());
-        TestUtil.SetField(attack, "missilePrefabs", new[] { missilePrefab.GetComponent<GuidedMissile>() });
+        TestUtil.SetField(attack, "bigMissilePrefab", missilePrefab.GetComponent<GuidedMissile>());
         TestUtil.SetField(attack, "approachTime", approachTime);
-        TestUtil.SetField(attack, "homingStagger", 0f);
         TestUtil.SetField(attack, "ammoBoxPrefab", boxPrefab);
         ship.SetActive(true);
         return attack;
@@ -305,7 +348,18 @@ public class HoverShipEx03Tests
             Assert.IsTrue(p.z < 5f || p.z > 75f, "near the top or bottom edge " + p);
         }
         yield return null;
-        Assert.AreEqual(10, Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None).Length);
+        GuidedMissile[] missiles = Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None);
+        Assert.AreEqual(1, missiles.Length, "one big missile");
+        Vector3 m = missiles[0].transform.position;
+        Assert.AreEqual(-50.85f, m.x, 0.1f, "straight above: centred");
+        Assert.Less(m.z, -60f, "starts outside the top of the screen");
+        Assert.Greater(missiles[0].transform.forward.z, 0.9f, "nose pointing down the screen at the player");
+        // 使用者 2026-12-11：不是停在原地，是慢慢飛進場 (approachTime 30 s 飛 80 m ≈ 2.7 m/s)
+        yield return new WaitForSeconds(0.5f);
+        float moved = missiles[0].transform.position.z - m.z;
+        Assert.Greater(moved, 0.8f, "drifting in");
+        Assert.Less(moved, 2.5f, "slowly");
+        Assert.AreEqual(-50.85f, missiles[0].transform.position.x, 0.1f, "straight down the middle");
 
         EnemyHealth deviceHealth = device.GetComponent<EnemyHealth>();
         // 綠色打藍黃盾只吃一半；盾破那一下多出來的傷害不會穿到本體
@@ -315,7 +369,7 @@ public class HoverShipEx03Tests
         while (!done && Time.time < deadline) yield return null;
 
         Assert.IsTrue(done);
-        Assert.AreEqual(0, Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None).Length, "every missile is gone");
+        Assert.AreEqual(0, Object.FindObjectsByType<GuidedMissile>(FindObjectsSortMode.None).Length, "the big missile is gone");
         Assert.AreEqual(-4f, attack.transform.position.z, 0.01f, "back where it was");
         Assert.AreEqual(900, shipHealth.CurrentHealth, "loses 100");
         Assert.IsTrue(hitbox.enabled);
@@ -339,6 +393,40 @@ public class HoverShipEx03Tests
         Assert.AreEqual(1000, shipHealth.CurrentHealth);
         Assert.IsFalse(stats.Has(PlayerStatKind.Damage, true));
         Assert.IsNull(Object.FindFirstObjectByType<ShieldColorCycler>(), "the device leaves with the missiles");
+    }
+
+    [UnityTest]
+    public IEnumerator Ex03_TheBarrageRainsWhileTheDeviceStands_AndStopsWithIt()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(-100f, 0.31f, 85f), out PlayerStatModifiers stats);
+        HoverShipGuidedAttack attack = CreateShip(out _, out _, 30f);
+        HoverShipMissileBarrage barrage = CreateBarrage(attack.gameObject, 0.2f);
+        TestUtil.SetField(attack, "barrage", barrage);
+        int launched = 0;
+        barrage.OnMissileLaunched += (from, to) => launched++;
+        bool done = false;
+        attack.StartCoroutine(Run(attack.Fire(player, stats), () => done = true));
+
+        yield return new WaitForSeconds(0.1f);
+        Assert.IsFalse(barrage.IsRunning, "not while the ship drives off");
+        float deadline = Time.time + 3f;
+        ShieldColorCycler device = null;
+        while (device == null && Time.time < deadline)
+        {
+            device = Object.FindFirstObjectByType<ShieldColorCycler>();
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.5f);
+        Assert.IsTrue(barrage.IsRunning);
+        Assert.GreaterOrEqual(launched, 8, "a volley of 4 every interval");
+
+        EnemyHealth deviceHealth = device.GetComponent<EnemyHealth>();
+        for (int i = 0; i < 5 && !deviceHealth.IsDead; i++) deviceHealth.TakeDamage(100, AttackColor.Green);
+        yield return null;
+        Assert.IsFalse(barrage.IsRunning, "the device is down: the barrage stops");
+        deadline = Time.time + 3f;
+        while (!done && Time.time < deadline) yield return null;
+        Assert.IsTrue(stats.Has(PlayerStatKind.Damage, true), "barrage hits do not cost the buff; only the big missile does");
     }
 
     // 音效 (使用者 2026-12-11)：誘導裝置出現後警報一直響，機制結束就停；裝置被打掉有爆炸聲
@@ -455,7 +543,7 @@ public class HoverShipEx03Tests
     }
 
     [UnityTest]
-    public IEnumerator Ex03_TheShipRunsOverThePlayerOnce_ForFour()
+    public IEnumerator Ex03_TheShipRunsOverThePlayerOnce_ForThree()
     {
         // 正在船的路線上 (船頭前方)
         PlayerHealth player = CreatePlayer(new Vector3(-50f, 0.31f, 70f), out PlayerStatModifiers stats);
@@ -464,7 +552,7 @@ public class HoverShipEx03Tests
 
         float deadline = Time.time + 2f;
         while (Object.FindFirstObjectByType<ShieldColorCycler>() == null && Time.time < deadline) yield return null;
-        Assert.AreEqual(26, player.CurrentHealth, "4 damage, only once");
+        Assert.AreEqual(27, player.CurrentHealth, "3 damage, only once");
     }
 
     [UnityTest]

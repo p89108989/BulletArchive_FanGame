@@ -186,7 +186,7 @@ public class PeroroMinion : MonoBehaviour
                 yield return null;
             }
 
-            yield return Attack();
+            if (!EnemyCeasefire.Active) yield return Attack();
         }
     }
 

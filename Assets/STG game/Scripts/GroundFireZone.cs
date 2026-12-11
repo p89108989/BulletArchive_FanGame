@@ -8,7 +8,7 @@ public class GroundFireZone : MonoBehaviour
     [Header("Damage")]
     [SerializeField, Min(0.1f), Tooltip("火焰持續多久 (秒)")] private float duration = 5f;
     [SerializeField, Min(0.05f), Tooltip("每隔幾秒扣一次血")] private float tickInterval = 1f;
-    [SerializeField, Min(0), Tooltip("每次扣的血")] private int damage = 2;
+    [SerializeField, Min(0), Tooltip("每次扣的血")] private int damage = 1;
 
     [Header("Visual")]
     [SerializeField, Tooltip("火焰外觀 (依長條的寬與長縮放)，可留空")] private Transform visual;

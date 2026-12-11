@@ -121,7 +121,7 @@ public class HoverShipBrain : MonoBehaviour
         if (stats != null) stats.OnChanged += RefreshArrows;
         SpawnArrows();
 
-        normalReadyAt = Time.time + normalCooldown;
+        normalReadyAt = Time.time + BossPower.Scale(null, normalCooldown);
         ex01ReadyAt = Time.time + firstEx01;
         ex02ReadyAt = Time.time + firstEx02;
         ex03Used = ThresholdsPassed(HealthFraction, ex03HealthThresholds);
@@ -133,6 +133,12 @@ public class HoverShipBrain : MonoBehaviour
         Play(idleState);
         while (true)
         {
+            if (EnemyCeasefire.Active)
+            {
+                yield return null;
+                continue;
+            }
+
             float now = Time.time;
             bool ex03Ready = guidedAttack != null && ThresholdsPassed(HealthFraction, ex03HealthThresholds) > ex03Used;
             switch (Choose(ex03Ready, now >= ex01ReadyAt, now >= ex02ReadyAt, now >= normalReadyAt))
@@ -141,21 +147,21 @@ public class HoverShipBrain : MonoBehaviour
                     yield return Ex03();
                     // 打掉裝置回場扣的血可能又越過下一個門檻：當作這次已經放過，不連放
                     ex03Used = ThresholdsPassed(HealthFraction, ex03HealthThresholds);
-                    normalReadyAt = Mathf.Max(normalReadyAt, Time.time + normalCooldown);
+                    normalReadyAt = Mathf.Max(normalReadyAt, Time.time + BossPower.Scale(null, normalCooldown));
                     break;
                 case Move.Ex01:
                     yield return Ex01();
-                    ex01ReadyAt = Time.time + ex01Cooldown;
+                    ex01ReadyAt = Time.time + BossPower.Scale(null, ex01Cooldown);
                     // 共用砲塔：剛放完 ex01 普通攻擊也要重新冷卻
-                    normalReadyAt = Mathf.Max(normalReadyAt, Time.time + normalCooldown);
+                    normalReadyAt = Mathf.Max(normalReadyAt, Time.time + BossPower.Scale(null, normalCooldown));
                     break;
                 case Move.Ex02:
                     yield return Ex02();
-                    ex02ReadyAt = Time.time + ex02Cooldown;
+                    ex02ReadyAt = Time.time + BossPower.Scale(null, ex02Cooldown);
                     break;
                 case Move.Normal:
                     yield return Normal();
-                    normalReadyAt = Time.time + normalCooldown;
+                    normalReadyAt = Time.time + BossPower.Scale(null, normalCooldown);
                     break;
                 default:
                     yield return null;

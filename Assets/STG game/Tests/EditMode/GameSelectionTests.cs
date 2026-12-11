@@ -72,4 +72,23 @@ public class GameSelectionTests
         Assert.AreEqual(0, selection.BossCount);
         Assert.IsNull(selection.CharacterId);
     }
+
+    // 使用者 2026-12-11：教學模式 (沒有 Boss)；之後一般出擊要清掉教學旗標
+    [Test]
+    public void SelectTutorial_MarksTutorial_AndANormalSelectClearsIt()
+    {
+        selection.SelectTutorial("CH0331");
+        Assert.IsTrue(selection.HasSelection);
+        Assert.IsTrue(selection.IsTutorial);
+        Assert.IsFalse(selection.Loop);
+        Assert.AreEqual(0, selection.BossCount);
+        Assert.AreEqual("CH0331", selection.CharacterId);
+
+        selection.Select("CH0331", new[] { a }, false);
+        Assert.IsFalse(selection.IsTutorial);
+
+        selection.SelectTutorial("CH0331");
+        selection.Clear();
+        Assert.IsFalse(selection.IsTutorial);
+    }
 }

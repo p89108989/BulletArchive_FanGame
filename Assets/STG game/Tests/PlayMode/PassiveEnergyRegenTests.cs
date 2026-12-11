@@ -49,14 +49,15 @@ public class PassiveEnergyRegenTests
         return segments;
     }
 
+    // 使用者 2026-12-11：20 秒回一格 (一格 = 10%) = 每秒 0.5%
     [UnityTest]
-    public IEnumerator Energy_RegeneratesATenthOfASegmentPerSecond_InBothColours()
+    public IEnumerator Energy_RegeneratesOneSegmentEveryTwentySeconds_InBothColours()
     {
         PlayerEnergy energy = CreateEnergy(0f);
         yield return new WaitForSeconds(1f);
 
-        Assert.AreEqual(1f, energy.GetEnergy(BulletPolarity.Blue), 0.15f, "0.1 segment = 1% per second");
-        Assert.AreEqual(1f, energy.GetEnergy(BulletPolarity.Yellow), 0.15f);
+        Assert.AreEqual(0.5f, energy.GetEnergy(BulletPolarity.Blue), 0.08f, "1 segment / 20 s = 0.5% per second");
+        Assert.AreEqual(0.5f, energy.GetEnergy(BulletPolarity.Yellow), 0.08f);
     }
 
     [UnityTest]

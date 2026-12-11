@@ -5087,7 +5087,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   duration: 5
   tickInterval: 1
-  damage: 2
+  damage: 1
   visual: {fileID: 7242978687160931113}
 --- !u!1 &7809393326159072192
 GameObject:

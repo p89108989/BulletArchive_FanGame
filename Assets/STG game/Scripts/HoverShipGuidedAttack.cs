@@ -4,8 +4,9 @@ using UnityEngine;
 
 // 氣墊船 ex03：Wakamo 做完 Exs_03 的開場動作 → 船頭前方 (畫面下方) 出現 0.5 秒路線警示 → 船越開越快衝出畫面，
 // 撞到玩家扣血並推到左右牆邊。船走後玩家可以用整個場地：正中央出現導彈誘導裝置 (會換色的護盾 + 本體)，四個角落各補彈藥箱；
-// 10 顆打不掉的飛彈從很遠的地方飛過來，約 20 秒才進到畫面邊緣，接著一顆接一顆追蹤玩家。
-// 打掉裝置 → 飛彈全部爆掉、Wakamo 從上方開回來時扣血；整段沒被飛彈打到 → 玩家拿到攻擊 buff。
+// 第九輪 (使用者 2026-12-11)：一顆打不掉的巨大飛彈從畫面正上方外面慢慢飛進場，20 秒後到達上緣開始追蹤玩家，引爆是大範圍傷害 (基本躲不掉)；
+// 同時飛彈從四面八方沿拋物線轟炸 (HoverShipMissileBarrage，每 3 秒 4 顆)。
+// 打掉裝置 → 巨大飛彈爆掉、轟炸停止、Wakamo 從上方開回來時扣血；沒被巨大飛彈打到 → 玩家拿到攻擊 buff。
 // 船的位移由這裡控制 (動作檔裡倒船的位移已拿掉，只留 Wakamo 的動作)；離場期間同物件的 EnemyHealth 透過 IDamageGate 擋掉所有傷害
 public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
 {
@@ -27,7 +28,7 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
     [SerializeField, Min(0.05f), Tooltip("從靜止加速到開出畫面花多久 (秒)")] private float exitDuration = 5f;
     [SerializeField, Min(0f), Tooltip("回場時從原位往上 (船尾方向) 多遠開進來 (m)")] private float returnEntryDistance = 180f;
     [SerializeField, Min(0.05f), Tooltip("減速開回原位花多久 (秒)")] private float returnDuration = 7f;
-    [SerializeField, Min(0), Tooltip("船撞到玩家扣多少血 (一趟最多一次)")] private int contactDamage = 4;
+    [SerializeField, Min(0), Tooltip("船撞到玩家扣多少血 (一趟最多一次)")] private int contactDamage = 3;
     [SerializeField, Min(0.01f), Tooltip("把玩家推到牆邊花多久 (秒)")] private float pushDuration = 0.5f;
     [SerializeField, Min(0f), Tooltip("推到離牆多遠 (m)")] private float wallMargin = 4f;
     [SerializeField, Tooltip("船底的浪花特效 (世界座標粒子)：回場瞬移前先關掉，免得沿著瞬移路線噴滿整個場地")] private ParticleSystem[] waterEffects = System.Array.Empty<ParticleSystem>();
@@ -49,13 +50,12 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
     [SerializeField, Tooltip("裝置出現後一直響到機制結束 (或玩家被飛彈打中) 的警報 (LoopingSound)，可留空")] private LoopingSound alarm;
 
     [Header("Missiles")]
-    [SerializeField, Tooltip("飛彈外觀 (輪流使用)")] private GuidedMissile[] missilePrefabs = System.Array.Empty<GuidedMissile>();
-    [SerializeField, Min(1), Tooltip("飛彈數量")] private int missileCount = 10;
-    [SerializeField, Min(0f), Tooltip("飛彈慢慢漂到活動範圍上緣要多久 (秒)，之後才開始追蹤 = 玩家打裝置的時間")] private float approachTime = 20f;
-    [SerializeField, Min(0f), Tooltip("每顆飛彈開始追蹤的間隔 (秒)，一顆接一顆來")] private float homingStagger = 0.35f;
-    [SerializeField, Min(0f), Tooltip("飛彈從活動範圍左右邊緣再往外多遠出現 (m)；越遠半圓越大、飛得越快 (時間固定 approachTime)")] private float spawnBeyondSide = 60f;
-    [SerializeField, Tooltip("追蹤開始時飛彈到達活動範圍上緣再往內多遠 (m)")] private float cruiseIntoField = -5f;
-    [SerializeField, Min(0f), Tooltip("飛彈飛行高度 (m)")] private float missileHeight = 30f;
+    [SerializeField, Tooltip("正上方出現的巨大飛彈 (打不掉)")] private GuidedMissile bigMissilePrefab;
+    [SerializeField, Min(0f), Tooltip("巨大飛彈慢慢飛進場要多久 (秒)，到了才開始追蹤 = 玩家打裝置的時間")] private float approachTime = 20f;
+    [SerializeField, Tooltip("巨大飛彈飛到哪裡開始追蹤：離場地上緣多遠 (m，往畫面內)")] private float bigMissileInset = 10f;
+    [SerializeField, Min(0f), Tooltip("巨大飛彈從開始追蹤的位置再往畫面上方外面多遠出發 (m)")] private float bigMissileEntryDistance = 80f;
+    [SerializeField, Min(0f), Tooltip("巨大飛彈的高度 (m)")] private float missileHeight = 30f;
+    [SerializeField, Tooltip("裝置還在時從四面八方來的拋物線轟炸，可留空")] private HoverShipMissileBarrage barrage;
 
     [Header("Supplies")]
     [SerializeField, Tooltip("彈藥箱")] private GameObject ammoBoxPrefab;
@@ -67,7 +67,8 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
     [SerializeField, Min(0), Tooltip("打掉裝置時 Wakamo 回場扣多少血")] private int shipDamageOnDeviceDestroyed = 100;
     [SerializeField, Min(0f), Tooltip("沒被飛彈打到時攻擊 buff 持續幾秒")] private float attackBuffDuration = 30f;
 
-    private readonly List<GuidedMissile> activeMissiles = new List<GuidedMissile>();
+    private GuidedMissile bigMissile;
+    private bool bigMissileFlying;
     private readonly List<GameObject> spawnedBoxes = new List<GameObject>();
     private bool away;
     private bool playerHitByMissile;
@@ -98,8 +99,10 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
         SpawnAmmoBoxes();
         EnemyHealth device = SpawnDevice();
         SetAlarm(true);
-        LaunchMissiles(player);
-        while (activeMissiles.Count > 0 && device != null && !device.IsDead) yield return null;
+        LaunchBigMissile(player);
+        if (barrage != null) barrage.Begin(player);
+        while (bigMissileFlying && device != null && !device.IsDead) yield return null;
+        if (barrage != null) barrage.Stop();
         SetAlarm(false);
 
         bool deviceDestroyed = device != null && device.IsDead;
@@ -260,37 +263,26 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
         spawnedBoxes.Clear();
     }
 
-    // 飛彈從左右兩側外面出現，沿上半圓 (凸向畫面上方) 繞到上緣沿 X 排開的位置，像被誘導過來 (使用者 2026-12-11)。
-    // 終點在左半邊的從右邊來、右半邊的從左邊來，路線交叉；每顆剛好在開始追的那一刻抵達
-    private void LaunchMissiles(PlayerHealth player)
+    // 從畫面正上方外面出發，機頭朝畫面下方 (+Z)，approachTime 秒等速飛到場地上緣正中央才開始追蹤 (使用者 2026-12-11：要慢慢飛進場)
+    private void LaunchBigMissile(PlayerHealth player)
     {
-        activeMissiles.Clear();
         playerHitByMissile = false;
-        if (missilePrefabs.Length == 0) return;
+        bigMissileFlying = false;
+        if (bigMissilePrefab == null) return;
 
-        float endZ = areaMin.y + cruiseIntoField;
-        float middleX = (areaMin.x + areaMax.x) * 0.5f;
-
-        for (int i = 0; i < missileCount; i++)
-        {
-            GuidedMissile prefab = missilePrefabs[i % missilePrefabs.Length];
-            if (prefab == null) continue;
-
-            float endX = Mathf.Lerp(areaMin.x, areaMax.x, (i + 0.5f) / missileCount);
-            float startX = endX < middleX ? areaMax.x + spawnBeyondSide : areaMin.x - spawnBeyondSide;
-            Vector3 from = new Vector3(startX, missileHeight, endZ);
-            Vector3 to = new Vector3(endX, missileHeight, endZ);
-            float homeDelay = approachTime + homingStagger * i;
-            GuidedMissile missile = Instantiate(prefab, from, Quaternion.identity);
-            missile.gameObject.SetActive(true);
-            activeMissiles.Add(missile);
-            missile.LaunchAlongArc(player, from, to, homeDelay, HandleMissileFinished);
-        }
+        Vector3 arrival = new Vector3((fieldMin.x + fieldMax.x) * 0.5f, missileHeight, fieldMin.y + bigMissileInset);
+        Vector3 start = arrival - Vector3.forward * bigMissileEntryDistance;
+        Vector3 cruise = approachTime > 0f ? (arrival - start) / approachTime : Vector3.zero;
+        bigMissile = Instantiate(bigMissilePrefab, start, Quaternion.LookRotation(Vector3.forward));
+        bigMissile.gameObject.SetActive(true);
+        bigMissileFlying = true;
+        bigMissile.Launch(player, cruise, approachTime, HandleMissileFinished);
     }
 
     private void HandleMissileFinished(GuidedMissile missile, bool hitPlayer)
     {
-        activeMissiles.Remove(missile);
+        bigMissileFlying = false;
+        bigMissile = null;
         if (!hitPlayer) return;
 
         playerHitByMissile = true;
@@ -305,11 +297,10 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
 
     private void DefuseAll()
     {
-        for (int i = activeMissiles.Count - 1; i >= 0; i--)
-        {
-            if (i < activeMissiles.Count && activeMissiles[i] != null) activeMissiles[i].Defuse();
-        }
-        activeMissiles.Clear();
+        if (bigMissile != null) bigMissile.Defuse();
+        bigMissile = null;
+        bigMissileFlying = false;
+        if (barrage != null) barrage.Stop();
     }
 
     private void Play(string state)

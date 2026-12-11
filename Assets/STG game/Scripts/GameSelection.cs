@@ -13,6 +13,7 @@ public class GameSelection : ScriptableObject
     [NonSerialized] private bool hasSelection;
     [NonSerialized] private readonly List<BossProfile> bosses = new List<BossProfile>();
     [NonSerialized] private AudioClip battleMusic;
+    [NonSerialized] private bool tutorial;
 
     public bool HasSelection => hasSelection;
     // 選到的關卡的戰鬥 BGM (出擊時就開始播，戰鬥場景接著播)；沒有指定為 null
@@ -22,6 +23,8 @@ public class GameSelection : ScriptableObject
     // 打完最後一隻是否從頭再來 (無盡模式)
     public bool Loop => loop;
     public int BossCount => bosses.Count;
+    // 教學模式 (標題畫面的「教學」按鈕，使用者 2026-12-11)：沒有 Boss，戰鬥場景改跑教學流程
+    public bool IsTutorial => tutorial;
 
     private void OnEnable()
     {
@@ -43,7 +46,15 @@ public class GameSelection : ScriptableObject
 
         characterId = selectedCharacterId;
         loop = loopBosses;
+        tutorial = false;
         hasSelection = true;
+    }
+
+    // 教學模式：只有角色，沒有 Boss 與 BGM 指定 (用戰鬥場景的預設 BGM)
+    public void SelectTutorial(string selectedCharacterId)
+    {
+        Select(selectedCharacterId, null, false);
+        tutorial = true;
     }
 
     // 第 index 隻要打的 Boss；循環時繞回開頭，不循環且打完了回傳 null
@@ -60,6 +71,7 @@ public class GameSelection : ScriptableObject
         characterId = null;
         battleMusic = null;
         loop = false;
+        tutorial = false;
         hasSelection = false;
     }
 }

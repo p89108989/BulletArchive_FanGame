@@ -5029,7 +5029,7 @@ MonoBehaviour:
   fallGravityScale: 4
   fallHorizontalDrag: 40
   moveSound: {fileID: 2680112835190979784}
-  damage: 2
+  damage: 1
   hitTag: Player
   hitLayers:
     serializedVersion: 2

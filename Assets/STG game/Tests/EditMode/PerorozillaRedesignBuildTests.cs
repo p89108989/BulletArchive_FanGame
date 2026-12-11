@@ -75,6 +75,42 @@ public class PerorozillaRedesignBuildTests
         return bounds;
     }
 
+    // 使用者 2026-12-11：隨機增益道具 —— 撿到攻擊 / 射速 / 移速其中一種 buff 10 秒，一樣用綠色光柱掉下來
+    [Test]
+    public void BuffBox_TenSecondBuff_DropsInWithTheGreenBeam()
+    {
+        GameObject box = Load("Assets/STG game/resources/prefab/HealPack/BuffBox.prefab");
+        BuffBox buff = box.GetComponent<BuffBox>();
+        Assert.IsNotNull(buff);
+        SerializedObject so = Serialized(buff);
+        Assert.AreEqual(10f, so.FindProperty("buffDuration").floatValue);
+        Assert.AreEqual(3, so.FindProperty("kinds").arraySize);
+        Assert.Greater(so.FindProperty("landDelay").floatValue, 0f);
+        Assert.IsNotNull(box.transform.Find("SpawnFx"));
+        Assert.IsNotNull(so.FindProperty("model").objectReferenceValue);
+        Assert.IsTrue(box.GetComponent<SphereCollider>().isTrigger);
+    }
+
+    // 使用者 2026-12-11：彈藥箱掉落也要有醫療包那道綠色光柱，光柱打到地面箱子才出現
+    [Test]
+    public void EnergyBox_DropsInWithTheHealPacksGreenBeam()
+    {
+        GameObject box = Load("Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab");
+        GameObject pack = Load("Assets/STG game/resources/prefab/HealPack/HealPack.prefab");
+        Transform spawn = box.transform.Find("SpawnFx");
+        Assert.IsNotNull(spawn);
+        FxBeamDrop beam = spawn.GetComponent<FxBeamDrop>();
+        Assert.IsNotNull(beam);
+        Material material = new SerializedObject(beam).FindProperty("material").objectReferenceValue as Material;
+        Material packMaterial = new SerializedObject(pack.transform.Find("SpawnFx").GetComponent<FxBeamDrop>()).FindProperty("material").objectReferenceValue as Material;
+        Assert.AreEqual(packMaterial, material, "same green beam as the heal pack");
+
+        float boxDelay = new SerializedObject(box.GetComponent<EnergyBox>()).FindProperty("landDelay").floatValue;
+        float packDelay = new SerializedObject(pack.GetComponent<HealPack>()).FindProperty("landDelay").floatValue;
+        Assert.Greater(boxDelay, 0f);
+        Assert.AreEqual(packDelay, boxDelay, 0.0001f);
+    }
+
     [Test]
     public void EnergyBox_Model_IsUpright()
     {
@@ -251,12 +287,27 @@ public class PerorozillaRedesignBuildTests
     public void Turret_SometimesDropsAnEnergyBox()
     {
         GameObject turret = Load("Assets/STG game/resources/prefab/EnemyTurret.prefab");
-        HealPackDrop energyDrop = System.Array.Find(turret.GetComponents<HealPackDrop>(),
-            d => Serialized(d).FindProperty("healPackPrefab").objectReferenceValue is GameObject item && item.GetComponent<EnergyBox>() != null);
-        Assert.IsNotNull(energyDrop, "a drop that spawns the energy box");
-        Assert.That(Serialized(energyDrop).FindProperty("dropChance").floatValue, Is.InRange(0.05f, 0.95f));
-        Assert.IsTrue(System.Array.Exists(turret.GetComponents<HealPackDrop>(),
-            d => Serialized(d).FindProperty("healPackPrefab").objectReferenceValue is GameObject item && item.GetComponent<HealPack>() != null), "still drops heal packs");
+        // 使用者 2026-12-11：一次擲骰 —— 醫療箱 40%、彈藥箱 20%、增益道具 10%
+        HealPackDrop[] drops = turret.GetComponents<HealPackDrop>();
+        Assert.AreEqual(1, drops.Length, "one roll per turret, not one per item");
+        SerializedProperty table = Serialized(drops[0]).FindProperty("drops");
+        Assert.AreEqual(0.4f, ChanceOf<HealPack>(table), 0.0001f);
+        Assert.AreEqual(0.2f, ChanceOf<EnergyBox>(table), 0.0001f);
+        Assert.AreEqual(0.1f, ChanceOf<BuffBox>(table), 0.0001f);
+    }
+
+    private static float ChanceOf<T>(SerializedProperty table) where T : Component
+    {
+        for (int i = 0; i < table.arraySize; i++)
+        {
+            SerializedProperty entry = table.GetArrayElementAtIndex(i);
+            if (entry.FindPropertyRelative("prefab").objectReferenceValue is GameObject item && item.GetComponent<T>() != null)
+            {
+                return entry.FindPropertyRelative("chance").floatValue;
+            }
+        }
+        Assert.Fail("no drop for " + typeof(T).Name);
+        return 0f;
     }
 
     [Test]

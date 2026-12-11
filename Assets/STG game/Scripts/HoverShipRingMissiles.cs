@@ -17,7 +17,7 @@ public class HoverShipRingMissiles : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("第一區爆炸後隔多久換第二區的警示 (秒)")] private float gapBetween = 0.3f;
 
     [Header("Hit")]
-    [SerializeField, Min(1), Tooltip("命中扣多少血")] private int damage = 4;
+    [SerializeField, Min(1), Tooltip("命中扣多少血")] private int damage = 3;
     [SerializeField, Min(0f), Tooltip("命中後減速幾秒")] private float slowDuration = 10f;
 
     [Header("Visuals")]

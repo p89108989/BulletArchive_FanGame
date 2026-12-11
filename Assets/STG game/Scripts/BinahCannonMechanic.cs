@@ -183,7 +183,7 @@ public class BinahCannonMechanic : MonoBehaviour
 
     private void TryStart()
     {
-        if (health.IsDead) return;
+        if (health.IsDead || EnemyCeasefire.Active) return;
 
         int index = thresholds.Next(health.CurrentHealth, health.MaxHealth);
         if (index < 0) return;

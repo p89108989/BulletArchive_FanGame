@@ -215,7 +215,6 @@ public static class HoverWakamoPrefabBuilder
             s.FindProperty("animator").objectReferenceValue = animator;
             AnimationClip callsign = FindClip("CH0175_Normal_Callsign");
             if (callsign != null) s.FindProperty("castDuration").floatValue = callsign.length;
-            s.FindProperty("auraPrefab").objectReferenceValue = WakamoFxBuilder.BuildAuraBurst();
             s.FindProperty("runeSmokePrefab").objectReferenceValue = WakamoFxBuilder.BuildRuneSmoke();
             GameObject footLightning = AssetDatabase.LoadAssetAtPath<GameObject>(WakamoFxBuilder.FootLightningPath);
             if (footLightning == null) Debug.LogWarning("[HoverWakamoPrefabBuilder] 找不到 " + WakamoFxBuilder.FootLightningPath);
@@ -586,7 +585,7 @@ public static class HoverWakamoPrefabBuilder
     // Wakamo 的紅色子彈 (第一階段、氣墊船上的 Wakamo 共用)
     internal static void ConfigureShooter(SerializedObject s)
     {
-        s.FindProperty("damage").intValue = 3;
+        s.FindProperty("damage").intValue = 2;
         s.FindProperty("shotPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ShotPrefabPath);
         s.FindProperty("widthScale").floatValue = ShotWidthScale;
         s.FindProperty("color").colorValue = ShotRed;

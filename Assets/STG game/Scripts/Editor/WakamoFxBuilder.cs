@@ -12,19 +12,15 @@ public static class WakamoFxBuilder
     public const string SmokePath = Folder + "/Wakamo_MarkSmoke.prefab";
     public const string DetonationPath = Folder + "/Wakamo_Detonation.prefab";
     public const string EmpoweredTrailPath = Folder + "/Wakamo_EmpoweredTrail.prefab";
-    public const string AuraBurstPath = Folder + "/Wakamo_AuraBurst.prefab";
     public const string RuneSmokePath = Folder + "/Wakamo_RuneSmoke.prefab";
     public const string StatusArrowsPath = Folder + "/StatusArrows.prefab";
     public const string DebuffOrbPath = Folder + "/Wakamo_DebuffOrb.prefab";
     // 原本氣墊船電場 (HoverShip_ElectricField) 的視覺搬過來的 (2026-12-11)，沒有建置程式，直接用這個 Prefab
     public const string FootLightningPath = Folder + "/Wakamo_FootLightning.prefab";
-    private const string FlameMaterialPath = Folder + "/Wakamo_AuraFlame.mat";
-    private const string FlameTexturePath = Folder + "/Textures/Wakamo_FlameTongue.png";
     private const string ChevronMaterialPath = Folder + "/StatusChevron.mat";
     private const string ChevronTexturePath = "Assets/STG game/resources/UI/StatusIcons/StatusChevron.png";
     private static readonly Color BuffGold = new Color(1f, 0.8f, 0.25f, 1f);
     private static readonly Color DebuffRed = new Color(1f, 0.2f, 0.2f, 1f);
-    private static readonly Color AuraFlash = new Color(1f, 0.35f, 0.4f, 1f);
     private static readonly Color RuneSmokeRed = new Color(0.8f, 0.08f, 0.1f, 0.7f);
     private static readonly Color TrailCore = new Color(1f, 0.12f, 0.08f, 0.85f);
     private static readonly Color TrailSwirl = new Color(1f, 0.2f, 0.15f, 0.9f);
@@ -151,136 +147,6 @@ public static class WakamoFxBuilder
         noise.scrollSpeed = 1f;
 
         return Save(root, EmpoweredTrailPath);
-    }
-
-    // HoverCraft 溢傷機制開場的爆氣 (參考使用者影片 2026-12-10 16-26-33 約 7 秒)：
-    // 使用者 2026-12-10 第三輪：不是緞帶，是火焰的焰尾 (截圖 1：一條條紅色實心火舌在身邊竄動、尖端勾起來甩開)。
-    // 用畫好的火舌貼圖 (紅色外焰 + 淺色內焰，尖端往一邊勾)，粒子由下往上竄、左右擾動、邊竄邊變細淡掉：
-    // 炸開時一圈大火舌往外往上噴 + 中心一閃；之後火舌一直從腳邊往上竄 (機制結束時收掉)，再飄一些火星。
-    // 尺寸以 Boss 版 Wakamo (12 倍) 為準；全部 Local + Hierarchy 縮放，掛在玩家身上時整組一起縮
-    public static GameObject BuildAuraBurst()
-    {
-        GameObject explosion = AssetDatabase.LoadAssetAtPath<GameObject>(ExplosionPath);
-        Material sparks = ChildMaterial(explosion, "Sparks");
-        Material flame = BuildFlameMaterial(ChildMaterial(explosion, "Smoke"));
-
-        GameObject root = new GameObject("Wakamo_AuraBurst");
-        // 爆開：一圈大火舌往外往上噴
-        ParticleSystem burst = root.AddComponent<ParticleSystem>();
-        SetupFlameTongues(burst, flame, false, new ParticleSystem.MinMaxCurve(0.45f, 0.7f), new Vector2(4f, 6f), new Vector2(9f, 13f), 28);
-        AddBurst(burst, 22);
-        // 火舌 Billboard 以中心定位：放在半個火舌高的地方，下半截才不會被地板 (y ≈ 0.3) 蓋住
-        SetRing(burst, 2.5f, 5f);
-        ParticleSystem.VelocityOverLifetimeModule blast = burst.velocityOverLifetime;
-        blast.enabled = true;
-        blast.space = ParticleSystemSimulationSpace.Local;
-        // 三軸要同一種模式 (都是兩值隨機)，混用時 Unity 整個速度不作用
-        blast.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-        blast.y = new ParticleSystem.MinMaxCurve(14f, 22f);
-        blast.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-        blast.radial = new ParticleSystem.MinMaxCurve(10f, 16f);
-
-        // 中心一閃
-        ParticleSystem flash = NewChild(root, "Flash");
-        SetupAuraSystem(flash, sparks, AuraFlash, false, new ParticleSystem.MinMaxCurve(0.2f), new ParticleSystem.MinMaxCurve(14f), new ParticleSystem.MinMaxCurve(0f), 1);
-        AddBurst(flash, 1);
-        ParticleSystem.ShapeModule flashShape = flash.shape;
-        flashShape.enabled = false;
-        flash.transform.localPosition = new Vector3(0f, 8f, 0f);
-
-        // 之後一直從腳邊竄上來的火舌 (焰尾)
-        ParticleSystem tongues = NewChild(root, "Tongues");
-        SetupFlameTongues(tongues, flame, true, new ParticleSystem.MinMaxCurve(0.5f, 0.85f), new Vector2(3f, 4.5f), new Vector2(7f, 10f), 40);
-        ParticleSystem.EmissionModule rate = tongues.emission;
-        rate.rateOverTime = 26f;
-        SetRing(tongues, 2.8f, 4f);
-        ParticleSystem.VelocityOverLifetimeModule rise = tongues.velocityOverLifetime;
-        rise.enabled = true;
-        rise.space = ParticleSystemSimulationSpace.Local;
-        rise.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-        rise.y = new ParticleSystem.MinMaxCurve(9f, 15f);
-        rise.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-        rise.orbitalY = new ParticleSystem.MinMaxCurve(1.5f);
-
-        // 火星：小亮點往上飄
-        ParticleSystem embers = NewChild(root, "Embers");
-        SetupAuraSystem(embers, sparks, AuraFlash, true, new ParticleSystem.MinMaxCurve(0.6f, 1f), new ParticleSystem.MinMaxCurve(0.3f, 0.6f),
-            new ParticleSystem.MinMaxCurve(0f), 30);
-        ParticleSystem.EmissionModule emberRate = embers.emission;
-        emberRate.rateOverTime = 12f;
-        SetRing(embers, 3f, 1f);
-        ParticleSystem.VelocityOverLifetimeModule float_ = embers.velocityOverLifetime;
-        float_.enabled = true;
-        float_.space = ParticleSystemSimulationSpace.Local;
-        float_.x = new ParticleSystem.MinMaxCurve(-2f, 2f);
-        float_.y = new ParticleSystem.MinMaxCurve(10f, 16f);
-        float_.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
-
-        return Save(root, AuraBurstPath);
-    }
-
-    // 火舌材質：沿用煙霧的半透明粒子材質 (alpha blend)，貼圖換成火舌 (顏色畫在貼圖裡，粒子顏色只管淡出)
-    private static Material BuildFlameMaterial(Material source)
-    {
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(FlameMaterialPath);
-        if (material == null)
-        {
-            material = source != null ? new Material(source) : new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            AssetDatabase.CreateAsset(material, FlameMaterialPath);
-        }
-        else if (source != null)
-        {
-            material.shader = source.shader;
-            material.CopyPropertiesFromMaterial(source);
-        }
-
-        material.SetTexture("_BaseMap", LoadClampedTexture(FlameTexturePath));
-        material.SetColor("_BaseColor", Color.white);
-        EditorUtility.SetDirty(material);
-        return material;
-    }
-
-    // 一條條直立的火舌 (Billboard，貼圖尖端朝上)：寬 widthRange、高 heightRange；竄的時候左右擾動、慢慢變細、最後淡掉
-    private static void SetupFlameTongues(ParticleSystem ps, Material material, bool loop, ParticleSystem.MinMaxCurve lifetime,
-        Vector2 widthRange, Vector2 heightRange, int maxParticles)
-    {
-        SetupAuraSystem(ps, material, Color.white, loop, lifetime, new ParticleSystem.MinMaxCurve(1f), new ParticleSystem.MinMaxCurve(0f), maxParticles);
-        ParticleSystem.MainModule main = ps.main;
-        main.startSize3D = true;
-        main.startSizeX = new ParticleSystem.MinMaxCurve(widthRange.x, widthRange.y);
-        main.startSizeY = new ParticleSystem.MinMaxCurve(heightRange.x, heightRange.y);
-        main.startSizeZ = new ParticleSystem.MinMaxCurve(1f);
-        // 微微歪一點就好，轉太多火舌會倒過來
-        main.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
-
-        ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
-        Gradient solid = new Gradient();
-        solid.SetKeys(
-            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.75f, 0.6f, 0.6f), 1f) },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(1f, 0.65f), new GradientAlphaKey(0f, 1f) });
-        fade.color = solid;
-
-        // 竄起來的時候變細 (X 縮) 而高度變化不大 → 像火舌甩出去的尾巴
-        ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
-        size.enabled = true;
-        size.separateAxes = true;
-        size.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.35f));
-        size.y = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.15f));
-        size.z = new ParticleSystem.MinMaxCurve(1f);
-
-        ParticleSystem.NoiseModule noise = ps.noise;
-        noise.enabled = true;
-        noise.separateAxes = true;
-        noise.strengthX = 3f;
-        noise.strengthY = 1f;
-        noise.strengthZ = 3f;
-        noise.frequency = 0.6f;
-        noise.scrollSpeed = 2f;
-        noise.damping = true;
-
-        ParticleSystem.RotationOverLifetimeModule sway = ps.rotationOverLifetime;
-        sway.enabled = true;
-        sway.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
     }
 
     // 狀態箭頭 (使用者 2026-12-10 第三輪，參考撿 buff 的影片：金色 ^^ 箭頭在角色周圍往上飄)：

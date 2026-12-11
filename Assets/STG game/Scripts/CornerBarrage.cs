@@ -63,7 +63,7 @@ public class CornerBarrage : MonoBehaviour, ICombatPhaseListener
         WaitForSeconds wait = new WaitForSeconds(interval);
         while (true)
         {
-            if (!isPaused) FireDiagonalPair();
+            if (!isPaused && !EnemyCeasefire.Active) FireDiagonalPair();
             yield return wait;
         }
     }

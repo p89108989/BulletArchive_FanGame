@@ -42,9 +42,13 @@ public class CharacterInfoPanelTests
         return profile;
     }
 
+    // CreatePanel 建出來的射速 / 火力方塊
+    private Image[] blocks;
+    private Image[] powerBlocks;
+
     private static CharacterWeaponStats TokiStats() => new CharacterWeaponStats
     {
-        shotMode = PlayerShotMode.Volley, shotsPerSecond = 4f, volleyCount = 3, volleyShotInterval = 0.1f, volleyCooldown = 0.9f,
+        shotMode = PlayerShotMode.Volley, shotsPerSecond = 4f, shotDamage = 3, volleyCount = 3, volleyShotInterval = 0.1f, volleyCooldown = 0.9f,
     };
 
     private static Text NewText(Transform parent, string name)
@@ -70,12 +74,19 @@ public class CharacterInfoPanelTests
         GameObject placeholder = new GameObject("Placeholder", typeof(RectTransform));
         placeholder.transform.SetParent(normal.transform, false);
 
-        Image[] blocks = new Image[5];
+        blocks = new Image[5];
         for (int i = 0; i < blocks.Length; i++)
         {
             GameObject block = new GameObject("Block" + i, typeof(RectTransform));
             block.transform.SetParent(normal.transform, false);
             blocks[i] = block.AddComponent<Image>();
+        }
+        powerBlocks = new Image[5];
+        for (int i = 0; i < powerBlocks.Length; i++)
+        {
+            GameObject block = new GameObject("Power" + i, typeof(RectTransform));
+            block.transform.SetParent(normal.transform, false);
+            powerBlocks[i] = block.AddComponent<Image>();
         }
 
         Button[] buttons = new Button[2];
@@ -94,6 +105,7 @@ public class CharacterInfoPanelTests
         TestUtil.SetField(panel, "placeholder", placeholder);
         TestUtil.SetField(panel, "weaponText", NewText(normal.transform, "Weapon"));
         TestUtil.SetField(panel, "rateBlocks", blocks);
+        TestUtil.SetField(panel, "powerBlocks", powerBlocks);
         TestUtil.SetField(panel, "skillButtons", buttons);
         TestUtil.SetField(panel, "skillNames", names);
         TestUtil.SetField(panel, "descriptionText", NewText(normal.transform, "Description"));
@@ -111,6 +123,7 @@ public class CharacterInfoPanelTests
         Assert.AreEqual(3, CharacterInfoPanel.FireRateBlocks(2.73f, 0.8f, 5));
         Assert.AreEqual(5, CharacterInfoPanel.FireRateBlocks(99f, 0.8f, 5), "capped");
         Assert.AreEqual(1, CharacterInfoPanel.FireRateBlocks(0.1f, 0.8f, 5), "at least one");
+        Assert.AreEqual(5, CharacterInfoPanel.FireRateBlocks(8f, 1.6f, 5), "the same rounding turns damage into power blocks");
     }
 
     [UnityTest]
@@ -123,6 +136,10 @@ public class CharacterInfoPanelTests
         Assert.IsTrue(panel.gameObject.activeSelf);
         Assert.AreEqual("AR", panel.WeaponLabel);
         Assert.AreEqual(3, panel.LitBlocks);
+        // 使用者 2026-12-11：新增火力 (每發傷害)，一樣用方塊表示
+        Assert.AreEqual(2, panel.LitPowerBlocks, "3 damage a shot");
+        Assert.AreEqual(blocks[0].color, powerBlocks[1].color, "lit like the fire-rate blocks");
+        Assert.AreNotEqual(powerBlocks[1].color, powerBlocks[2].color, "the rest stay dim");
         Assert.AreEqual(0, panel.SelectedSkill, "F first");
         Assert.AreEqual("F skill text", panel.Description);
         Assert.IsTrue(panel.IsShowingPlaceholder, "no video recorded yet");

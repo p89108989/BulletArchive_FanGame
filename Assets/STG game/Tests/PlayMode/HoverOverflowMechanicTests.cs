@@ -110,14 +110,12 @@ public class HoverOverflowMechanicTests
     }
 
     [UnityTest]
-    public IEnumerator Begin_PlaysTheCallsignIntro_AuraOnBossAndPlayer_ThenRunesRiseFromRedSmoke()
+    public IEnumerator Begin_PlaysTheCallsignIntro_MarksThePlayer_ThenRunesRiseFromRedSmoke()
     {
         PlayerHealth player = CreatePlayer(out PlayerStatModifiers stats);
         EnemyHealth boss = CreateBoss();
         HoverOverflowMechanic mechanic = CreateMechanic(boss, player, stats, 5f);
-        GameObject aura = Track(new GameObject("Aura"));
         GameObject smoke = Track(new GameObject("RuneSmoke"));
-        TestUtil.SetField(mechanic, "auraPrefab", aura);
         TestUtil.SetField(mechanic, "runeSmokePrefab", smoke);
         TestUtil.SetField(mechanic, "bombMarkPrefab", Track(new GameObject("Mark")));
         TestUtil.SetField(mechanic, "castDuration", 0.4f);
@@ -130,12 +128,7 @@ public class HoverOverflowMechanicTests
 
         Assert.IsTrue(mechanic.IsRunning);
         Assert.IsTrue(mechanic.IsCasting, "Wakamo is performing");
-        Assert.AreEqual(0, mechanic.Runes.Count, "runes appear after the aura burst");
-        Transform bossAura = boss.transform.Find("Aura");
-        Transform playerAura = player.transform.Find("Aura");
-        Assert.IsNotNull(bossAura);
-        Assert.IsNotNull(playerAura);
-        Assert.AreEqual(2f / 9f, playerAura.lossyScale.x / bossAura.lossyScale.x, 0.01f, "the player's copy: a third, then another third off");
+        Assert.AreEqual(0, mechanic.Runes.Count, "runes appear after the cast delay");
         Transform mark = player.transform.Find("Mark");
         Assert.IsNotNull(mark);
         Assert.LessOrEqual(mark.position.y - player.transform.position.y, 1.5f, "the bomb sits near the floor, not on the head");

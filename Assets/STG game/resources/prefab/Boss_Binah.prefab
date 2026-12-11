@@ -11397,7 +11397,7 @@ MonoBehaviour:
   warningDuration: 1
   fireDuration: 0.8
   sweepStart: 0.05
-  damage: 3
+  damage: 2
   beamWidth: 12
   chargeSound:
     clip: {fileID: 8300000, guid: 8ae14fc6c2da4b144b27587ce43378e9, type: 3}
@@ -11464,7 +11464,7 @@ MonoBehaviour:
   diveDuration: 0.8
   buriedDepth: 35
   buriedPitch: 25
-  damage: 5
+  damage: 4
   chargeSound:
     clip: {fileID: 8300000, guid: b4d03c98932ff174c8d48887a8d89db6, type: 3}
     volume: 0.8

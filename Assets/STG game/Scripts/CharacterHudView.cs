@@ -15,6 +15,7 @@ public class CharacterHudView : MonoBehaviour
     [SerializeField, Tooltip("Q 特殊技能卡的圖示")] private Image specialIcon;
     [SerializeField, Tooltip("Q 特殊技能卡的名稱，可留空")] private Text specialName;
     [SerializeField, Tooltip("Q 發動時的角色特寫，可留空")] private SkillCutIn cutIn;
+    [SerializeField, Tooltip("左上的技能對話框 (換 F 大招台詞)，留空時自動找 HUD 底下的")] private SkillDialogUI skillDialog;
 
     // 玩家的 PlayerLoadout 在 Awake 選好角色，這裡 Start 才讀
     private void Start()
@@ -25,6 +26,7 @@ public class CharacterHudView : MonoBehaviour
             if (player != null) loadout = player.GetComponentInParent<PlayerLoadout>();
         }
 
+        if (skillDialog == null) skillDialog = GetComponentInChildren<SkillDialogUI>(true);
         if (loadout != null) Apply(loadout.Profile);
     }
 
@@ -39,6 +41,7 @@ public class CharacterHudView : MonoBehaviour
         SetText(specialName, profile.SpecialName);
         if (cutIn != null && profile.CutInTexture != null) cutIn.SetFace(profile.CutInTexture, profile.CutInRect);
         if (cutIn != null && profile.CutInTint.a > 0f) cutIn.SetTint(profile.CutInTint);
+        if (skillDialog != null) skillDialog.SetBurstLine(profile.BurstLine);
     }
 
     private static void SetSprite(Image image, Sprite sprite)

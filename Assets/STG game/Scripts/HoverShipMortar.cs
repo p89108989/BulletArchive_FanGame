@@ -17,7 +17,7 @@ public class HoverShipMortar : MonoBehaviour
 
     [Header("Damage")]
     [SerializeField, Min(0.5f), Tooltip("爆炸半徑 (m)")] private float strikeRadius = 7f;
-    [SerializeField, Min(1), Tooltip("命中扣多少血")] private int damage = 3;
+    [SerializeField, Min(1), Tooltip("命中扣多少血")] private int damage = 2;
     [SerializeField, Min(0f), Tooltip("其他幾發離玩家最近多遠 (m)")] private float spreadMin = 16f;
     [SerializeField, Min(0f), Tooltip("其他幾發離玩家最遠多遠 (m)")] private float spreadMax = 34f;
     [SerializeField, Tooltip("落點範圍 (X / Z) 最小角")] private Vector2 areaMin = new Vector2(-109f, -9f);

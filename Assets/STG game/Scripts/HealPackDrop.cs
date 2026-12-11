@@ -1,12 +1,19 @@
 using UnityEngine;
 
-// 掛在會掉道具的敵人 (砲台) 上：被玩家打倒時依機率在「玩家附近」掉一個道具 (醫療箱、能量道具箱)，不是在敵人原地；
-// 落點在玩家周圍 minDistance ~ maxDistance 公尺、場地範圍內。系統直接清掉的 (Demolish，例如進入 Boss 戰) 不掉
+// 掛在會掉道具的敵人 (砲台) 上：被玩家打倒時擲一次骰，依掉落表最多掉一個道具 (醫療箱、彈藥箱、增益道具)，
+// 掉在「玩家附近」而不是敵人原地；落點在玩家周圍 minDistance ~ maxDistance 公尺、場地範圍內。
+// 系統直接清掉的 (Demolish，例如進入 Boss 戰) 不掉
 [RequireComponent(typeof(EnemyHealth))]
 public class HealPackDrop : MonoBehaviour
 {
-    [SerializeField, Tooltip("掉落的道具 Prefab (醫療箱、能量道具箱…)；一個砲台可以掛好幾個，各自擲機率")] private GameObject healPackPrefab;
-    [SerializeField, Range(0f, 1f), Tooltip("掉落機率")] private float dropChance = 0.5f;
+    [System.Serializable]
+    public struct Drop
+    {
+        [Tooltip("掉落的道具 Prefab")] public GameObject prefab;
+        [Range(0f, 1f), Tooltip("掉這個的機率 (整張表加起來不超過 1，剩下的 = 不掉)")] public float chance;
+    }
+
+    [SerializeField, Tooltip("掉落表：只擲一次骰，最多掉一個 (例：醫療箱 0.4、彈藥箱 0.2、增益道具 0.1 → 30% 不掉)")] private Drop[] drops = System.Array.Empty<Drop>();
     [SerializeField, Tooltip("玩家，留空時自動抓 Tag 為 Player 的角色")] private Transform player;
 
     [Header("Placement")]
@@ -39,12 +46,26 @@ public class HealPackDrop : MonoBehaviour
 
     private void HandleKilled()
     {
-        if (healPackPrefab == null || player == null || Random.value >= dropChance) return;
+        if (player == null) return;
+        int index = PickDrop(Random.value, drops);
+        if (index < 0 || drops[index].prefab == null) return;
 
         Vector3 spot = PickSpot(player.position, minDistance, maxDistance, areaMin, areaMax);
         spot.y = groundHeight;
-        GameObject pack = Instantiate(healPackPrefab, spot, Quaternion.identity);
+        GameObject pack = Instantiate(drops[index].prefab, spot, Quaternion.identity);
         pack.SetActive(true);
+    }
+
+    // roll (0~1) 依序落在哪一格的機率範圍內；超過全部加總 = -1 (不掉)
+    public static int PickDrop(float roll, Drop[] table)
+    {
+        float cumulative = 0f;
+        for (int i = 0; i < table.Length; i++)
+        {
+            cumulative += table[i].chance;
+            if (roll < cumulative) return i;
+        }
+        return -1;
     }
 
     // 玩家周圍隨機一點；超出場地就夾回場地內 (玩家貼牆時落點會比較近，但一定在場內)

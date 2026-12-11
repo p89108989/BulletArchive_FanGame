@@ -16,6 +16,8 @@ public class SkillDialogUI : MonoBehaviour
 
     private float hideAt;
 
+    public string BurstLine => burstLine;
+
     private void Awake()
     {
         if (playerLaser == null)
@@ -42,6 +44,12 @@ public class SkillDialogUI : MonoBehaviour
     private void Update()
     {
         if (panel != null && panel.activeSelf && Time.time >= hideAt) panel.SetActive(false);
+    }
+
+    // 依這場的角色換 F 大招台詞 (CharacterHudView 呼叫)；空字串保留原本的
+    public void SetBurstLine(string line)
+    {
+        if (!string.IsNullOrEmpty(line)) burstLine = line;
     }
 
     public void Show(string line)

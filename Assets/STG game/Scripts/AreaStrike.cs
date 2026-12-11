@@ -44,7 +44,7 @@ public class AreaStrike : MonoBehaviour
 
     [Header("Damage")]
     [SerializeField, Tooltip("判定命中的目標 Tag")] private string hitTag = "Player";
-    [SerializeField, Tooltip("命中後造成的傷害值")] private int damage = 2;
+    [SerializeField, Tooltip("命中後造成的傷害值")] private int damage = 1;
     [SerializeField, Tooltip("判定時偵測的 Layer")] private LayerMask hitLayers = ~0;
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");

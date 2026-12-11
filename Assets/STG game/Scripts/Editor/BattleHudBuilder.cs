@@ -372,7 +372,7 @@ public static class BattleHudBuilder
     // ── 左下：角色頭像卡 + 血條 ──────────────────────────────────────────────────
     // 頭像卡沿用蔚藍檔案技能卡的平行四邊形底 (Combat_CardBg_EX) 當遮罩，角色立繪只顯示在卡片形狀內；
     // 血條是蔚藍檔案的角色血條 (深藍底、白色殘影、萊姆綠血量、3 條分隔線 = 4 格)，下緣切齊頭像卡往右延伸
-    private const string PortraitPath = "Assets/STG game/resources/model/BattleUI/02_Tactics/01_Character/Skill_Portrait_CH0331.png";
+    internal const string PortraitPath = "Assets/STG game/resources/model/BattleUI/02_Tactics/01_Character/Skill_Portrait_CH0331.png";
     public static readonly Vector2 CardSize = new Vector2(Ba(246f), Ba(203f));
     private const float BottomLeftMargin = 24f;
     // 平行四邊形卡片的下緣右端約在卡寬的 90% 處，血條從這裡接出去
@@ -559,7 +559,7 @@ public static class BattleHudBuilder
         }
     }
 
-    private static Sprite LoadSpriteFile(string path)
+    internal static Sprite LoadSpriteFile(string path)
     {
         TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
         if (importer == null)
@@ -1144,6 +1144,7 @@ public static class BattleHudBuilder
         settings.FindProperty("specialIcon").objectReferenceValue = FindComponent<Image>(hud.transform, "BottomRight/SkillCards/Card_Drone/Card/Icon");
         settings.FindProperty("specialName").objectReferenceValue = FindComponent<Text>(hud.transform, "BottomRight/SkillCards/Card_Drone/Card/Label_Name");
         settings.FindProperty("cutIn").objectReferenceValue = hud.GetComponentInChildren<SkillCutIn>(true);
+        settings.FindProperty("skillDialog").objectReferenceValue = hud.GetComponentInChildren<SkillDialogUI>(true);
         settings.ApplyModifiedPropertiesWithoutUndo();
         return view;
     }
@@ -1409,7 +1410,7 @@ public static class BattleHudBuilder
         return text;
     }
 
-    private static Sprite Sprite(string atlas, string name)
+    internal static Sprite Sprite(string atlas, string name)
     {
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(AtlasFolder + atlas + ".png"))
         {

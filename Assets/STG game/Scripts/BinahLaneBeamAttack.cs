@@ -41,7 +41,7 @@ public class BinahLaneBeamAttack : MonoBehaviour
     [SerializeField, Range(0f, 1f), Tooltip("掃射開始時光炮已經打到長條的多少比例 (從 Binah 腳下附近開始)")] private float sweepStart = 0.05f;
 
     [Header("Damage")]
-    [SerializeField, Min(0), Tooltip("被光炮打中扣的血 (整次攻擊只扣一次)")] private int damage = 3;
+    [SerializeField, Min(0), Tooltip("被光炮打中扣的血 (整次攻擊只扣一次)")] private int damage = 2;
     [SerializeField, Min(0.1f), Tooltip("光炮外觀的粗細 (m)")] private float beamWidth = 12f;
 
     [Header("Sound")]
@@ -103,7 +103,7 @@ public class BinahLaneBeamAttack : MonoBehaviour
             yield return Attack();
 
             float elapsed = 0f;
-            while (elapsed < interval)
+            while (elapsed < BossPower.Scale(null, interval))
             {
                 if (reposition == null || !reposition.IsMoving) elapsed += Time.deltaTime;
                 yield return null;

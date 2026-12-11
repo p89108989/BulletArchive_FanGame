@@ -76,7 +76,7 @@ public class EnemyBulletSpawner : MonoBehaviour, ICombatPhaseListener
 
     private bool CanFire()
     {
-        return !isPaused && spawnPoints != null && spawnPoints.Length > 0 && target != null && bulletPrefab != null;
+        return !isPaused && !EnemyCeasefire.Active && spawnPoints != null && spawnPoints.Length > 0 && target != null && bulletPrefab != null;
     }
 
     // 同時齊射：挑出 turretsPerVolley 座還在的砲台一起開火；繞完一圈都不夠就只用剩下的
@@ -128,8 +128,17 @@ public class EnemyBulletSpawner : MonoBehaviour, ICombatPhaseListener
     // 一組瞄準玩家的扇形：發數、夾角每組隨機，每一發的顏色各自隨機
     private void FireFrom(Transform spawnPoint)
     {
-        int min = Mathf.Max(1, bulletsPerShot.x);
-        int count = Random.Range(min, Mathf.Max(min, bulletsPerShot.y) + 1);
+        int count;
+        // Endless Nightmare 依階段決定發數 (例如 1~3 發、3 發 20%)；否則用自己的範圍平均隨機
+        if (EndlessNightmare.Settings != null)
+        {
+            count = EndlessNightmare.Active.RollTurretShots();
+        }
+        else
+        {
+            int min = Mathf.Max(1, bulletsPerShot.x);
+            count = Random.Range(min, Mathf.Max(min, bulletsPerShot.y) + 1);
+        }
         float spread = Random.Range(Mathf.Min(spreadAngleRange.x, spreadAngleRange.y), Mathf.Max(spreadAngleRange.x, spreadAngleRange.y));
         Vector3 aim = AimDirection(spawnPoint.position);
         for (int i = 0; i < count; i++) Launch(spawnPoint.position, BulletPattern.FanDirection(aim, i, count, spread), PickRandomPolarity());

@@ -73,36 +73,14 @@ public class HoverWakamoBuildTests
         Assert.Less(Quaternion.Angle(glb.localRotation, Quaternion.Euler(-90f, 0f, 0f)), 0.5f);
     }
 
+    // 使用者 2026-12-11：機制改用腳下紅色雷光，原本的紅色火焰氣焰移除
     [Test]
-    public void Aura_IsFlameTongues_NotRibbonsOrSmoke()
+    public void Mechanic_NoLongerHasTheFlameAura()
     {
         SerializedObject mechanic = Serialized<HoverOverflowMechanic>(Load(BossPath));
-        GameObject aura = (GameObject)mechanic.FindProperty("auraPrefab").objectReferenceValue;
-        Assert.IsNotNull(aura);
-        int flames = 0;
-        bool loops = false;
-        foreach (ParticleSystem ps in aura.GetComponentsInChildren<ParticleSystem>(true))
-        {
-            Assert.IsFalse(ps.trails.enabled, ps.name + ": no ribbons (third round)");
-            Material material = ps.GetComponent<ParticleSystemRenderer>().sharedMaterial;
-            Assert.IsFalse(material != null && material.name == "Explosion_Smoke", ps.name + " should not be a smoke puff");
-            Texture texture = material != null ? material.GetTexture("_BaseMap") : null;
-            if (texture == null || texture.name != "Wakamo_FlameTongue") continue;
-            flames++;
-            Assert.IsTrue(ps.main.startSize3D, "flame tongues are taller than wide");
-            Assert.Greater(ps.main.startSizeY.constantMin, ps.main.startSizeX.constantMax);
-            loops |= ps.main.loop;
-            // Unity 的 velocityOverLifetime 三軸要同一種模式，混用時整個速度不作用 (火舌不會往上竄)
-            ParticleSystem.VelocityOverLifetimeModule velocity = ps.velocityOverLifetime;
-            if (velocity.enabled)
-            {
-                Assert.AreEqual(velocity.x.mode, velocity.y.mode, ps.name + ": velocity axes share one mode");
-                Assert.AreEqual(velocity.y.mode, velocity.z.mode, ps.name + ": velocity axes share one mode");
-                Assert.Greater(velocity.y.constantMin, 0f, ps.name + " rises");
-            }
-        }
-        Assert.GreaterOrEqual(flames, 2, "a burst of flame tongues + the ongoing tail");
-        Assert.IsTrue(loops, "the flame tail keeps burning during the mechanic");
+        Assert.IsNull(mechanic.FindProperty("auraPrefab"), "the flame aura field is gone");
+        Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/Characters/Wakamo_AuraBurst.prefab"));
+        Assert.IsNull(AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/STG game/resources/prefab/Characters/Textures/Wakamo_FlameTongue.png"));
     }
 
     [Test]
@@ -145,7 +123,7 @@ public class HoverWakamoBuildTests
         Color color = shooter.FindProperty("color").colorValue;
         Assert.Greater(color.r, 0.8f);
         Assert.Less(color.g, 0.3f);
-        Assert.AreEqual(3, shooter.FindProperty("damage").intValue);
+        Assert.AreEqual(2, shooter.FindProperty("damage").intValue);
         Assert.IsNotNull(Serialized<HoverWakamoSixShot>(boss).FindProperty("muzzle").objectReferenceValue);
     }
 
@@ -180,7 +158,6 @@ public class HoverWakamoBuildTests
         Assert.IsNotNull(mechanic.FindProperty("bombMarkPrefab").objectReferenceValue);
         Assert.IsNotNull(mechanic.FindProperty("detonationPrefab").objectReferenceValue);
         Assert.IsNotNull(mechanic.FindProperty("animator").objectReferenceValue, "Callsign intro");
-        Assert.IsNotNull(mechanic.FindProperty("auraPrefab").objectReferenceValue, "aura burst");
         Assert.IsNotNull(mechanic.FindProperty("runeSmokePrefab").objectReferenceValue, "red smoke where runes appear");
         foreach (string field in new[] { "buffRunePrefab", "debuffRunePrefab" })
         {

@@ -55,7 +55,9 @@ public class ShieldTrooperSpawner : MonoBehaviour, ICombatPhaseListener
     private void StartRound()
     {
         StopAllCoroutines();
-        if (trooperPrefab == null || Random.value >= spawnChance) return;
+        // Endless Nightmare 依階段提高出現機率 (階段 3 起必定出現)
+        float chance = EndlessNightmare.Settings != null ? EndlessNightmare.Settings.trooperChance : spawnChance;
+        if (trooperPrefab == null || Random.value >= chance) return;
 
         StartCoroutine(SpawnAfter(Random.Range(Mathf.Min(spawnTimeRange.x, spawnTimeRange.y), Mathf.Max(spawnTimeRange.x, spawnTimeRange.y))));
     }

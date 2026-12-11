@@ -20,6 +20,20 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public bool IsInvincible => Time.time < invincibleUntil;
     public bool IsDead => isDead;
 
+    // 打不死 (教學模式)：血量最少留 1
+    public bool CannotDie { get; set; }
+
+    // 受到的傷害倍率 (Endless Nightmare 第 2 回合起的 Boss 戰 ×1.2…)；小數部分累積到下一次，不會被捨去
+    public float IncomingDamageScale
+    {
+        get => incomingDamageScale;
+        set
+        {
+            incomingDamageScale = Mathf.Max(0f, value);
+            if (Mathf.Approximately(incomingDamageScale, 1f)) damageCarry = 0f;
+        }
+    }
+
     // 血量變化時觸發 (currentHealth, maxHealth)，供 UI 等外部系統訂閱
     public event Action<int, int> OnHealthChanged;
     // 實際受到傷害時觸發一次，供受擊特效等外部系統訂閱
@@ -30,6 +44,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     private bool isDead;
     // 無敵結束的時間點；多個來源 (受傷、衝刺) 重疊時取較晚者，短的無敵不會縮短長的
     private float invincibleUntil;
+    private float incomingDamageScale = 1f;
+    private float damageCarry;
 
     private void Awake()
     {
@@ -44,12 +60,24 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         TakeUnavoidableDamage(amount);
     }
 
+    private int ScaleDamage(int amount)
+    {
+        if (Mathf.Approximately(incomingDamageScale, 1f)) return amount;
+
+        float scaled = amount * incomingDamageScale + damageCarry;
+        int whole = Mathf.FloorToInt(scaled + 0.0001f);
+        damageCarry = scaled - whole;
+        return whole;
+    }
+
     // 無視無敵時間的傷害 (定時炸彈這類早就決定好的結果，不能用衝刺躲掉)；死亡後一樣無效
     public void TakeUnavoidableDamage(int amount)
     {
-        if (isDead || amount <= 0) return;
+        // 展示模式 (敵人停火) 中完全不受傷：漏網的攻擊也不會打斷拍片
+        if (isDead || amount <= 0 || EnemyCeasefire.Active) return;
 
-        CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+        amount = ScaleDamage(amount);
+        CurrentHealth = Mathf.Max(CannotDie ? 1 : 0, CurrentHealth - amount);
         OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
         OnDamaged?.Invoke();
 

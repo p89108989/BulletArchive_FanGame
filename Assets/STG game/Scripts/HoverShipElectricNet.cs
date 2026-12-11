@@ -13,7 +13,7 @@ public class HoverShipElectricNet : MonoBehaviour
     [Header("Damage")]
     [SerializeField, Min(0.1f), Tooltip("離電線多近 (m，水平) 算碰到")] private float lineHalfWidth = 1.5f;
     [SerializeField, Min(0.05f), Tooltip("碰到電線時每隔幾秒扣一次血")] private float tickInterval = 0.5f;
-    [SerializeField, Min(1), Tooltip("每次扣多少血")] private int damagePerTick = 2;
+    [SerializeField, Min(1), Tooltip("每次扣多少血")] private int damagePerTick = 1;
 
     [Header("Visuals")]
     [SerializeField, Tooltip("電線材質，可留空")] private Material lineMaterial;

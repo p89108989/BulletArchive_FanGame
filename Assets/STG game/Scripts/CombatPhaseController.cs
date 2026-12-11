@@ -62,6 +62,16 @@ public class CombatPhaseController : MonoBehaviour
         OnPhaseChanged?.Invoke(phase);
     }
 
+    // 對所有監聽者重新宣告目前的階段 (測試用快捷鍵跳 Endless Nightmare 階段後，讓這一段一般戰鬥依新階段重骰)
+    public void ReannouncePhase()
+    {
+        for (int i = 0; i < phaseListeners.Length; i++)
+        {
+            if (phaseListeners[i] is ICombatPhaseListener listener) listener.OnCombatPhaseChanged(CurrentPhase);
+        }
+        OnPhaseChanged?.Invoke(CurrentPhase);
+    }
+
     // 重新開始 Boss 倒數 (只保留一個倒數，不會與開場倒數疊在一起)
     public void RestartBossCountdown()
     {

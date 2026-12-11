@@ -157,6 +157,15 @@ public class ColorShield : MonoBehaviour, IDamageGate
         }
     }
 
+    // 直接拿掉盾，不播破盾音效與特效 (砲台這次沒骰到護盾)
+    public void Remove()
+    {
+        remaining = 0f;
+        blinkRemaining = 0f;
+        if (sphere != null) sphere.enabled = false;
+        OnShieldChanged?.Invoke();
+    }
+
     private void Break()
     {
         remaining = 0;

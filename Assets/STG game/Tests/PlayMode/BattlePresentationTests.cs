@@ -210,7 +210,7 @@ public class BattlePresentationTests
         return flow;
     }
 
-    // 戰鬥 HUD 左上角的關卡名稱 = 選到的 Boss 名稱 (無盡模式顯示「無盡模式」)
+    // 戰鬥 HUD 左上角的關卡名稱 = 選到的 Boss 名稱 (無盡模式顯示「Endless Nightmare」)
     [UnityTest]
     public IEnumerator Flow_ShowsTheBossNameOnTheHud()
     {
@@ -247,7 +247,74 @@ public class BattlePresentationTests
         go.SetActive(true);
         yield return null;
 
-        Assert.AreEqual("無盡模式", label.text);
+        Assert.AreEqual("Endless Nightmare", label.text);
+    }
+
+    // 使用者 2026-12-11：教學模式的關卡名稱
+    [UnityTest]
+    public IEnumerator Flow_Tutorial_ShowsTutorialOnTheHud()
+    {
+        Text label = NewText("Stage", Track(new GameObject("Hud", typeof(RectTransform))).transform);
+        GameSelection selection = Track(ScriptableObject.CreateInstance<GameSelection>());
+        selection.SelectTutorial("CH0331");
+        GameObject go = NewInactive("Flow");
+        BattleFlow flow = go.AddComponent<BattleFlow>();
+        TestUtil.SetField(flow, "gameSelection", selection);
+        TestUtil.SetField(flow, "stageLabel", label);
+        go.SetActive(true);
+        yield return null;
+
+        Assert.AreEqual("教學", label.text);
+    }
+
+    // 教學有自己的 BGM (使用者 2026-12-11：Theme_03)，不用選角的戰鬥 BGM
+    [UnityTest]
+    public IEnumerator Flow_Tutorial_PlaysTheTutorialMusic()
+    {
+        AudioClip battle = Track(AudioClip.Create("Battle", 100, 1, 44100, false));
+        AudioClip tutorial = Track(AudioClip.Create("Tutorial", 100, 1, 44100, false));
+        GameSelection selection = Track(ScriptableObject.CreateInstance<GameSelection>());
+        selection.SelectTutorial("CH0331");
+        GameObject go = NewInactive("Flow");
+        BattleFlow flow = go.AddComponent<BattleFlow>();
+        TestUtil.SetField(flow, "gameSelection", selection);
+        TestUtil.SetField(flow, "defaultBattleMusic", battle);
+        TestUtil.SetField(flow, "tutorialMusic", tutorial);
+        go.SetActive(true);
+        yield return null;
+
+        Assert.AreEqual(tutorial, GameAudio.CurrentMusic);
+    }
+
+    // 教學的開場 (Rio 的臉部特寫 + 開場白) 播完才出 START、開始戰鬥
+    private class FakeOpening : MonoBehaviour, IBattleOpening
+    {
+        public bool Finish;
+        public bool Played;
+        public bool IsActive => true;
+
+        public IEnumerator Play()
+        {
+            Played = true;
+            while (!Finish) yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Flow_WaitsForTheOpening_BeforeStart()
+    {
+        BattleFlow flow = CreateFlow(out _, out _, out _, out _);
+        FakeOpening opening = Track(new GameObject("Opening")).AddComponent<FakeOpening>();
+        flow.Opening = opening;
+        yield return null;
+        yield return new WaitForSecondsRealtime(1.5f);
+
+        Assert.IsTrue(opening.Played);
+        Assert.IsFalse(flow.IsBattleRunning, "still in the opening");
+
+        opening.Finish = true;
+        yield return WaitUntil(() => flow.IsBattleRunning);
+        Assert.IsTrue(flow.IsBattleRunning);
     }
 
     [UnityTest]

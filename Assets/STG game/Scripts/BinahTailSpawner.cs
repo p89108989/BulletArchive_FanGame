@@ -73,10 +73,10 @@ public class BinahTailSpawner : MonoBehaviour
 
     private void Update()
     {
-        if (health.IsDead) return;
+        if (health.IsDead || EnemyCeasefire.Active) return;
 
         timer += Time.deltaTime;
-        if (timer < checkInterval) return;
+        if (timer < BossPower.Scale(null, checkInterval)) return;
 
         timer = 0f;
         if (CurrentTail == null && spawnRoutine == null) spawnRoutine = StartCoroutine(Spawn());

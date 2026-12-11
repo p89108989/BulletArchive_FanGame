@@ -50,7 +50,7 @@ MonoBehaviour:
   stopDistance: 6
   lineHalfWidth: 1.5
   tickInterval: 0.5
-  damagePerTick: 2
+  damagePerTick: 1
   lineMaterial: {fileID: 2100000, guid: ae8c90aa8505ad84ca2facc08b367a3a, type: 2}
   lineColor: {r: 1, g: 0.04, b: 0.03, a: 1}
   lineWidth: 1.8

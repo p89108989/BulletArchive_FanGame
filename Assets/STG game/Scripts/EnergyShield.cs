@@ -15,7 +15,7 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     [Header("Reflect")]
     [SerializeField, Tooltip("反彈出去的子彈 Prefab (需帶 EnemyBullet)")] private GameObject reflectedBulletPrefab;
     [SerializeField, Tooltip("反彈子彈的速度 (m/s)")] private float reflectSpeed = 37.5f;
-    [SerializeField, Min(1), Tooltip("反彈子彈的傷害 (一般敵方子彈 +1)")] private int reflectDamage = 3;
+    [SerializeField, Min(1), Tooltip("反彈子彈的傷害 (一般敵方子彈的兩倍)")] private int reflectDamage = 2;
     [SerializeField, Tooltip("瞄準玩家身上往上偏移的高度")] private float aimHeight = 5.8f;
     [SerializeField, Tooltip("反彈的聲音")] private SoundEffect reflectSound = new SoundEffect();
 
@@ -33,6 +33,9 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
     public BulletPolarity Polarity => polarity;
     public EnemyHealth Health => health;
+    // 同色子彈被反彈時 (教學偵測用)
+    public event System.Action OnDeflected;
+
     public bool IsBroken => health != null && health.IsDead;
 
     private void Awake()
@@ -81,6 +84,7 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     {
         if (IsBroken || shotPolarity == BulletPolarity.None || shotPolarity != polarity) return false;
 
+        OnDeflected?.Invoke();
         reflectSound.Play();
         if (bulletPool == null || target == null) return true;
 

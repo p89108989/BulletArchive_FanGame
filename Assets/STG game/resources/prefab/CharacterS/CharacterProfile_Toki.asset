@@ -36,6 +36,7 @@ MonoBehaviour:
   portrait: {fileID: 21300000, guid: 2176f637c0ab1a147be0e14a7a387acd, type: 3}
   burstIcon: {fileID: 21300000, guid: 87fe00f58ba632c4d88a473f106705b6, type: 3}
   burstName: Burst
+  burstLine: "\u6642\uFF0C\u51FA\u52D5\u3002"
   specialIcon: {fileID: 21300000, guid: 9911e77e1a4d1dc4e8f361ba387e9406, type: 3}
   specialName: Armor
   cutInTexture: {fileID: 2800000, guid: 6ee99dd965169e343a1becc0465ac6c4, type: 3}

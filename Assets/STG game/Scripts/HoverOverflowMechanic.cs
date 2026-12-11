@@ -20,10 +20,7 @@ public class HoverOverflowMechanic : MonoBehaviour
     [SerializeField, Tooltip("爆氣演出的狀態名稱")] private string castState = "Callsign";
     [SerializeField, Tooltip("演出結束回到的狀態名稱")] private string idleState = "Idle";
     [SerializeField, Min(0f), Tooltip("爆氣演出長度 (秒)，期間 Wakamo 不攻擊、炸彈還沒開始倒數")] private float castDuration = 1.67f;
-    [SerializeField, Min(0f), Tooltip("演出開始後幾秒冒出符文 (氣焰爆開那一下)")] private float runeSpawnDelay = 0.6f;
-    [SerializeField, Tooltip("爆出的紅色氣焰 (Wakamo 身上)，可留空")] private GameObject auraPrefab;
-    // 使用者 2026-12-10：先縮成 1/3，再減少 1/3 → 2/9
-    [SerializeField, Min(0.01f), Tooltip("玩家身上的氣焰在畫面上相對 Wakamo 那份的大小")] private float playerAuraScale = 2f / 9f;
+    [SerializeField, Min(0f), Tooltip("演出開始後幾秒冒出符文")] private float runeSpawnDelay = 0.6f;
     [SerializeField, Tooltip("符文冒出來時的紅色煙塵，可留空")] private GameObject runeSmokePrefab;
     // 使用者 2026-12-11：原本氣墊船電場的紅色雷光改放在 Wakamo 施放機制時的腳下
     [SerializeField, Tooltip("機制期間 Wakamo 腳下的紅色雷光，可留空")] private GameObject footFieldPrefab;
@@ -77,9 +74,7 @@ public class HoverOverflowMechanic : MonoBehaviour
     private float openingTriggerAt;
     private float bombEndTime;
     private GameObject bombMark;
-    private GameObject bossAura;
     private GameObject footField;
-    private GameObject playerAura;
     private StatusArrows bossArrows;
     private StatusArrows playerArrows;
     private Action refreshStatus;
@@ -231,14 +226,12 @@ public class HoverOverflowMechanic : MonoBehaviour
         OnMechanicEnded?.Invoke();
     }
 
-    // Callsign 爆氣：Wakamo 和玩家身上同時冒紅色氣焰 (玩家的是炸彈印記，比較小) → 氣焰爆開時符文從紅煙裡冒出來
+    // Callsign 爆氣：Wakamo 腳下出現紅色雷光、玩家身上掛炸彈印記 → 符文從紅煙裡冒出來 (使用者 2026-12-11：原本的紅色火焰氣焰移除)
     private IEnumerator PlayIntro()
     {
         IsCasting = true;
         PlayState(castState);
-        bossAura = SpawnAura(boss.transform, 1f);
         footField = SpawnFootField();
-        if (player != null) playerAura = SpawnAura(player.transform, playerAuraScale);
         AttachBombMark();
 
         if (runeSpawnDelay > 0f) yield return new WaitForSeconds(runeSpawnDelay);
@@ -248,21 +241,6 @@ public class HoverOverflowMechanic : MonoBehaviour
 
         IsCasting = false;
         PlayState(idleState);
-    }
-
-    private GameObject SpawnAura(Transform owner, float scale)
-    {
-        if (auraPrefab == null) return null;
-
-        GameObject aura = Instantiate(auraPrefab, owner);
-        aura.name = auraPrefab.name;
-        aura.transform.localPosition = Vector3.zero;
-        aura.transform.localRotation = Quaternion.identity;
-        // 換算成畫面上的大小 = Wakamo 身上那份 × scale (玩家根物件本身是 10 倍，不換算會變超大)
-        float ownerScale = Mathf.Max(0.0001f, owner.lossyScale.x);
-        float bossScale = boss.transform.lossyScale.x;
-        aura.transform.localScale = auraPrefab.transform.localScale * (scale * bossScale / ownerScale);
-        return aura;
     }
 
     // 掛在 Wakamo 身上跟著她 (貼地)；大小換算成世界半徑，不受 Boss 本身縮放影響
@@ -479,11 +457,7 @@ public class HoverOverflowMechanic : MonoBehaviour
         pickups.Clear();
         if (bombMark != null) Destroy(bombMark);
         bombMark = null;
-        if (bossAura != null) Destroy(bossAura);
-        bossAura = null;
         if (footField != null) Destroy(footField);
         footField = null;
-        if (playerAura != null) Destroy(playerAura);
-        playerAura = null;
     }
 }

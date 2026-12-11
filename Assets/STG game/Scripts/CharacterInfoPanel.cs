@@ -19,6 +19,8 @@ public class CharacterInfoPanel : MonoBehaviour
     [SerializeField, Tooltip("武器種類 (HG / AR / RL / SR)")] private Text weaponText;
     [SerializeField, Tooltip("射速方塊，由左到右")] private Image[] rateBlocks = System.Array.Empty<Image>();
     [SerializeField, Min(0.1f), Tooltip("每秒幾發算一格")] private float shotsPerBlock = 0.8f;
+    [SerializeField, Tooltip("火力 (每發傷害) 方塊，由左到右")] private Image[] powerBlocks = System.Array.Empty<Image>();
+    [SerializeField, Min(0.1f), Tooltip("每發幾點傷害算一格 (Rio 2 = 1 格、Wakamo 8 = 5 格)")] private float damagePerBlock = 1.6f;
     [SerializeField, Tooltip("亮起的方塊顏色")] private Color litBlockColor = new Color(1f, 0.85f, 0.25f, 1f);
     [SerializeField, Tooltip("沒亮的方塊顏色")] private Color unlitBlockColor = new Color(1f, 1f, 1f, 0.18f);
 
@@ -41,6 +43,7 @@ public class CharacterInfoPanel : MonoBehaviour
 
     public string WeaponLabel => weaponText != null ? weaponText.text : null;
     public int LitBlocks { get; private set; }
+    public int LitPowerBlocks { get; private set; }
     public int SelectedSkill { get; private set; } = -1;
     public string Description => descriptionText != null ? descriptionText.text : null;
     public bool IsShowingPlaceholder => placeholder != null && placeholder.activeSelf;
@@ -97,14 +100,21 @@ public class CharacterInfoPanel : MonoBehaviour
 
         if (weaponText != null) weaponText.text = profile.WeaponType.ToString();
         LitBlocks = FireRateBlocks(EffectiveShotsPerSecond(profile.Weapon), shotsPerBlock, rateBlocks.Length);
-        for (int i = 0; i < rateBlocks.Length; i++)
-        {
-            if (rateBlocks[i] != null) rateBlocks[i].color = i < LitBlocks ? litBlockColor : unlitBlockColor;
-        }
+        PaintBlocks(rateBlocks, LitBlocks);
+        LitPowerBlocks = FireRateBlocks(profile.Weapon.shotDamage, damagePerBlock, powerBlocks.Length);
+        PaintBlocks(powerBlocks, LitPowerBlocks);
 
         SetSkill(0, profile.BurstIcon, profile.BurstName);
         SetSkill(1, profile.SpecialIcon, profile.SpecialName);
         SelectSkill(0);
+    }
+
+    private void PaintBlocks(Image[] blocks, int lit)
+    {
+        for (int i = 0; i < blocks.Length; i++)
+        {
+            if (blocks[i] != null) blocks[i].color = i < lit ? litBlockColor : unlitBlockColor;
+        }
     }
 
     public void Hide()

@@ -148,7 +148,7 @@ public class HoverShipTests
         yield return mortar.Fire(player);
         yield return new WaitForSeconds(0.1f);
 
-        Assert.AreEqual(before - 3, player.CurrentHealth, "only the aimed shell hits, 3 damage");
+        Assert.AreEqual(before - 2, player.CurrentHealth, "only the aimed shell hits, 2 damage");
         Assert.AreEqual(4, Object.FindObjectsByType<EnergyBox>(FindObjectsSortMode.None).Length, "every landed shell can drop a box");
     }
 
@@ -409,7 +409,7 @@ public class HoverShipTests
 
         yield return missiles.Fire(player, stats);
 
-        Assert.AreEqual(26, player.CurrentHealth, "4 damage from the outer ring only");
+        Assert.AreEqual(27, player.CurrentHealth, "3 damage from the outer ring only");
         Assert.IsTrue(stats.Has(PlayerStatKind.MoveSpeed, false), "slowed for 10 s");
     }
 

@@ -32,6 +32,8 @@ public static class PlayerLoadoutBuilder
         public string portraitPath;
         public string burstIconPath;
         public string burstName;
+        // 放 F 大招時左上對話框的台詞 (使用者 2026-12-11 指定)
+        public string burstLine;
         public string specialIconPath;
         public string specialName;
         // Q 特寫：從立繪裁出眼睛一帶 (像素，左上原點)
@@ -70,6 +72,7 @@ public static class PlayerLoadoutBuilder
         portraitPath = PortraitFolder + "Skill_Portrait_CH0331.png",
         burstIconPath = IconFolder + "調月リオ/COMMON_SKILLICON_EN0004_SCENARIOEXSKILL01.png",
         burstName = "Burst",
+        burstLine = "敵方敗局已定。",
         specialIconPath = IconFolder + "調月リオ/COMMON_SKILLICON_CROSS.png",
         specialName = "Drone",
         cutInArtPath = FullArtFolder + "Rio_(Winter)_00.png",
@@ -91,6 +94,7 @@ public static class PlayerLoadoutBuilder
         portraitPath = PortraitFolder + "Skill_Portrait_CH0187.png",
         burstIconPath = IconFolder + "飛鳥馬トキ/COMMON_SKILLICON_FAN.png",
         burstName = "Burst",
+        burstLine = "時，出動。",
         specialIconPath = IconFolder + "飛鳥馬トキ/SKILLICON_CH0187_EXSKILL.png",
         specialName = "Armor",
         cutInArtPath = FullArtFolder + "Toki_(Abi-Eshuh_mode)_00.png",
@@ -118,6 +122,7 @@ public static class PlayerLoadoutBuilder
         portraitPath = PortraitFolder + "Skill_Portrait_CH0334.png",
         burstIconPath = IconFolder + "天童アリス/SKILLICON_CH0334_SELECTEXSKILL.png",
         burstName = "Burst",
+        burstLine = "這就是愛麗絲的全力！光啊！",
         specialIconPath = IconFolder + "天童アリス/SKILLICON_CH0334_EXTRAPASSIVESKILL.png",
         specialName = "Full Burst",
         // 使用者 2026-12-07 指定改用戰損立繪 (原檔是 WebP，已轉成 PNG)
@@ -151,6 +156,7 @@ public static class PlayerLoadoutBuilder
         portraitPath = PortraitFolder + "Skill_Portrait_CH0175.png",
         burstIconPath = IconFolder + "狐坂ワカモ/COMMON_SKILLICON_RELOAD.png",
         burstName = "Reload",
+        burstLine = "與您共度的這段時光……被打擾了呢。",
         specialIconPath = IconFolder + "狐坂ワカモ/SKILLICON_CH0175_PUBLICSKILL.png",
         specialName = "Detonate",
         cutInArtPath = FullArtFolder + "Wakamo_(Kimono)_00.png",
@@ -672,6 +678,7 @@ public static class PlayerLoadoutBuilder
         settings.FindProperty("portrait").objectReferenceValue = LoadSprite(spec.portraitPath);
         settings.FindProperty("burstIcon").objectReferenceValue = LoadSprite(spec.burstIconPath);
         settings.FindProperty("burstName").stringValue = spec.burstName;
+        settings.FindProperty("burstLine").stringValue = spec.burstLine;
         settings.FindProperty("specialIcon").objectReferenceValue = LoadSprite(spec.specialIconPath);
         settings.FindProperty("specialName").stringValue = spec.specialName;
         Texture2D eyes = BattleHudBuilder.BakeCutInEyes(spec.cutInArtPath, spec.cutInEyes, "CutIn_" + spec.id + "_Eyes.png");

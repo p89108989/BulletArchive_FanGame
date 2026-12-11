@@ -19,7 +19,7 @@ public class BossAttackGate : MonoBehaviour
     // 被別人預約時，只有給了動作長度 (duration 秒) 且能在預約的開始時間前做完才放行
     public bool TryAcquire(Object requester, float duration = float.PositiveInfinity)
     {
-        if (owner != null) return false;
+        if (owner != null || EnemyCeasefire.Active) return false;
         if (reservedBy != null && reservedBy != requester && Time.time + duration > reservedStart) return false;
 
         owner = requester;

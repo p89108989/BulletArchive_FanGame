@@ -80,10 +80,6 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 2d58efe3b870abe43b9d2c8971aae8b4, type: 3}
     volume: 0.8
     minInterval: 0
-  pickupSound:
-    clip: {fileID: 8300000, guid: 79ca385e9651f0442b7c4431e754a408, type: 3}
-    volume: 0.4
-    minInterval: 0
 --- !u!1 &381439739061598938
 GameObject:
   m_ObjectHideFlags: 0

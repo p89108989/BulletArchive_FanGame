@@ -11,7 +11,7 @@ public class BossLineShooter : MonoBehaviour
     [SerializeField, Min(1f), Tooltip("射程 (m)")] private float range = 150f;
     [SerializeField, Min(0.1f), Tooltip("線條長度 (m)，和玩家版相同")] private float length = 7f;
     [SerializeField, Min(0.05f), Tooltip("命中判定半徑 (m，水平距離)")] private float hitRadius = 1.2f;
-    [SerializeField, Min(1), Tooltip("打到玩家扣多少血")] private int damage = 3;
+    [SerializeField, Min(1), Tooltip("打到玩家扣多少血")] private int damage = 2;
     [SerializeField, Tooltip("保留射擊方向的上下分量 (從高處往下打，例如氣墊船甲板上的 Wakamo)；命中判定一樣只看水平距離")] private bool keepVertical;
 
     [Header("Visual")]

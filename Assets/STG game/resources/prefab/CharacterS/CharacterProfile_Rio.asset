@@ -36,6 +36,7 @@ MonoBehaviour:
   portrait: {fileID: 21300000, guid: 6f930fd685e14334396c5ac2314048a2, type: 3}
   burstIcon: {fileID: 21300000, guid: e9f6bcf740d80404fa7e84a24929a0b8, type: 3}
   burstName: Burst
+  burstLine: "\u6575\u65B9\u6557\u5C40\u5DF2\u5B9A\u3002"
   specialIcon: {fileID: 21300000, guid: fe8515d8e2c6ec94e870eb8d445cbabb, type: 3}
   specialName: Drone
   cutInTexture: {fileID: 2800000, guid: b1b6b3d0c8fa10044a9942915ac3ad36, type: 3}

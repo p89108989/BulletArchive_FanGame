@@ -58,7 +58,7 @@ public class BinahDragonCharge : MonoBehaviour
     [SerializeField, Range(0f, 60f), Tooltip("竄出時抬頭 / 潛入時低頭的角度 (度)")] private float buriedPitch = 25f;
 
     [Header("Damage")]
-    [SerializeField, Min(0), Tooltip("被撞到扣的血 (每條最多一次)")] private int damage = 5;
+    [SerializeField, Min(0), Tooltip("被撞到扣的血 (每條最多一次)")] private int damage = 4;
 
     [Header("Sound")]
     [SerializeField, Tooltip("每次衝刺開始的聲音")] private SoundEffect chargeSound = new SoundEffect();

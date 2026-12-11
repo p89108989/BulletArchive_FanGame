@@ -22,10 +22,11 @@ public class BossPower : MonoBehaviour
         OnPowerUp?.Invoke(Stacks);
     }
 
-    // 套用強化後的間隔 (沒有元件 = 原值)
+    // 套用強化後的間隔 (沒有元件 = 原值)；再乘上 Endless Nightmare 的回合加強 (非無盡模式 = 1)
     public static float Scale(BossPower power, float seconds)
     {
-        return power != null ? seconds * power.IntervalScale : seconds;
+        float scaled = power != null ? seconds * power.IntervalScale : seconds;
+        return scaled * EndlessNightmare.BossIntervalScale;
     }
 
     public static int Damage(BossPower power, int baseDamage)

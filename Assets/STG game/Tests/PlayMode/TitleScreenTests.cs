@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-// 開始畫面：教學還沒做所以按鈕不能按；按 start 要求進入下一個場景、按離開遊戲要求關閉 (測試時不真的換場景/關閉)
+// 開始畫面：按教學 = 用 Rio 進教學模式 (使用者 2026-12-11)；按 start 要求進入下一個場景、按離開遊戲要求關閉 (測試時不真的換場景/關閉)
 public class TitleScreenTests
 {
     private GameObject root;
@@ -40,14 +40,26 @@ public class TitleScreenTests
         Object.Destroy(root);
     }
 
+    // 使用者 2026-12-11：教學模式固定用 Rio，從標題直接進戰鬥場景 (不經過選角)
     [UnityTest]
-    public IEnumerator TutorialButton_IsNotInteractable()
+    public IEnumerator ClickingTutorial_SelectsTheRioTutorial()
     {
+        GameSelection selection = ScriptableObject.CreateInstance<GameSelection>();
+        TestUtil.SetField(screen, "gameSelection", selection);
+        TestUtil.SetField(screen, "tutorialSceneName", "");
+        int requests = 0;
+        screen.OnTutorialRequested += () => requests++;
         yield return null;
 
-        Assert.IsFalse(tutorial.interactable);
-        Assert.IsTrue(start.interactable);
-        Assert.IsTrue(quit.interactable);
+        Assert.IsTrue(tutorial.interactable);
+        tutorial.onClick.Invoke();
+
+        Assert.AreEqual(1, requests);
+        Assert.IsTrue(selection.HasSelection);
+        Assert.IsTrue(selection.IsTutorial);
+        Assert.AreEqual("CH0331", selection.CharacterId);
+        Assert.AreEqual(0, selection.BossCount);
+        Object.Destroy(selection);
     }
 
     [UnityTest]

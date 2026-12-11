@@ -1,8 +1,9 @@
 using System;
 using UnityEngine;
 
-// 氣墊船 ex03 的飛彈 (打不掉)：先照給定的速度慢慢飛進場 (給玩家時間打誘導裝置)，
-// 時間到就加速並追蹤玩家；轉向速度有限，看準時機橫移躲得掉。追太久沒追到自己爆掉
+// 氣墊船 ex03 的飛彈 (打不掉)：先照給定的速度飛 (或停在空中) 給玩家時間打誘導裝置，
+// 時間到就加速並追蹤玩家；轉向速度有限。追太久沒追到自己爆掉。
+// blastRadius > 0 (第九輪的巨大飛彈)：追到或追蹤時間到都會引爆，爆炸範圍內的玩家受傷 (範圍大到基本躲不掉)
 public class GuidedMissile : MonoBehaviour
 {
     [Header("Homing")]
@@ -15,11 +16,13 @@ public class GuidedMissile : MonoBehaviour
 
     [Header("Hit")]
     [SerializeField, Min(0.1f), Tooltip("離瞄準點多近算打中 (m)")] private float hitRadius = 4f;
-    [SerializeField, Min(1), Tooltip("打中扣多少血")] private int damage = 3;
+    [SerializeField, Min(1), Tooltip("打中扣多少血")] private int damage = 2;
+    [SerializeField, Min(0f), Tooltip("爆炸範圍 (m，水平距離)；0 = 只有追到才傷害，追蹤時間到就直接消失")] private float blastRadius;
 
     [Header("Visual")]
     [SerializeField, Tooltip("爆炸特效，可留空")] private GameObject explosionPrefab;
     [SerializeField, Min(0.1f), Tooltip("爆炸特效存在多久 (秒)")] private float explosionLifetime = 3f;
+    [SerializeField, Min(0.01f), Tooltip("爆炸特效放大幾倍 (巨大飛彈的爆炸要看得出範圍)")] private float explosionScale = 1f;
     [SerializeField, Tooltip("爆炸聲 (十幾顆可能同時炸，minInterval 避免疊太大聲)")] private SoundEffect explosionSound = new SoundEffect();
 
     private PlayerHealth target;
@@ -30,14 +33,6 @@ public class GuidedMissile : MonoBehaviour
     private float speed;
     private bool homing;
     private bool done;
-    private bool alongArc;
-    private Vector3 arcFrom;
-    private Vector3 arcTo;
-    private Vector3 arcCentre;
-    private Vector3 arcOffset;
-    private float arcSweep;
-    private float arcStartTime;
-    private float arcDuration;
 
     // cruiseVelocity：追蹤前的飛行速度；approachTime 秒後開始追；結束時回報有沒有打中玩家
     public void Launch(PlayerHealth player, Vector3 cruiseVelocity, float approachTime, Action<GuidedMissile, bool> onFinished)
@@ -46,29 +41,9 @@ public class GuidedMissile : MonoBehaviour
         this.cruiseVelocity = cruiseVelocity;
         finished = onFinished;
         homeAt = Time.time + approachTime;
-        alongArc = false;
         homing = false;
         done = false;
         if (cruiseVelocity.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(cruiseVelocity);
-    }
-
-    // 沿半圓飛 approachTime 秒從 from 到 to (直徑兩端)，半圓凸向 -Z (畫面上方)，之後開始追蹤。
-    // 半圓終點的切線朝 +Z，所以開始追蹤時機頭剛好朝向玩家那一側
-    public void LaunchAlongArc(PlayerHealth player, Vector3 from, Vector3 to, float approachTime, Action<GuidedMissile, bool> onFinished)
-    {
-        Launch(player, Vector3.zero, approachTime, onFinished);
-        alongArc = true;
-        arcFrom = from;
-        arcTo = to;
-        arcCentre = (from + to) * 0.5f;
-        arcOffset = from - arcCentre;
-        arcOffset.y = 0f;
-        // 轉 +90° 後落在 -Z 側就是正方向，否則反過來轉
-        arcSweep = (Quaternion.AngleAxis(90f, Vector3.up) * arcOffset).z <= 0f ? 180f : -180f;
-        arcStartTime = Time.time;
-        arcDuration = approachTime;
-        transform.position = from;
-        transform.rotation = Quaternion.LookRotation(ArcTangent(0f));
     }
 
     // 誘導裝置被打掉：直接在空中爆掉，不算打中
@@ -83,8 +58,7 @@ public class GuidedMissile : MonoBehaviour
 
         if (!homing)
         {
-            if (alongArc) MoveAlongArc();
-            else transform.position += cruiseVelocity * Time.deltaTime;
+            transform.position += cruiseVelocity * Time.deltaTime;
             if (Time.time < homeAt) return;
 
             homing = true;
@@ -92,9 +66,15 @@ public class GuidedMissile : MonoBehaviour
             giveUpAt = Time.time + homingLifetime;
         }
 
-        if (target == null || target.IsDead || Time.time >= giveUpAt)
+        if (target == null || target.IsDead)
         {
             Finish(false);
+            return;
+        }
+        if (Time.time >= giveUpAt)
+        {
+            // 小飛彈追不到就算了；巨大飛彈時間到直接在原地引爆
+            Finish(blastRadius > 0f && Blast());
             return;
         }
 
@@ -102,8 +82,12 @@ public class GuidedMissile : MonoBehaviour
         Vector3 toAim = aim - transform.position;
         if (toAim.sqrMagnitude <= hitRadius * hitRadius)
         {
-            target.TakeDamage(damage);
-            Finish(true);
+            if (blastRadius > 0f) Finish(Blast());
+            else
+            {
+                target.TakeDamage(damage);
+                Finish(true);
+            }
             return;
         }
 
@@ -114,21 +98,15 @@ public class GuidedMissile : MonoBehaviour
         transform.position += forward * (speed * Time.deltaTime);
     }
 
-    private void MoveAlongArc()
+    // 以飛彈正下方為圓心 (只看水平距離，飛彈在空中)；回傳玩家有沒有在範圍內
+    private bool Blast()
     {
-        float k = arcDuration > 0f ? Mathf.Clamp01((Time.time - arcStartTime) / arcDuration) : 1f;
-        Vector3 flat = arcCentre + Quaternion.AngleAxis(arcSweep * k, Vector3.up) * arcOffset;
-        flat.y = Mathf.Lerp(arcFrom.y, arcTo.y, k);
-        transform.position = flat;
-        transform.rotation = Quaternion.LookRotation(ArcTangent(k));
-    }
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude > blastRadius * blastRadius) return false;
 
-    // 圓上 k 處的前進方向 (半徑轉 90°，跟著轉動方向)
-    private Vector3 ArcTangent(float k)
-    {
-        Vector3 radius = Quaternion.AngleAxis(arcSweep * k, Vector3.up) * arcOffset;
-        Vector3 tangent = Quaternion.AngleAxis(Mathf.Sign(arcSweep) * 90f, Vector3.up) * radius;
-        return tangent.sqrMagnitude > 0.0001f ? tangent.normalized : Vector3.forward;
+        target.TakeDamage(damage);
+        return true;
     }
 
     private void Finish(bool hit)
@@ -140,6 +118,7 @@ public class GuidedMissile : MonoBehaviour
         if (explosionPrefab != null)
         {
             GameObject explosion = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+            explosion.transform.localScale *= explosionScale;
             explosion.SetActive(true);
             Destroy(explosion, explosionLifetime);
         }

@@ -24,6 +24,9 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
     private EnemyHealth health;
     private bool isRespawnPaused;
 
+    // 重生 (本體重新出現) 時觸發，例如砲台重骰護盾
+    public event System.Action OnRespawned;
+
     private void Awake()
     {
         health = GetComponent<EnemyHealth>();
@@ -66,7 +69,8 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
     // Boss 戰期間倒數暫停 (結束時由 OnCombatPhaseChanged 直接重生)
     private IEnumerator RespawnAfterDelay()
     {
-        float remaining = respawnDelay;
+        // Endless Nightmare 階段 4 重生時間縮短 (非無盡模式 = 1)
+        float remaining = respawnDelay * EndlessNightmare.TurretRespawnScale;
         while (remaining > 0f)
         {
             if (!isRespawnPaused) remaining -= Time.deltaTime;
@@ -104,5 +108,6 @@ public class DisableOnDeath : MonoBehaviour, ICombatPhaseListener
     {
         health.ResetHealth();
         disableTarget.SetActive(true);
+        OnRespawned?.Invoke();
     }
 }

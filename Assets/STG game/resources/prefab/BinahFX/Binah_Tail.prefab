@@ -564,7 +564,7 @@ MonoBehaviour:
   waveAngle: 30
   waveRange: 125.9489
   waveDuration: 0.6
-  damage: 3
+  damage: 2
   bossDamageRatio: 1
   slamSound:
     clip: {fileID: 0}

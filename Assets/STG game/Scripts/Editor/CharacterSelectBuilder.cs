@@ -180,7 +180,7 @@ public static class CharacterSelectBuilder
             new CharacterSelectScreen.BossOption { label = "Perorozilla", icon = LoadSprite(RaidFolder + "Boss_Portrait_Perorozilla_Lobby.png"), bosses = new[] { perorozilla } },
             new CharacterSelectScreen.BossOption { label = "Binah", icon = LoadSprite(RaidFolder + "Boss_Portrait_Binah_Lobby.png"), bosses = new[] { binah } },
             new CharacterSelectScreen.BossOption { label = "HoverCraft", icon = LoadSprite(RaidFolder + "Boss_Portrait_RaidHoverCraft_Lobby.png"), bosses = new[] { hoverCraft } },
-            new CharacterSelectScreen.BossOption { label = "無盡模式", icon = LoadSprite(RaidFolder + "Boss_Portrait_Binah_Insane_Lobby.png"), bosses = new[] { perorozilla, binah, hoverCraft }, loop = true },
+            new CharacterSelectScreen.BossOption { label = "Endless Nightmare", icon = LoadSprite(RaidFolder + "Boss_Portrait_Binah_Insane_Lobby.png"), bosses = new[] { perorozilla, binah, hoverCraft }, loop = true },
         };
         for (int i = 0; i < options.Length; i++) options[i].battleMusic = AudioSetupBuilder.MusicFor(options[i].label, options[i].loop);
         return options;

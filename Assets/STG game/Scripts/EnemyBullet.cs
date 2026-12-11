@@ -8,7 +8,7 @@ public class EnemyBullet : MonoBehaviour
     [SerializeField, Tooltip("子彈飛行速度 (m/s)，由 Spawner 發射時覆寫")] private float speed = 15f;
     [SerializeField, Tooltip("子彈存活時間，超過會自動歸還物件池 (秒)")] private float lifeTime = 6f;
     [SerializeField, Tooltip("判定命中的目標 Tag")] private string hitTag = "Player";
-    [SerializeField, Tooltip("命中後造成的傷害值")] private int damage = 2;
+    [SerializeField, Tooltip("命中後造成的傷害值")] private int damage = 1;
 
     private Vector3 moveDirection;
     private float lifeTimer;

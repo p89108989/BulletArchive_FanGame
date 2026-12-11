@@ -83,7 +83,7 @@ public class BinahRedesignBuildTests
         Assert.AreEqual(3, charge.FindProperty("minCharges").intValue);
         Assert.AreEqual(4, charge.FindProperty("maxCharges").intValue);
         Assert.AreEqual(0.8f, charge.FindProperty("targetCoverage").floatValue, 0.001f);
-        Assert.AreEqual(5, charge.FindProperty("damage").intValue);
+        Assert.AreEqual(4, charge.FindProperty("damage").intValue);
         Assert.AreEqual(4, charge.FindProperty("warnings").arraySize);
         Assert.IsNotNull(charge.FindProperty("model").objectReferenceValue);
         Assert.AreNotEqual(Vector3.zero, charge.FindProperty("chargeModelEuler").vector3Value, "the Move_Ing dive pose is laid flat");
@@ -125,7 +125,7 @@ public class BinahRedesignBuildTests
         SerializedObject behaviour = Serialized<BinahTail>(tail);
         Assert.AreEqual(2f, behaviour.FindProperty("attackDelay").floatValue, 0.001f);
         Assert.AreEqual(5f, behaviour.FindProperty("cooldown").floatValue, 0.001f);
-        Assert.AreEqual(3, behaviour.FindProperty("damage").intValue);
+        Assert.AreEqual(2, behaviour.FindProperty("damage").intValue);
         Assert.IsNotNull(behaviour.FindProperty("sandWave").objectReferenceValue);
         Assert.IsNotNull(behaviour.FindProperty("coneWarning").objectReferenceValue);
 

@@ -30,7 +30,7 @@ public class ShieldTrooper : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("扇形警示時間 (秒)，警示開始時方向就鎖定")] private float warningTime = 0.3f;
     [SerializeField, Range(1f, 180f), Tooltip("散彈的扇形角度 (度)")] private float coneAngle = 30f;
     [SerializeField, Min(1f), Tooltip("散彈的射程 (m)")] private float coneRange = 30f;
-    [SerializeField, Min(0), Tooltip("扇形內的玩家扣多少血")] private int damage = 3;
+    [SerializeField, Min(0), Tooltip("扇形內的玩家扣多少血")] private int damage = 2;
     [SerializeField, Tooltip("開火的聲音")] private SoundEffect fireSound = new SoundEffect();
 
     [Header("Death")]
@@ -148,7 +148,7 @@ public class ShieldTrooper : MonoBehaviour
         while (true)
         {
             yield return interval;
-            if (health.IsDead || player == null) continue;
+            if (health.IsDead || player == null || EnemyCeasefire.Active) continue;
 
             yield return Attack();
         }

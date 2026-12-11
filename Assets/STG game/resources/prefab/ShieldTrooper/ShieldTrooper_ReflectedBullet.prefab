@@ -170,7 +170,7 @@ MonoBehaviour:
   speed: 15
   lifeTime: 6
   hitTag: Player
-  damage: 2
+  damage: 1
 --- !u!114 &6968666218740119722
 MonoBehaviour:
   m_ObjectHideFlags: 0

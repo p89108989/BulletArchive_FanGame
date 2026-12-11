@@ -83,4 +83,31 @@ public class CharacterHudViewTests
         Assert.AreSame(oldSprite, specialIcon.sprite, "no Q art yet: keep the old icon");
         Assert.AreEqual("old", specialName.text);
     }
+
+    [UnityTest]
+    public IEnumerator Apply_GivesTheSkillDialogTheCharactersBurstLine_KeepsItWhenEmpty()
+    {
+        profile = ScriptableObject.CreateInstance<CharacterProfile>();
+        TestUtil.SetField(profile, "burstLine", "時，出動。");
+
+        hud = new GameObject("HUD");
+        hud.SetActive(false);
+        GameObject dialogObject = new GameObject("SkillDialog");
+        dialogObject.transform.SetParent(hud.transform);
+        SkillDialogUI dialog = dialogObject.AddComponent<SkillDialogUI>();
+        GameObject panel = new GameObject("Panel");
+        panel.transform.SetParent(dialog.transform);
+        TestUtil.SetField(dialog, "panel", panel);
+        CharacterHudView view = hud.AddComponent<CharacterHudView>();
+        TestUtil.SetField(view, "skillDialog", dialog);
+        hud.SetActive(true);
+        yield return null;
+
+        view.Apply(profile);
+        Assert.AreEqual("時，出動。", dialog.BurstLine);
+
+        TestUtil.SetField(profile, "burstLine", "");
+        view.Apply(profile);
+        Assert.AreEqual("時，出動。", dialog.BurstLine, "empty line in the profile keeps the current one");
+    }
 }

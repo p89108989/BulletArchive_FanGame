@@ -43,6 +43,17 @@ public class CharacterInfoBuildTests
         Assert.AreEqual(2, Blocks("Wakamo"));
     }
 
+    // 使用者 2026-12-11：新增火力 (每發傷害)：Rio 最低、Wakamo 最高
+    [Test]
+    public void PowerBlocks_RioIsWeakest_WakamoHitsHardest()
+    {
+        int Blocks(string name) => CharacterInfoPanel.FireRateBlocks(Profile(name).Weapon.shotDamage, 1.6f, 5);
+        Assert.AreEqual(1, Blocks("Rio"));
+        Assert.AreEqual(2, Blocks("Toki"));
+        Assert.AreEqual(4, Blocks("Arisu"));
+        Assert.AreEqual(5, Blocks("Wakamo"));
+    }
+
     private static T FindInScene<T>(string path, out Scene scene, out bool wasOpen) where T : Component
     {
         scene = SceneManager.GetSceneByPath(path);
@@ -68,6 +79,10 @@ public class CharacterInfoBuildTests
             Assert.IsNotNull(panel);
             Assert.AreEqual(4, serialized.FindProperty("profiles").arraySize);
             Assert.IsFalse(panel.gameObject.activeSelf, "hidden until a character is picked");
+            SerializedObject panelSettings = new SerializedObject(panel);
+            Assert.AreEqual(5, panelSettings.FindProperty("powerBlocks").arraySize, "火力 blocks");
+            Assert.AreEqual(1.6f, panelSettings.FindProperty("damagePerBlock").floatValue, 0.001f);
+            for (int i = 0; i < 5; i++) Assert.IsNotNull(panelSettings.FindProperty("powerBlocks").GetArrayElementAtIndex(i).objectReferenceValue);
             UnityEngine.Video.VideoPlayer video = (UnityEngine.Video.VideoPlayer)new SerializedObject(panel).FindProperty("videoPlayer").objectReferenceValue;
             Assert.IsNotNull(video);
             // 使用者 2026-12-11：技能展示影片靜音

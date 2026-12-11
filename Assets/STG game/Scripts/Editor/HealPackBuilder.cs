@@ -15,6 +15,9 @@ public static class HealPackBuilder
     private const string Folder = "Assets/STG game/resources/prefab/HealPack";
     private const string PackPrefabPath = Folder + "/HealPack.prefab";
     private const string PickupPrefabPath = Folder + "/HealPack_Pickup.prefab";
+    private const string BuffBoxPrefabPath = Folder + "/BuffBox.prefab";
+    private const string BuffModelPath = "Assets/STG game/resources/model/Items/BuffAttackObject/BuffAttackObject_01_Outline.glb";
+    private const string BuffTexturePath = "Assets/STG game/resources/model/Items/BuffAttackObject/BuffAttackObject_01.png";
     private const string TurretRespawnFxPath = Folder + "/Turret_RespawnFx.prefab";
     private const string TurretPrefabPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
     private const string HudPrefabPath = "Assets/STG game/resources/prefab/UI/BattleHUD.prefab";
@@ -25,6 +28,14 @@ public static class HealPackBuilder
 
     // 箱子高度 (m)；角色約 11m 高，影片裡箱子約角色的 1/3
     private const float ModelHeight = 3.6f;
+    // 增益道具 (BA 的攻擊增益場地物件，扁平的)：以最長邊量大小，跟醫療箱差不多大
+    private const float BuffModelSize = 4.5f;
+    private const float BuffDuration = 10f;
+
+    // 砲台掉落表 (使用者 2026-12-11)：一次擲骰，其餘 30% 不掉
+    internal const float TurretHealPackChance = 0.4f;
+    internal const float TurretEnergyBoxChance = 0.2f;
+    internal const float TurretBuffBoxChance = 0.1f;
     private const float PickupRadius = 3f;
     private const float LandDelay = 0.4f;
     // 光柱觸地的瞬間，落地的火花、煙團從這時開始 (原速度下)
@@ -50,7 +61,8 @@ public static class HealPackBuilder
 
         GameObject pickup = BuildPickupEffect();
         GameObject pack = BuildPack(pickup);
-        AddDropToTurret(pack, BuildTurretRespawnFx());
+        AddSpawnBeamToEnergyBox();
+        AddDropToTurret(pack, BuildBuffBox(pickup), BuildTurretRespawnFx());
         AddOverhealToHud();
         AssetDatabase.SaveAssets();
         Debug.Log("[HealPackBuilder] 已建立醫療箱、撿取特效，並接上砲台掉落與血條的額外血量");
@@ -92,6 +104,76 @@ public static class HealPackBuilder
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PackPrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
+    }
+
+    // 彈藥箱 (EnergyBox) 掉落也用醫療箱的綠色光柱與落地時間 (使用者 2026-12-11)；
+    // PerorozillaRedesignBuilder 重建彈藥箱時也會呼叫 AddSpawnBeam，光柱不會被洗掉
+    private static void AddSpawnBeamToEnergyBox()
+    {
+        string path = PerorozillaRedesignBuilder.EnergyBoxPath;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
+
+        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            AddSpawnBeam(root);
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    internal static void AddSpawnBeam(GameObject boxRoot)
+    {
+        Transform old = boxRoot.transform.Find("SpawnFx");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+
+        GameObject spawn = CreateSpawnFx("SpawnFx", FxMaterial("Fx_Beam_Green", Shape.Beam, Facing.Axial, BeamGreen, 0.7f), PackFxSpeed);
+        spawn.transform.SetParent(boxRoot.transform, false);
+        EnergyBox box = boxRoot.GetComponent<EnergyBox>();
+        if (box != null) SetFields(box, ("landDelay", LandDelay / PackFxSpeed));
+    }
+
+    // 增益道具：BA 的攻擊增益物件 + 跟醫療箱一樣的綠色光柱、落地時間與撿取特效
+    private static GameObject BuildBuffBox(GameObject pickupEffect)
+    {
+        GameObject root = new GameObject("BuffBox");
+        try
+        {
+            SphereCollider trigger = root.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = PickupRadius;
+            trigger.center = Vector3.up * (ModelHeight * 0.5f);
+
+            Transform pivot = new GameObject("Model").transform;
+            pivot.SetParent(root.transform, false);
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BuffModelPath));
+            model.transform.SetParent(pivot, false);
+            Material material = GetOrCreate(Folder + "/BuffBox_Body.mat", Shader.Find("Universal Render Pipeline/Simple Lit"));
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(BuffTexturePath));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Smoothness", 0.2f);
+            EditorUtility.SetDirty(material);
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true)) renderer.sharedMaterial = material;
+
+            Bounds bounds = WorldBounds(model);
+            float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            model.transform.localScale *= BuffModelSize / Mathf.Max(0.001f, longest);
+            bounds = WorldBounds(model);
+            model.transform.localPosition += new Vector3(-bounds.center.x, -bounds.min.y + 0.6f, -bounds.center.z);
+
+            BuffBox box = root.AddComponent<BuffBox>();
+            SetFields(box, ("model", pivot), ("buffDuration", BuffDuration), ("pickupEffect", pickupEffect));
+            AddSpawnBeam(root);
+            SetFields(box, ("landDelay", LandDelay / PackFxSpeed));
+            return PrefabUtility.SaveAsPrefabAsset(root, BuffBoxPrefabPath);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
     }
 
     // 砲台重生用：原本的粉紅光柱、原速度，單獨存成 Prefab (DisableOnDeath 播完一段時間後刪除)
@@ -227,13 +309,14 @@ public static class HealPackBuilder
     // ---- 砲台與血條 ----
 
     // 砲台：擊毀時掉醫療箱；重生時先播粉紅光柱，光柱打到地面 (0.4 秒) 砲台才出現
-    private static void AddDropToTurret(GameObject packPrefab, GameObject respawnFx)
+    private static void AddDropToTurret(GameObject packPrefab, GameObject buffPrefab, GameObject respawnFx)
     {
         GameObject root = PrefabUtility.LoadPrefabContents(TurretPrefabPath);
         try
         {
-            HealPackDrop drop = GetOrAddDrop<HealPack>(root);
-            SetFields(drop, ("healPackPrefab", packPrefab), ("dropChance", 0.5f));
+            SetTurretDrop(root, packPrefab, TurretHealPackChance);
+            SetTurretDrop(root, AssetDatabase.LoadAssetAtPath<GameObject>(PerorozillaRedesignBuilder.EnergyBoxPath), TurretEnergyBoxChance);
+            SetTurretDrop(root, buffPrefab, TurretBuffBoxChance);
             DisableOnDeath death = root.GetComponent<DisableOnDeath>();
             if (death != null) SetFields(death, ("respawnEffectPrefab", respawnFx), ("respawnRevealDelay", LandDelay));
             PrefabUtility.SaveAsPrefabAsset(root, TurretPrefabPath);
@@ -244,17 +327,38 @@ public static class HealPackBuilder
         }
     }
 
-    // 砲台上可能有好幾個掉落 (醫療箱、能量道具箱)：找掉 T 這種道具的那個，沒有就新增一個。
-    // 還沒指定道具的空掉落也算，舊 Prefab 重跑時不會多掛一個
-    internal static HealPackDrop GetOrAddDrop<T>(GameObject root) where T : Component
+    // 砲台只留一個掉落 (一次擲骰)，在它的掉落表裡新增或更新 item 這一格；舊版一種道具一個元件的多出來的會拿掉。
+    // 沒有指定道具的空格順便清掉
+    internal static void SetTurretDrop(GameObject root, GameObject item, float chance)
     {
-        foreach (HealPackDrop drop in root.GetComponents<HealPackDrop>())
+        if (item == null) return;
+
+        HealPackDrop[] existing = root.GetComponents<HealPackDrop>();
+        HealPackDrop drop = existing.Length > 0 ? existing[0] : root.AddComponent<HealPackDrop>();
+        for (int i = 1; i < existing.Length; i++) Object.DestroyImmediate(existing[i], true);
+
+        SerializedObject serialized = new SerializedObject(drop);
+        SerializedProperty table = serialized.FindProperty("drops");
+        for (int i = table.arraySize - 1; i >= 0; i--)
         {
-            Object item = new SerializedObject(drop).FindProperty("healPackPrefab").objectReferenceValue;
-            if (item == null || ((GameObject)item).GetComponent<T>() != null) return drop;
+            if (table.GetArrayElementAtIndex(i).FindPropertyRelative("prefab").objectReferenceValue == null) table.DeleteArrayElementAtIndex(i);
         }
 
-        return root.AddComponent<HealPackDrop>();
+        int index = -1;
+        for (int i = 0; i < table.arraySize; i++)
+        {
+            if (table.GetArrayElementAtIndex(i).FindPropertyRelative("prefab").objectReferenceValue == item) index = i;
+        }
+        if (index < 0)
+        {
+            index = table.arraySize;
+            table.arraySize++;
+        }
+
+        SerializedProperty entry = table.GetArrayElementAtIndex(index);
+        entry.FindPropertyRelative("prefab").objectReferenceValue = item;
+        entry.FindPropertyRelative("chance").floatValue = chance;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // HUD 血條的 Gauge 底下 (畫在綠色血量之上、分隔線之下) 加一層淡紫色的額外血量

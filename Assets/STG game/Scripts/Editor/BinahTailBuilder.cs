@@ -573,7 +573,7 @@ public static class BinahTailBuilder
             serialized.FindProperty("warningDuration").floatValue = WarningDuration;
             serialized.FindProperty("waveAngle").floatValue = WaveAngle;
             serialized.FindProperty("deathDuration").floatValue = DeathLength;
-            serialized.FindProperty("damage").intValue = 3;
+            serialized.FindProperty("damage").intValue = 2;
             serialized.FindProperty("waveRange").floatValue = straightLength * TailScale + 10f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 

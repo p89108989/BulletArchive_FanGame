@@ -171,8 +171,7 @@ public class HealPackTests
         EnemyHealth health = go.AddComponent<EnemyHealth>();
         TestUtil.SetField(health, "maxHealth", 1);
         HealPackDrop drop = go.AddComponent<HealPackDrop>();
-        TestUtil.SetField(drop, "dropChance", chance);
-        TestUtil.SetField(drop, "healPackPrefab", packPrefab);
+        TestUtil.SetField(drop, "drops", new[] { new HealPackDrop.Drop { prefab = packPrefab, chance = chance } });
         TestUtil.SetField(drop, "player", player);
         go.SetActive(true);
         return health;
@@ -226,6 +225,26 @@ public class HealPackTests
         turret.Demolish();
 
         Assert.AreEqual(0, Object.FindObjectsByType<HealPack>(FindObjectsSortMode.None).Length);
+    }
+
+    // 使用者 2026-12-11：砲台只擲一次骰 —— 40% 醫療箱、20% 彈藥箱、10% 增益道具、其餘 30% 不掉
+    [Test]
+    public void LootTable_OneRoll_PicksAtMostOneItem()
+    {
+        HealPackDrop.Drop[] drops =
+        {
+            new HealPackDrop.Drop { chance = 0.4f },
+            new HealPackDrop.Drop { chance = 0.2f },
+            new HealPackDrop.Drop { chance = 0.1f },
+        };
+        Assert.AreEqual(0, HealPackDrop.PickDrop(0f, drops));
+        Assert.AreEqual(0, HealPackDrop.PickDrop(0.39f, drops));
+        Assert.AreEqual(1, HealPackDrop.PickDrop(0.41f, drops));
+        Assert.AreEqual(1, HealPackDrop.PickDrop(0.59f, drops));
+        Assert.AreEqual(2, HealPackDrop.PickDrop(0.61f, drops));
+        Assert.AreEqual(2, HealPackDrop.PickDrop(0.69f, drops));
+        Assert.AreEqual(-1, HealPackDrop.PickDrop(0.71f, drops));
+        Assert.AreEqual(-1, HealPackDrop.PickDrop(0.99f, drops));
     }
 
     // 落點在玩家附近，但不會超出場地

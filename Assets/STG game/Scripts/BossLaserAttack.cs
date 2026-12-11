@@ -42,7 +42,7 @@ public class BossLaserAttack : MonoBehaviour, IBossWaveStep
 
     [Header("Damage")]
     [SerializeField, Min(0.1f), Tooltip("光束落點的傷害半徑 (m)，警示圈也用這個大小")] private float hitRadius = 5f;
-    [SerializeField, Min(1), Tooltip("每次命中的傷害；玩家受傷後的無敵時間決定多久會再被打一次")] private int damage = 3;
+    [SerializeField, Min(1), Tooltip("每次命中的傷害；玩家受傷後的無敵時間決定多久會再被打一次")] private int damage = 2;
     [SerializeField, Range(0f, 1f), Tooltip("光束強度達到多少才有傷害 (展開初期與消散時不判定)")] private float damageMinIntensity = 0.5f;
 
     [Header("Trajectory")]

@@ -78,7 +78,7 @@ public class HoverWakamoBrain : MonoBehaviour
     private void Update()
     {
         // 一到就觸發，不用等手上的攻擊做完：打斷攻擊，迴圈重來時會先等爆氣演出結束
-        if (fighting && mechanic != null && mechanic.ShouldTrigger)
+        if (fighting && !EnemyCeasefire.Active && mechanic != null && mechanic.ShouldTrigger)
         {
             StopLoop();
             mechanic.Begin();
@@ -113,6 +113,12 @@ public class HoverWakamoBrain : MonoBehaviour
                 continue;
             }
 
+            if (EnemyCeasefire.Active)
+            {
+                yield return null;
+                continue;
+            }
+
             IEnumerator attack = NextAttack();
             if (attack == null)
             {
@@ -124,7 +130,7 @@ public class HoverWakamoBrain : MonoBehaviour
             yield return attack;
             IsAttacking = false;
             Play(idleState);
-            if (postAttackPause > 0f) yield return new WaitForSeconds(postAttackPause);
+            if (postAttackPause > 0f) yield return new WaitForSeconds(BossPower.Scale(null, postAttackPause));
         }
     }
 

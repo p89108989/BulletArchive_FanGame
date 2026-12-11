@@ -34,7 +34,7 @@ public class HoverWakamoNormalAttack : MonoBehaviour
 
     public IEnumerator Attack(Transform target)
     {
-        readyAt = Time.time + cooldown;
+        readyAt = Time.time + BossPower.Scale(null, cooldown);
         if (animator != null && animator.HasState(0, attackHash)) animator.CrossFadeInFixedTime(attackHash, crossFade, 0, 0f);
         if (windup > 0f) yield return new WaitForSeconds(windup);
 

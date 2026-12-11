@@ -58,7 +58,7 @@ public class BossLineShotTests
         shooter.Fire(new Vector3(0f, 2f, 0f), Vector3.forward);
         yield return new WaitForSeconds(0.5f);
 
-        Assert.AreEqual(17, player.CurrentHealth, "3 damage per shot");
+        Assert.AreEqual(18, player.CurrentHealth, "2 damage per shot");
         Assert.AreEqual(0, shooter.ActiveCount, "gone after hitting");
     }
 
@@ -95,7 +95,7 @@ public class BossLineShotTests
         }
 
         Assert.AreEqual(1, rune.hits);
-        Assert.AreEqual(17, player.CurrentHealth);
+        Assert.AreEqual(18, player.CurrentHealth);
     }
 
     [UnityTest]

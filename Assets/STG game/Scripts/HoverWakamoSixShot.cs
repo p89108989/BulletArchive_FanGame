@@ -119,7 +119,7 @@ public class HoverWakamoSixShot : MonoBehaviour
         IsRunning = false;
         if (animator != null) animator.speed = 1f;
         if (umbrella != null) umbrella.SetActive(false);
-        readyAt = Time.time + cooldown;
+        readyAt = Time.time + BossPower.Scale(null, cooldown);
     }
 
     private void FireFan(Transform target)

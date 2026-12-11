@@ -146,9 +146,12 @@ public static class CharacterInfoPanelBuilder
         }
 
         Transform old = canvas.transform.Find(PanelName);
+        // 重建時放回原本的圖層順序 (左上角齒輪選單之後才建，要維持在面板上面)
+        int siblingIndex = old != null ? old.GetSiblingIndex() : -1;
         if (old != null) Object.DestroyImmediate(old.gameObject);
         Font font = AssetDatabase.LoadAssetAtPath<Font>(CharacterSelectBuilder.FontPath);
         CharacterInfoPanel panel = CreatePanel((RectTransform)canvas.transform, font);
+        if (siblingIndex >= 0) panel.transform.SetSiblingIndex(siblingIndex);
 
         SerializedObject serialized = new SerializedObject(screen);
         SerializedProperty profiles = serialized.FindProperty("profiles");
@@ -218,7 +221,7 @@ public static class CharacterInfoPanelBuilder
         RectTransform content = Area("Content", root, 0f, 0f, 1f, 1f);
 
         // 技能影片
-        RectTransform frame = Area("VideoFrame", content, 0.05f, 0.4f, 0.95f, 0.95f);
+        RectTransform frame = Area("VideoFrame", content, 0.05f, 0.44f, 0.95f, 0.95f);
         CharacterSelectBuilder.AddImage(frame.gameObject, null, Color.black);
         RectTransform videoRect = Area("Video", frame, 0f, 0f, 1f, 1f);
         RawImage videoImage = videoRect.gameObject.AddComponent<RawImage>();
@@ -238,20 +241,16 @@ public static class CharacterInfoPanelBuilder
         video.audioOutputMode = VideoAudioOutputMode.None;
 
         // 武器種類 + 射速
-        Label(Area("WeaponCaption", content, 0.05f, 0.31f, 0.2f, 0.37f), font, "武器", 26, Color.white).alignment = TextAnchor.MiddleLeft;
-        Text weapon = Label(Area("Weapon", content, 0.2f, 0.29f, 0.45f, 0.38f), font, "AR", 46, new Color(1f, 0.85f, 0.25f));
+        Label(Area("WeaponCaption", content, 0.05f, 0.35f, 0.2f, 0.41f), font, "武器", 26, Color.white).alignment = TextAnchor.MiddleLeft;
+        Text weapon = Label(Area("Weapon", content, 0.2f, 0.33f, 0.45f, 0.42f), font, "AR", 46, new Color(1f, 0.85f, 0.25f));
         weapon.alignment = TextAnchor.MiddleLeft;
         weapon.fontStyle = FontStyle.BoldAndItalic;
-        Label(Area("RateCaption", content, 0.05f, 0.22f, 0.2f, 0.28f), font, "射速", 26, Color.white).alignment = TextAnchor.MiddleLeft;
-        Image[] blocks = new Image[5];
+        Label(Area("RateCaption", content, 0.05f, 0.27f, 0.2f, 0.33f), font, "射速", 26, Color.white).alignment = TextAnchor.MiddleLeft;
         Sprite block = CharacterSelectBuilder.LoadSprite(BlockPath);
-        for (int i = 0; i < blocks.Length; i++)
-        {
-            float x = 0.2f + i * 0.052f;
-            RectTransform rect = Area("Block" + i, content, x, 0.225f, x + 0.045f, 0.275f);
-            blocks[i] = CharacterSelectBuilder.AddImage(rect.gameObject, block, Color.white);
-            blocks[i].raycastTarget = false;
-        }
+        Image[] blocks = AddBlockRow(content, block, "Block", 0.275f, 0.325f);
+        // 火力 (每發傷害)，和射速一樣的平行四邊形方塊
+        Label(Area("PowerCaption", content, 0.05f, 0.2f, 0.2f, 0.26f), font, "火力", 26, Color.white).alignment = TextAnchor.MiddleLeft;
+        Image[] powerBlocks = AddBlockRow(content, block, "Power", 0.205f, 0.255f);
 
         // F / Q 技能
         Button[] buttons = new Button[2];
@@ -261,7 +260,7 @@ public static class CharacterInfoPanelBuilder
         for (int i = 0; i < 2; i++)
         {
             float x = 0.55f + i * 0.22f;
-            RectTransform skill = Area("Skill_" + keys[i], content, x, 0.2f, x + 0.18f, 0.38f);
+            RectTransform skill = Area("Skill_" + keys[i], content, x, 0.24f, x + 0.18f, 0.42f);
             Image border = CharacterSelectBuilder.AddImage(skill.gameObject, CharacterSelectBuilder.RoundedSprite(), Color.white);
             buttons[i] = skill.gameObject.AddComponent<Button>();
             buttons[i].targetGraphic = border;
@@ -272,10 +271,10 @@ public static class CharacterInfoPanelBuilder
             icons[i].raycastTarget = false;
             Text key = Label(Area("Key", skill, 0f, 0.7f, 0.3f, 1f), font, keys[i], 26, Color.white);
             key.gameObject.AddComponent<Outline>().effectColor = Color.black;
-            names[i] = Label(Area("Name", content, x - 0.02f, 0.15f, x + 0.2f, 0.2f), font, "", 22, Color.white);
+            names[i] = Label(Area("Name", content, x - 0.02f, 0.19f, x + 0.2f, 0.24f), font, "", 22, Color.white);
         }
 
-        Text description = Label(Area("Description", content, 0.05f, 0.02f, 0.95f, 0.15f), font, "", 24, Color.white);
+        Text description = Label(Area("Description", content, 0.05f, 0.02f, 0.95f, 0.18f), font, "", 24, Color.white);
         description.alignment = TextAnchor.UpperLeft;
         description.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -296,6 +295,8 @@ public static class CharacterInfoPanelBuilder
         serialized.FindProperty("lockedCover").objectReferenceValue = locked.gameObject;
         serialized.FindProperty("weaponText").objectReferenceValue = weapon;
         SetArray(serialized.FindProperty("rateBlocks"), blocks);
+        SetArray(serialized.FindProperty("powerBlocks"), powerBlocks);
+        serialized.FindProperty("damagePerBlock").floatValue = 1.6f;
         SetArray(serialized.FindProperty("skillButtons"), buttons);
         SetArray(serialized.FindProperty("skillIcons"), icons);
         SetArray(serialized.FindProperty("skillNames"), names);
@@ -615,6 +616,20 @@ public static class CharacterInfoPanelBuilder
     }
 
     // ---- 小工具 ----
+
+    // 一排 5 個平行四邊形方塊 (射速、火力共用)
+    private static Image[] AddBlockRow(Transform parent, Sprite sprite, string prefix, float yMin, float yMax)
+    {
+        Image[] blocks = new Image[5];
+        for (int i = 0; i < blocks.Length; i++)
+        {
+            float x = 0.2f + i * 0.052f;
+            RectTransform rect = Area(prefix + i, parent, x, yMin, x + 0.045f, yMax);
+            blocks[i] = CharacterSelectBuilder.AddImage(rect.gameObject, sprite, Color.white);
+            blocks[i].raycastTarget = false;
+        }
+        return blocks;
+    }
 
     private static RectTransform Area(string name, Transform parent, float xMin, float yMin, float xMax, float yMax)
     {

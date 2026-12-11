@@ -36,6 +36,7 @@ MonoBehaviour:
   portrait: {fileID: 21300000, guid: 6f044263ae7f4184fa746b35d099917a, type: 3}
   burstIcon: {fileID: 21300000, guid: 0cf42532b22317f49ba8f9a255b567ab, type: 3}
   burstName: Reload
+  burstLine: "\u8207\u60A8\u5171\u5EA6\u7684\u9019\u6BB5\u6642\u5149\u2026\u2026\u88AB\u6253\u64FE\u4E86\u5462\u3002"
   specialIcon: {fileID: 21300000, guid: 287262749d5bf56498cc1da7c409671e, type: 3}
   specialName: Detonate
   cutInTexture: {fileID: 2800000, guid: 4906074af215e6d44a6d810c53e57741, type: 3}

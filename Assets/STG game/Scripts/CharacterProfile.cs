@@ -35,6 +35,7 @@ public class CharacterProfile : ScriptableObject
     [SerializeField, Tooltip("左下角色頭像 (也用在對話框)，留空保留 HUD 原本的圖")] private Sprite portrait;
     [SerializeField, Tooltip("F 大招技能卡的圖示，留空保留原本的")] private Sprite burstIcon;
     [SerializeField, Tooltip("F 大招技能卡的名稱，留空保留原本的")] private string burstName;
+    [SerializeField, TextArea, Tooltip("放 F 大招時左上對話框的台詞，留空保留對話框原本的")] private string burstLine;
     [SerializeField, Tooltip("Q 特殊技能卡的圖示，留空保留原本的")] private Sprite specialIcon;
     [SerializeField, Tooltip("Q 特殊技能卡的名稱，留空保留原本的")] private string specialName;
     [SerializeField, Tooltip("發動 Q 時的角色特寫立繪 (大招剪影)，留空保留原本的")] private Texture cutInTexture;
@@ -56,6 +57,7 @@ public class CharacterProfile : ScriptableObject
     public Sprite Portrait => portrait;
     public Sprite BurstIcon => burstIcon;
     public string BurstName => burstName;
+    public string BurstLine => burstLine;
     public Sprite SpecialIcon => specialIcon;
     public string SpecialName => specialName;
     public Texture CutInTexture => cutInTexture;

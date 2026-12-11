@@ -71,6 +71,65 @@ public class PerorozillaRedesignTests
         Assert.IsTrue(boxObject == null);
     }
 
+    // 使用者 2026-12-11：跟醫療包一樣，光柱打到地面 (landDelay) 前箱子看不到也撿不到
+    [UnityTest]
+    public IEnumerator EnergyBox_HiddenAndUncollectable_UntilTheBeamLands()
+    {
+        PlayerEnergy energy = CreateEnergy();
+        GameObject boxObject = Track(new GameObject("Box"));
+        boxObject.SetActive(false);
+        boxObject.AddComponent<SphereCollider>();
+        GameObject model = new GameObject("Model");
+        model.transform.SetParent(boxObject.transform, false);
+        EnergyBox box = boxObject.AddComponent<EnergyBox>();
+        TestUtil.SetField(box, "model", model.transform);
+        TestUtil.SetField(box, "landDelay", 0.3f);
+        boxObject.SetActive(true);
+        yield return null;
+
+        Assert.IsFalse(model.activeSelf, "hidden while the beam is dropping");
+        Assert.IsFalse(box.Collect(energy));
+        Assert.AreEqual(0f, energy.GetEnergy(BulletPolarity.Blue));
+
+        yield return new WaitForSeconds(0.4f);
+        Assert.IsTrue(model.activeSelf);
+        Assert.IsTrue(box.Collect(energy));
+    }
+
+    // 使用者 2026-12-11：增益道具 —— 攻擊 / 射速 / 移速隨機一種 buff，持續 buffDuration 秒；落地前撿不到
+    [UnityTest]
+    public IEnumerator BuffBox_GivesOneRandomBuff_ForItsDuration()
+    {
+        GameObject player = Track(new GameObject("Player"));
+        PlayerStatModifiers stats = player.AddComponent<PlayerStatModifiers>();
+        GameObject boxObject = Track(new GameObject("Buff"));
+        boxObject.SetActive(false);
+        boxObject.AddComponent<SphereCollider>();
+        BuffBox box = boxObject.AddComponent<BuffBox>();
+        TestUtil.SetField(box, "landDelay", 0.1f);
+        TestUtil.SetField(box, "buffDuration", 0.3f);
+        boxObject.SetActive(true);
+        yield return null;
+
+        Assert.IsFalse(box.Collect(stats), "not before it lands");
+        Assert.IsFalse(stats.HasAny(true));
+        yield return new WaitForSeconds(0.15f);
+
+        Assert.IsTrue(box.Collect(stats));
+        Assert.IsTrue(stats.HasAny(true));
+        int kinds = 0;
+        foreach (PlayerStatKind kind in new[] { PlayerStatKind.Damage, PlayerStatKind.FireRate, PlayerStatKind.MoveSpeed })
+        {
+            if (stats.Has(kind, true)) kinds++;
+        }
+        Assert.AreEqual(1, kinds, "exactly one random buff");
+        yield return null;
+        Assert.IsTrue(boxObject == null, "picked up");
+
+        yield return new WaitForSeconds(0.4f);
+        Assert.IsFalse(stats.HasAny(true), "wears off after the duration");
+    }
+
     // ---- 小雞的四色屬性盾 ----
 
     private ColorShield CreateShieldedEnemy(AttackColor color, out EnemyHealth health)

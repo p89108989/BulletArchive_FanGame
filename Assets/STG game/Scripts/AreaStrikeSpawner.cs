@@ -66,6 +66,7 @@ public class AreaStrikeSpawner : MonoBehaviour
         WaitForSeconds intervalWait = new WaitForSeconds(waveInterval);
         while (true)
         {
+            while (EnemyCeasefire.Active) yield return null;
             yield return WaveRoutine();
             yield return intervalWait;
         }

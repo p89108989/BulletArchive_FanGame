@@ -11,7 +11,7 @@ public class PlayerEnergy : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("護盾每吸收一次同屬性攻擊回復的能量 (%)")] private float absorbGain = 5f;
     [SerializeField, Min(0f), Tooltip("開場時每種顏色的能量 (%)")] private float startingEnergy;
     // 使用者 2026-12-10：所有角色每秒藍、黃各回 0.1 格 (一格 10%)
-    [SerializeField, Min(0f), Tooltip("每秒自動回復的能量 (%)，藍、黃各自回復；1 = 每秒 0.1 格")] private float passiveRegen = 1f;
+    [SerializeField, Min(0f), Tooltip("每秒自動回復的能量 (%)，藍、黃各自回復；0.5 = 20 秒回一格 (一格 = 10%)")] private float passiveRegen = 0.5f;
 
     private const int BlueIndex = 0;
     private const int YellowIndex = 1;

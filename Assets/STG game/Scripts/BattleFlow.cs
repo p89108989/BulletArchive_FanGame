@@ -13,17 +13,19 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     [SerializeField, Tooltip("結算面板")] private ResultPanel resultPanel;
     [SerializeField, Tooltip("玩家血量 (倒下時顯示 DEFEAT)，留空時會自動抓場景中 Tag 為 Player 的角色")] private PlayerHealth playerHealth;
     [SerializeField, Tooltip("取得關卡名稱 (目前的 Boss)，可留空")] private BossEncounter bossEncounter;
-    [SerializeField, Tooltip("選角場景寫入的選擇 (無盡模式時關卡名稱顯示「無盡模式」)，可留空")] private GameSelection gameSelection;
+    [SerializeField, Tooltip("選角場景寫入的選擇 (無盡模式時關卡名稱顯示「Endless Nightmare」)，可留空")] private GameSelection gameSelection;
     [SerializeField, Tooltip("HUD 左上角的關卡名稱，開場時寫入選到的 Boss 名稱，可留空")] private UnityEngine.UI.Text stageLabel;
 
     [Header("Words")]
     [SerializeField, Tooltip("WARNING 字圖")] private Sprite warningWord;
     [SerializeField, Tooltip("VICTORY 字圖")] private Sprite victoryWord;
     [SerializeField, Tooltip("DEFEAT 字圖")] private Sprite defeatWord;
-    [SerializeField, Tooltip("無盡模式的關卡名稱")] private string endlessStageName = "無盡模式";
+    [SerializeField, Tooltip("無盡模式的關卡名稱")] private string endlessStageName = "Endless Nightmare";
+    [SerializeField, Tooltip("教學模式的關卡名稱")] private string tutorialStageName = "教學";
 
     [Header("Audio")]
     [SerializeField, Tooltip("沒有經過選角 (直接開戰鬥場景) 時的戰鬥 BGM；有選關時用選角寫入的 BGM")] private AudioClip defaultBattleMusic;
+    [SerializeField, Tooltip("教學模式的 BGM (留空時照一般規則)")] private AudioClip tutorialMusic;
     [SerializeField, Tooltip("勝利 BGM (VICTORY 字卡開始，一直播到結算畫面)")] private AudioClip victoryMusic;
     [SerializeField, Tooltip("START 字卡的音效")] private AudioClip startSound;
     [SerializeField, Tooltip("WARNING 字卡的警報音效")] private AudioClip warningSound;
@@ -32,6 +34,9 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     private bool ended;
 
     public bool IsBattleRunning { get; private set; }
+
+    // 進場轉場之後、START 之前要先播的開場 (教學的臉部特寫 + 開場白)；沒有或沒啟用就直接 START
+    public IBattleOpening Opening { get; set; }
 
     // START 字卡出現時 (戰鬥開始語音)
     public event System.Action OnBattleStarted;
@@ -68,6 +73,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
         if (stageLabel != null) stageLabel.text = StageName();
         // 從選角進來時這首已經在轉場開始時播了，這裡會接著播不重來
         AudioClip selected = gameSelection != null && gameSelection.HasSelection ? gameSelection.BattleMusic : null;
+        if (IsTutorial && tutorialMusic != null) selected = tutorialMusic;
         GameAudio.PlayMusic(selected != null ? selected : defaultBattleMusic);
         Time.timeScale = 0f;
         pausedByIntro = true;
@@ -78,6 +84,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     {
         // 進場轉場 (稜鏡散開) 還在播就先等
         while (SceneTransition.IsBusy) yield return null;
+        if (Opening != null && Opening.IsActive) yield return Opening.Play();
 
         GameAudio.PlaySfx(startSound);
         OnBattleStarted?.Invoke();
@@ -122,6 +129,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     }
 
     public bool IsEndless => gameSelection != null && gameSelection.HasSelection && gameSelection.Loop;
+    public bool IsTutorial => gameSelection != null && gameSelection.HasSelection && gameSelection.IsTutorial;
 
     // 打完最後一隻 Boss
     public void ShowVictory()
@@ -171,6 +179,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     private string StageName()
     {
         if (IsEndless) return endlessStageName;
+        if (IsTutorial) return tutorialStageName;
 
         BossProfile profile = bossEncounter != null ? bossEncounter.Profile : null;
         return profile != null ? profile.DisplayName : string.Empty;
