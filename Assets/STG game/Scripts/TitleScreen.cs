@@ -10,6 +10,8 @@ public class TitleScreen : MonoBehaviour
     [SerializeField, Tooltip("開始：載入下一個場景")] private Button startButton;
     [SerializeField, Tooltip("教學：還沒有教學內容，先停用")] private Button tutorialButton;
     [SerializeField, Tooltip("離開遊戲")] private Button quitButton;
+    [SerializeField, Tooltip("設定：打開音量設定面板")] private Button settingsButton;
+    [SerializeField, Tooltip("設定面板，可留空")] private SettingsPanel settingsPanel;
 
     [Header("Flow")]
     [SerializeField, Tooltip("按 start 後載入的場景 (要在 Build Settings 裡)；留空則只發出事件")] private string nextSceneName = "CharacterSelect";
@@ -23,6 +25,7 @@ public class TitleScreen : MonoBehaviour
     {
         if (startButton != null) startButton.onClick.AddListener(StartGame);
         if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
+        if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
         if (tutorialButton != null) tutorialButton.interactable = false;
     }
 
@@ -30,6 +33,12 @@ public class TitleScreen : MonoBehaviour
     {
         if (startButton != null) startButton.onClick.RemoveListener(StartGame);
         if (quitButton != null) quitButton.onClick.RemoveListener(QuitGame);
+        if (settingsButton != null) settingsButton.onClick.RemoveListener(OpenSettings);
+    }
+
+    public void OpenSettings()
+    {
+        if (settingsPanel != null) settingsPanel.Open();
     }
 
     public void StartGame()

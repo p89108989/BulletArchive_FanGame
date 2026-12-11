@@ -99,7 +99,7 @@ public class ShieldTrooperTests
     }
 
     [UnityTest]
-    public IEnumerator Shield_SameColor_ReflectsADoubleDamageRedBullet_ShieldUnharmed()
+    public IEnumerator Shield_SameColor_ReflectsAStrongerRedBullet_ShieldUnharmed()
     {
         PlayerHealth player = CreatePlayer(new Vector3(0f, 0f, -10f));
         ShieldTrooper trooper = CreateTrooper(new Vector3(0f, 0f, 8f), player.transform, BulletPolarity.Blue);
@@ -111,7 +111,7 @@ public class ShieldTrooperTests
         EnemyBullet reflected = Object.FindFirstObjectByType<EnemyBullet>();
         Assert.IsNotNull(reflected, "a bullet flies back");
         Assert.AreEqual(BulletPolarity.None, reflected.Polarity, "red: the player's own shield can't absorb it");
-        Assert.AreEqual(2, reflected.Damage);
+        Assert.AreEqual(3, reflected.Damage);
     }
 
     [UnityTest]
@@ -319,7 +319,7 @@ public class ShieldTrooperTests
         trooper.gameObject.SetActive(true);
         yield return new WaitForSeconds(0.45f);
 
-        Assert.AreEqual(18, player.CurrentHealth);
+        Assert.AreEqual(17, player.CurrentHealth);
     }
 
     // 方向在警示開始時鎖定：警示期間跑出扇形就打不到

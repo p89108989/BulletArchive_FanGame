@@ -47,6 +47,34 @@ public class PerorozillaRedesignBuildTests
 
     // Kotori 箱子的 glb 是躺著的：模型的 +Z 才是箱子的上方。繞 X 轉 -90 度立起來 = 蓋子直立在後、彈藥在前 (使用者 2026-12-09 附圖確認)；
     // 立起來後仍站在地面上
+    private static Bounds BakedBounds(GameObject root)
+    {
+        Vector3 min = Vector3.one * float.MaxValue;
+        Vector3 max = Vector3.one * float.MinValue;
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>())
+        {
+            Mesh mesh;
+            bool baked = renderer is SkinnedMeshRenderer;
+            if (renderer is SkinnedMeshRenderer skinned)
+            {
+                mesh = new Mesh();
+                skinned.BakeMesh(mesh, true);
+            }
+            else mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+
+            foreach (Vector3 vertex in mesh.vertices)
+            {
+                Vector3 world = renderer.transform.localToWorldMatrix.MultiplyPoint3x4(vertex);
+                min = Vector3.Min(min, world);
+                max = Vector3.Max(max, world);
+            }
+            if (baked) Object.DestroyImmediate(mesh);
+        }
+        Bounds bounds = new Bounds();
+        bounds.SetMinMax(min, max);
+        return bounds;
+    }
+
     [Test]
     public void EnergyBox_Model_IsUpright()
     {
@@ -58,11 +86,12 @@ public class PerorozillaRedesignBuildTests
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(box);
         try
         {
-            Bounds bounds = instance.GetComponentInChildren<Renderer>().bounds;
-            foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(renderer.bounds);
+            // 骨架網格的 Renderer.bounds 比模型大，量實際的頂點 (使用者 2026-12-10：看起來比醫療包小)
+            Bounds bounds = BakedBounds(instance);
             Assert.That(bounds.min.y, Is.InRange(0f, 0.5f), "resting on the ground");
-            // 使用者 2026-12-09：放大 1.2 倍 (原本 3 m 高)；撿取範圍跟著放大
-            Assert.AreEqual(3.6f, bounds.size.y, 0.05f, "1.2x the original 3 m");
+            // 使用者 2026-12-10：放大到跟醫療包差不多 (醫療包約 3.3 × 3.65 × 2.7 m)
+            Assert.AreEqual(3.6f, bounds.size.y, 0.1f, "about as tall as the heal pack");
+            Assert.Greater(bounds.size.x, 3f, "about as wide as the heal pack");
             Assert.AreEqual(3.6f, box.GetComponent<SphereCollider>().radius, 0.01f, "pickup range grows with it");
             Assert.AreEqual(0f, bounds.center.x, 0.1f, "centred on the spin axis");
             Assert.AreEqual(0f, bounds.center.z, 0.1f, "centred on the spin axis");

@@ -8,7 +8,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     [SerializeField, Min(0), Tooltip("回血超過最大血量時最多可以多存多少 (額外血量，受傷時先扣)")] private int maxOverheal = 10;
 
     [Header("Invincibility")]
-    [SerializeField, Tooltip("受傷後的無敵時間 (秒)，期間內不會再受到傷害")] private float invincibilityDuration = 1f;
+    [SerializeField, Tooltip("受傷後的無敵時間 (秒)，期間內不會再受到傷害")] private float invincibilityDuration = 0.5f;
 
     // 目前血量 (含超過最大血量的額外血量)
     public int CurrentHealth { get; private set; }
@@ -18,6 +18,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public int Overheal => Mathf.Max(0, CurrentHealth - maxHealth);
     public float InvincibilityDuration => invincibilityDuration;
     public bool IsInvincible => Time.time < invincibleUntil;
+    public bool IsDead => isDead;
 
     // 血量變化時觸發 (currentHealth, maxHealth)，供 UI 等外部系統訂閱
     public event Action<int, int> OnHealthChanged;
@@ -38,7 +39,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     // 承受傷害；無敵時間內或死亡後會直接忽略，不再重複扣血
     public void TakeDamage(int amount)
     {
-        if (isDead || IsInvincible || amount <= 0) return;
+        if (IsInvincible) return;
+
+        TakeUnavoidableDamage(amount);
+    }
+
+    // 無視無敵時間的傷害 (定時炸彈這類早就決定好的結果，不能用衝刺躲掉)；死亡後一樣無效
+    public void TakeUnavoidableDamage(int amount)
+    {
+        if (isDead || amount <= 0) return;
 
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         OnHealthChanged?.Invoke(CurrentHealth, maxHealth);

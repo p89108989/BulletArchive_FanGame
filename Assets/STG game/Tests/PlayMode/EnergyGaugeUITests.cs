@@ -19,6 +19,8 @@ public class EnergyGaugeUITests
         player.AddComponent<PlayerPolarity>();
         energy = player.AddComponent<PlayerEnergy>();
         TestUtil.SetField(energy, "startingEnergy", 35f);
+        // 這裡只看格子顯示，關掉被動回復 (PassiveEnergyRegenTests 另外測)
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         player.SetActive(true);
     }
 

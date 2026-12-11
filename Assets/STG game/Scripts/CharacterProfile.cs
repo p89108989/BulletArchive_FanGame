@@ -41,6 +41,13 @@ public class CharacterProfile : ScriptableObject
     [SerializeField, Tooltip("特寫立繪中要放大的範圍 (像素，原點在左上角)")] private RectInt cutInRect = new RectInt(0, 0, 190, 66);
     [SerializeField, Tooltip("特寫帶的代表色 (線條、瞄準框、閃光)；透明度 0 = 保留 HUD 原本的紅色")] private Color cutInTint = Color.clear;
 
+    [Header("Character Select Info")]
+    [SerializeField, Tooltip("選角資訊面板顯示的武器種類")] private WeaponType weaponType = WeaponType.AR;
+    [SerializeField, TextArea(2, 5), Tooltip("F 大招的說明 (選角資訊面板)")] private string burstDescription;
+    [SerializeField, TextArea(2, 5), Tooltip("Q 特殊技能的說明 (選角資訊面板)")] private string specialDescription;
+    [SerializeField, Tooltip("F 大招的展示影片 (循環播放)，留空顯示佔位畫面")] private UnityEngine.Video.VideoClip burstVideo;
+    [SerializeField, Tooltip("Q 特殊技能的展示影片 (循環播放)，留空顯示佔位畫面")] private UnityEngine.Video.VideoClip specialVideo;
+
     public string CharacterId => characterId;
     public string DisplayName => displayName;
     public RuntimeAnimatorController AnimatorController => animatorController;
@@ -54,4 +61,9 @@ public class CharacterProfile : ScriptableObject
     public Texture CutInTexture => cutInTexture;
     public RectInt CutInRect => cutInRect;
     public Color CutInTint => cutInTint;
+    public WeaponType WeaponType => weaponType;
+    public string BurstDescription => burstDescription;
+    public string SpecialDescription => specialDescription;
+    public UnityEngine.Video.VideoClip BurstVideo => burstVideo;
+    public UnityEngine.Video.VideoClip SpecialVideo => specialVideo;
 }

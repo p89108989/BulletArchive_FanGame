@@ -10,6 +10,7 @@ public static class BossProfileBuilder
     private const string ProfileFolder = "Assets/STG game/resources/prefab/BossProfiles";
     public const string PerorozillaProfilePath = ProfileFolder + "/Boss_Perorozilla.asset";
     public const string BinahProfilePath = ProfileFolder + "/Boss_Binah.asset";
+    public const string HoverCraftProfilePath = ProfileFolder + "/Boss_HoverCraft.asset";
     private const string PerorozillaPrefabPath = "Assets/STG game/resources/prefab/Boss_Perorozilla.prefab";
     // 血條左側的頭像 (蔚藍檔案總力戰 Boss 頭像)
     private const string PortraitFolder = "Assets/STG game/resources/model/BattleUI/02_Tactics/06_Raid/";
@@ -30,6 +31,7 @@ public static class BossProfileBuilder
     private static readonly Vector3 BinahSpawn = new Vector3(-50f, -5f, -15f);
     // Binah 戰在黃昏 (SkyEnvironment presets：0 白天、1 黃昏、2 黑夜)；Perorozilla 沿用 SkyEnvironment 預設的黑夜
     private const int BinahSkyPreset = 1;
+    private const int HoverCraftSkyPreset = 0;
     private static readonly Vector3 BinahCameraPosition = new Vector3(-50f, 95f, 105f);
     private static readonly Vector3 BinahCameraRotation = new Vector3(45f, 180f, 0f);
 
@@ -50,6 +52,16 @@ public static class BossProfileBuilder
         AssetDatabase.SaveAssets();
 
         WireScene(perorozilla);
+    }
+
+    // Wakamo HoverCraft (HoverWakamoPrefabBuilder 建完 Prefab 後呼叫)：第一階段用一般戰鬥的鏡頭，看得到整個場地，不限制玩家範圍
+    // 使用者 2026-12-10：Wakamo 戰維持白天 (SkyEnvironment presets 0)
+    public static BossProfile BuildHoverCraftProfile(string prefabPath, string portraitPath, Vector3 spawn, Vector3 cameraPosition, Vector3 cameraRotation)
+    {
+        if (!AssetDatabase.IsValidFolder(ProfileFolder)) AssetDatabase.CreateFolder("Assets/STG game/resources/prefab", "BossProfiles");
+        BossProfile profile = GetOrCreate(HoverCraftProfilePath, prefabPath, portraitPath, "Wakamo HoverCraft", spawn, cameraPosition, cameraRotation, HoverCraftSkyPreset, false);
+        AssetDatabase.SaveAssets();
+        return profile;
     }
 
     private static BossProfile GetOrCreate(string path, string prefabPath, string portraitPath, string displayName, Vector3 spawn, Vector3 cameraPosition, Vector3 cameraRotation, int skyPreset, bool limitPlayerArea)

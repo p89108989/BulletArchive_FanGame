@@ -63,7 +63,7 @@ public class TankCharge : MonoBehaviour, ICombatPhaseListener
     [SerializeField, Tooltip("衝刺移動時的履帶聲 (循環)，可留空")] private LoopingSound moveSound;
 
     [Header("Damage")]
-    [SerializeField, Tooltip("落地或撞到玩家造成的傷害值")] private int damage = 1;
+    [SerializeField, Tooltip("落地或撞到玩家造成的傷害值")] private int damage = 2;
     [SerializeField, Tooltip("判定命中的目標 Tag")] private string hitTag = "Player";
     [SerializeField, Tooltip("判定時偵測的 Layer")] private LayerMask hitLayers = ~0;
 

@@ -1,0 +1,219 @@
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+// 選角畫面的角色資訊面板 (使用者 2026-12-11)：選角色後在另一側跳出技能影片、武器種類、射速方塊、F / Q 技能；
+// Wakamo 預設上鎖：模型壓暗、面板壓黑並提示去標題畫面找解鎖方法，不能出擊
+public class CharacterInfoPanelTests
+{
+    private const string TestUnlockId = "TEST_CH_LOCK";
+    private readonly List<Object> created = new List<Object>();
+
+    [TearDown]
+    public void TearDown()
+    {
+        CharacterUnlocks.Lock(TestUnlockId);
+        foreach (Object o in created)
+        {
+            if (o != null) Object.Destroy(o);
+        }
+        created.Clear();
+    }
+
+    private T Track<T>(T o) where T : Object
+    {
+        created.Add(o);
+        return o;
+    }
+
+    private CharacterProfile CreateProfile(string id, WeaponType weapon, CharacterWeaponStats stats)
+    {
+        CharacterProfile profile = Track(ScriptableObject.CreateInstance<CharacterProfile>());
+        TestUtil.SetField(profile, "characterId", id);
+        TestUtil.SetField(profile, "weapon", stats);
+        TestUtil.SetField(profile, "weaponType", weapon);
+        TestUtil.SetField(profile, "burstName", "Burst");
+        TestUtil.SetField(profile, "specialName", "Armor");
+        TestUtil.SetField(profile, "burstDescription", "F skill text");
+        TestUtil.SetField(profile, "specialDescription", "Q skill text");
+        return profile;
+    }
+
+    private static CharacterWeaponStats TokiStats() => new CharacterWeaponStats
+    {
+        shotMode = PlayerShotMode.Volley, shotsPerSecond = 4f, volleyCount = 3, volleyShotInterval = 0.1f, volleyCooldown = 0.9f,
+    };
+
+    private static Text NewText(Transform parent, string name)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        return go.AddComponent<Text>();
+    }
+
+    private CharacterInfoPanel CreatePanel()
+    {
+        GameObject canvas = Track(new GameObject("Canvas", typeof(RectTransform)));
+        canvas.AddComponent<Canvas>();
+        GameObject root = new GameObject("InfoPanel", typeof(RectTransform));
+        root.transform.SetParent(canvas.transform, false);
+        root.SetActive(false);
+        CharacterInfoPanel panel = root.AddComponent<CharacterInfoPanel>();
+
+        GameObject normal = new GameObject("Content", typeof(RectTransform));
+        normal.transform.SetParent(root.transform, false);
+        GameObject locked = new GameObject("Locked", typeof(RectTransform));
+        locked.transform.SetParent(root.transform, false);
+        GameObject placeholder = new GameObject("Placeholder", typeof(RectTransform));
+        placeholder.transform.SetParent(normal.transform, false);
+
+        Image[] blocks = new Image[5];
+        for (int i = 0; i < blocks.Length; i++)
+        {
+            GameObject block = new GameObject("Block" + i, typeof(RectTransform));
+            block.transform.SetParent(normal.transform, false);
+            blocks[i] = block.AddComponent<Image>();
+        }
+
+        Button[] buttons = new Button[2];
+        Text[] names = new Text[2];
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject skill = new GameObject("Skill" + i, typeof(RectTransform));
+            skill.transform.SetParent(normal.transform, false);
+            skill.AddComponent<Image>();
+            buttons[i] = skill.AddComponent<Button>();
+            names[i] = NewText(skill.transform, "Name");
+        }
+
+        TestUtil.SetField(panel, "normalContent", normal);
+        TestUtil.SetField(panel, "lockedCover", locked);
+        TestUtil.SetField(panel, "placeholder", placeholder);
+        TestUtil.SetField(panel, "weaponText", NewText(normal.transform, "Weapon"));
+        TestUtil.SetField(panel, "rateBlocks", blocks);
+        TestUtil.SetField(panel, "skillButtons", buttons);
+        TestUtil.SetField(panel, "skillNames", names);
+        TestUtil.SetField(panel, "descriptionText", NewText(normal.transform, "Description"));
+        return panel;
+    }
+
+    [Test]
+    public void FireRate_CountsShotsPerSecond_AndTurnsThemIntoBlocks()
+    {
+        Assert.AreEqual(4f, CharacterInfoPanel.EffectiveShotsPerSecond(new CharacterWeaponStats { shotMode = PlayerShotMode.FullAuto, shotsPerSecond = 4f }), 0.001f);
+        Assert.AreEqual(3f / 1.1f, CharacterInfoPanel.EffectiveShotsPerSecond(TokiStats()), 0.001f, "a volley of 3 every 0.2 + 0.9 s");
+        Assert.AreEqual(1.25f, CharacterInfoPanel.EffectiveShotsPerSecond(new CharacterWeaponStats { shotMode = PlayerShotMode.Magazine, shotsPerSecond = 1.25f }), 0.001f);
+
+        Assert.AreEqual(5, CharacterInfoPanel.FireRateBlocks(4f, 0.8f, 5));
+        Assert.AreEqual(3, CharacterInfoPanel.FireRateBlocks(2.73f, 0.8f, 5));
+        Assert.AreEqual(5, CharacterInfoPanel.FireRateBlocks(99f, 0.8f, 5), "capped");
+        Assert.AreEqual(1, CharacterInfoPanel.FireRateBlocks(0.1f, 0.8f, 5), "at least one");
+    }
+
+    [UnityTest]
+    public IEnumerator Show_FillsInTheWeapon_FireRate_AndSkills_ThenSwitchesSkill()
+    {
+        CharacterInfoPanel panel = CreatePanel();
+        panel.Show(CreateProfile("CH0187", WeaponType.AR, TokiStats()), false, true);
+        yield return null;
+
+        Assert.IsTrue(panel.gameObject.activeSelf);
+        Assert.AreEqual("AR", panel.WeaponLabel);
+        Assert.AreEqual(3, panel.LitBlocks);
+        Assert.AreEqual(0, panel.SelectedSkill, "F first");
+        Assert.AreEqual("F skill text", panel.Description);
+        Assert.IsTrue(panel.IsShowingPlaceholder, "no video recorded yet");
+        Assert.IsFalse(panel.IsShowingLockedCover);
+
+        panel.SelectSkill(1);
+        Assert.AreEqual(1, panel.SelectedSkill);
+        Assert.AreEqual("Q skill text", panel.Description);
+    }
+
+    [UnityTest]
+    public IEnumerator Show_OppositeSideOfThePickedCharacter()
+    {
+        CharacterInfoPanel panel = CreatePanel();
+        CharacterProfile profile = CreateProfile("CH0187", WeaponType.AR, TokiStats());
+        panel.Show(profile, false, true);
+        yield return null;
+        RectTransform rect = (RectTransform)panel.transform;
+        Assert.Greater(rect.anchorMin.x, 0.5f, "picked on the left: the panel is on the right");
+
+        panel.Show(profile, false, false);
+        yield return null;
+        Assert.Less(rect.anchorMax.x, 0.6f, "picked on the right: the panel is on the left");
+    }
+
+    [UnityTest]
+    public IEnumerator Show_Locked_BlacksOutTheInfo_AndShowsTheHint()
+    {
+        CharacterInfoPanel panel = CreatePanel();
+        panel.Show(CreateProfile("CH0175", WeaponType.SR, TokiStats()), true, false);
+        yield return null;
+        Assert.IsTrue(panel.IsShowingLockedCover);
+        Assert.IsFalse(((GameObject)TestUtil.GetField(panel, "normalContent")).activeSelf, "nothing about her yet");
+    }
+
+    private SelectableCharacter CreateCharacter(string id, string unlockId, out Renderer body)
+    {
+        GameObject root = Track(new GameObject("Character_" + id));
+        root.SetActive(false);
+        GameObject model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        model.transform.SetParent(root.transform, false);
+        body = model.GetComponent<Renderer>();
+        SelectableCharacter character = root.AddComponent<SelectableCharacter>();
+        TestUtil.SetField(character, "characterId", id);
+        TestUtil.SetField(character, "unlockId", unlockId);
+        root.SetActive(true);
+        return character;
+    }
+
+    [UnityTest]
+    public IEnumerator LockedCharacter_IsDarkened_UntilUnlocked()
+    {
+        SelectableCharacter character = CreateCharacter("CH9999", TestUnlockId, out Renderer body);
+        yield return null;
+        Assert.IsTrue(character.IsLocked);
+        MaterialPropertyBlock block = new MaterialPropertyBlock();
+        body.GetPropertyBlock(block);
+        Assert.Less(block.GetColor("_BaseColor").r, 0.5f, "darkened");
+
+        CharacterUnlocks.Unlock(TestUnlockId);
+        yield return null;
+        Assert.IsFalse(character.IsLocked);
+        body.GetPropertyBlock(block);
+        Assert.IsTrue(block.isEmpty, "back to normal");
+    }
+
+    [UnityTest]
+    public IEnumerator Screen_PickingALockedCharacter_ShowsTheLockedPanel_AndCannotMobilize()
+    {
+        CharacterInfoPanel panel = CreatePanel();
+        SelectableCharacter first = CreateCharacter("CH0187", "", out _);
+        SelectableCharacter locked = CreateCharacter("CH9999", TestUnlockId, out _);
+        GameObject screenObject = Track(new GameObject("Screen"));
+        screenObject.SetActive(false);
+        CharacterSelectScreen screen = screenObject.AddComponent<CharacterSelectScreen>();
+        TestUtil.SetField(screen, "characters", new[] { first, locked });
+        TestUtil.SetField(screen, "profiles", new[] { CreateProfile("CH0187", WeaponType.AR, TokiStats()), CreateProfile("CH9999", WeaponType.SR, TokiStats()) });
+        TestUtil.SetField(screen, "infoPanel", panel);
+        TestUtil.SetField(screen, "bossOptions", new[] { new CharacterSelectScreen.BossOption { bosses = new[] { Track(ScriptableObject.CreateInstance<BossProfile>()) } } });
+        TestUtil.SetField(screen, "gameSceneName", "");
+        screenObject.SetActive(true);
+        yield return null;
+        Assert.IsFalse(panel.gameObject.activeSelf, "nothing picked yet");
+
+        screen.PickCharacter(locked);
+        Assert.IsTrue(panel.IsShowingLockedCover);
+        Assert.IsFalse(screen.CanMobilize, "locked characters cannot fight");
+
+        screen.PickCharacter(first);
+        Assert.IsFalse(panel.IsShowingLockedCover);
+        Assert.AreEqual("AR", panel.WeaponLabel);
+        Assert.IsTrue(screen.CanMobilize);
+    }
+}

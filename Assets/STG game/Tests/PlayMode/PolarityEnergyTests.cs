@@ -18,6 +18,8 @@ public class PolarityEnergyTests
     {
         subject = new GameObject("Player");
         PlayerEnergy energy = subject.AddComponent<PlayerEnergy>();
+        // 這裡只看吸收 / 消耗的數字，關掉被動回復 (PassiveEnergyRegenTests 另外測)
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         return (subject.GetComponent<PlayerPolarity>(), energy);
     }
 

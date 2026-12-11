@@ -159,7 +159,7 @@ MonoBehaviour:
     volume: 0.35
     minInterval: 0.08
   deathSound:
-    clip: {fileID: 8300000, guid: af94226983fc6c24aa0ce79e91bdc8e3, type: 3}
+    clip: {fileID: 8300000, guid: 2a73e928cf2b4a24792ff31721101e9a, type: 3}
     volume: 0.8
     minInterval: 0.1
 --- !u!114 &3239012670936818038

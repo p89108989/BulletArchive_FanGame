@@ -144,5 +144,28 @@ public class PlayerAnimationDriverTests
         Object.Destroy(rio);
         Object.Destroy(flowObject);
     }
+
+    // 暫停選單撤退 (單一 Boss 戰 = 落敗)：角色還活著，但要播落敗 (倒地) 動作
+    [UnityTest]
+    public IEnumerator RetreatDefeat_PlaysTheDeathPose_WhileTheGameIsPaused()
+    {
+        GameObject flowObject = new GameObject("BattleFlow");
+        BattleFlow flow = flowObject.AddComponent<BattleFlow>();
+        GameObject rio = CreateRio(out Animator rioAnimator, go => { });
+        TestUtil.SetField(rio.GetComponent<PlayerAnimationDriver>(), "battleFlow", flow);
+        rio.SetActive(false);
+        rio.SetActive(true);
+        yield return null;
+        yield return null;
+
+        flow.Retreat();
+        Assert.AreEqual(0f, Time.timeScale);
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        Assert.AreEqual(AnimatorUpdateMode.UnscaledTime, rioAnimator.updateMode);
+        Assert.IsTrue(rioAnimator.GetBool("IsDead"), "defeat pose");
+        Object.Destroy(rio);
+        Object.Destroy(flowObject);
+    }
 #endif
 }

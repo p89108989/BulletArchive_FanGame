@@ -59,6 +59,7 @@ public class PlayerAnimationDriver : MonoBehaviour
         health.OnDied += HandleDied;
         if (droneStrike != null) droneStrike.OnStrikeStarted += HandleStrike;
         if (battleFlow != null) battleFlow.OnVictoryStarted += HandleVictory;
+        if (battleFlow != null) battleFlow.OnDefeated += HandleDefeated;
         if (laser != null) laser.OnVolleyStarted += PlayVolley;
         // Toki 裝甲型態的光束砲 = 裝甲 Controller 的 ExSkill (全身動作)
         if (armorForm != null) armorForm.OnCannonStarted += HandleStrike;
@@ -71,6 +72,7 @@ public class PlayerAnimationDriver : MonoBehaviour
         health.OnDied -= HandleDied;
         if (droneStrike != null) droneStrike.OnStrikeStarted -= HandleStrike;
         if (battleFlow != null) battleFlow.OnVictoryStarted -= HandleVictory;
+        if (battleFlow != null) battleFlow.OnDefeated -= HandleDefeated;
         if (laser != null) laser.OnVolleyStarted -= PlayVolley;
         if (armorForm != null) armorForm.OnCannonStarted -= HandleStrike;
         if (fullBurst != null) fullBurst.OnSkillStarted -= HandleFullBurst;
@@ -133,6 +135,14 @@ public class PlayerAnimationDriver : MonoBehaviour
     {
         Finish();
         if (hasController) animator.SetBool(IsDeadHash, true);
+    }
+
+    // 撤退落敗 (角色還活著)：同樣播倒地動作。真的死亡時 HandleDied 已經處理過
+    private void HandleDefeated()
+    {
+        if (finished) return;
+
+        HandleDied();
     }
 
     // 勝利時時間也暫停 (VICTORY 字卡)：同樣改用不受 timeScale 影響的更新模式

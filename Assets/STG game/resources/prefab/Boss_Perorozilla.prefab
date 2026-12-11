@@ -177,9 +177,9 @@ MonoBehaviour:
     volume: 0.8
     minInterval: 0
   landSound:
-    clip: {fileID: 8300000, guid: 39dd3ce3ec00965449de2b750d1038ca, type: 3}
-    volume: 0.4
-    minInterval: 0
+    clip: {fileID: 8300000, guid: e3eb9b5ccc94ff84c96ceff3f7572cae, type: 3}
+    volume: 0.5
+    minInterval: 0.05
 --- !u!114 &6386603655962007208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216,7 +216,7 @@ MonoBehaviour:
     volume: 1
     minInterval: 0
   hitRadius: 5
-  damage: 2
+  damage: 3
   damageMinIntensity: 0.5
   trackingChance: 1
   trackingDelay: 0.5

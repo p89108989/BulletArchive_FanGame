@@ -43,6 +43,7 @@ public class PlayerWeaponTests : InputTestFixture
         TestUtil.SetField(laser, "enemyLayers", (LayerMask)LayerMask.GetMask("Enemy"));
         TestUtil.SetField(laser, "bulletLayers", (LayerMask)LayerMask.GetMask("EnemyBullet"));
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
     }
 
     public override void TearDown()
@@ -228,6 +229,7 @@ public class PlayerWeaponTests : InputTestFixture
     public IEnumerator BurstKey_WithoutEnoughEnergy_DoesNothing()
     {
         TestUtil.SetField(energy, "startingEnergy", 10f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
         yield return null;
@@ -278,6 +280,7 @@ public class PlayerWeaponTests : InputTestFixture
     public IEnumerator CanStartBurst_FalseWithoutEnoughEnergy()
     {
         TestUtil.SetField(energy, "startingEnergy", 10f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         yield return null;
 

@@ -101,6 +101,7 @@ public static class BattleFlowBuilder
         }
 
         AddPhaseListener(flow);
+        PauseMenuBuilder.WireBattleFlow(flow);
         AudioSetupBuilder.ApplyBattle();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

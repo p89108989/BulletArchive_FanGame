@@ -36,6 +36,8 @@ public class PerorozillaRedesignTests
         player.SetActive(false);
         player.AddComponent<PlayerPolarity>();
         PlayerEnergy energy = player.AddComponent<PlayerEnergy>();
+        // 只看道具給的量，關掉被動回復
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         player.SetActive(true);
         return energy;
     }
@@ -116,15 +118,15 @@ public class PerorozillaRedesignTests
         Assert.IsTrue(shield.IsBroken);
     }
 
-    // 綠色 (技能、無極性子彈) 也能削藍黃盾
+    // 綠色 (技能、無極性子彈) 也能削藍黃盾，但只吃一半 (使用者 2026-12-10)
     [Test]
     public void GreenAttacks_AlsoBreakBlueAndYellowShields()
     {
         ColorShield blue = CreateShieldedEnemy(AttackColor.Blue, out _);
         ColorShield yellow = CreateShieldedEnemy(AttackColor.Yellow, out _);
 
-        blue.Absorbs(10, AttackColor.Green);
-        yellow.Absorbs(10, AttackColor.Green);
+        blue.Absorbs(20, AttackColor.Green);
+        yellow.Absorbs(20, AttackColor.Green);
 
         Assert.IsTrue(blue.IsBroken);
         Assert.IsTrue(yellow.IsBroken);

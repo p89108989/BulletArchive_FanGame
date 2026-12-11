@@ -73,7 +73,7 @@ public static class BinahPrefabBuilder
     private const int DragonMaxCharges = 4;
     private const float DragonCoverage = 0.8f;
     private const float DragonLaneWidth = 28f;
-    private const int DragonDamage = 4;
+    private const int DragonDamage = 5;
     private const string MoveIngClipName = "Binah_Original_Move_Ing";
     private const string HeadEndBone = "Bone_Head_End";
     private const string BodyEndBone = "Bone_Body_End";

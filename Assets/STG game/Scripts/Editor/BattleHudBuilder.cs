@@ -13,7 +13,7 @@ public static class BattleHudBuilder
 {
     private const string PrefabPath = "Assets/STG game/resources/prefab/UI/BattleHUD.prefab";
     private const string AtlasFolder = "Assets/STG game/resources/model/BattleUI/Atlas/";
-    private const string FontPath = "Assets/STG game/resources/prefab/UI_Prefabs/ExportedProject/Assets/_MX/UIs/_MXCommon/Fonts/CCG_LINESeedKR_Bd.ttf";
+    internal const string FontPath = "Assets/STG game/resources/prefab/UI_Prefabs/ExportedProject/Assets/_MX/UIs/_MXCommon/Fonts/CCG_LINESeedKR_Bd.ttf";
     private static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
     // 蔚藍檔案 2560×1440 → 1920×1080
     private const float BaScale = 0.75f;
@@ -308,7 +308,18 @@ public static class BattleHudBuilder
         AddImage(stage.gameObject, Sprite("Combat", "Combat_Gauge_Hp"), PanelNavy);
 
         Text label = AddText(NewRect("Label_Stage", stage), font, DefaultStageName, Ba(46f), TextAnchor.MiddleLeft);
-        Stretch(label.rectTransform, new Vector2(20f + Ba(32f), 0f), Vector2.zero);
+        Stretch(label.rectTransform, new Vector2(20f + Ba(32f), 0f), new Vector2(-Ba(14f), 0f));
+        FitInside(label);
+    }
+
+    // 名稱太長 (Wakamo HoverCraft) 時先縮小字，縮到下限還放不下就換行，不會超出底條
+    internal static void FitInside(Text label)
+    {
+        label.resizeTextForBestFit = true;
+        label.resizeTextMaxSize = label.fontSize;
+        label.resizeTextMinSize = Mathf.RoundToInt(label.fontSize * 0.5f);
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
     }
 
     // 右上計時器：深藍底條 (255×70) + 時鐘圖示 + 往上數的時間 (52)，右邊接暫停鍵
@@ -1193,6 +1204,103 @@ public static class BattleHudBuilder
         for (int i = 0; i < slots.Length; i++) slotArray.GetArrayElementAtIndex(i).objectReferenceValue = slots[i];
         settings.ApplyModifiedPropertiesWithoutUndo();
         return ui;
+    }
+
+    // 血條右邊的玩家 buff / debuff 圖示 (使用者 2026-12-10)：射速、移速、攻擊，只有數值有變化的才顯示 (帶箭頭的圖示，程式畫的，
+    // StatusIcons 資料夾)，不顯示數字；HorizontalLayoutGroup 讓顯示中的圖示靠左排。可重複執行，會就地重建
+    private const string StatIconFolder = "Assets/STG game/resources/UI/StatusIcons/";
+    private static readonly string[] StatIconNames = { "Stat_FireRate", "Stat_MoveSpeed", "Stat_Damage" };
+    private const float StatIconSize = 46f;
+    private const float StatIconSpacing = 4f;
+    private const float StatPanelGap = 8f;
+
+    public static PlayerStatsUI AddStatsPanel(GameObject hud)
+    {
+        Transform healthBar = FindPath(hud.transform, "BottomLeft/HealthBar");
+        if (healthBar == null) return null;
+
+        RectTransform health = (RectTransform)healthBar;
+        Transform existing = health.parent.Find("StatsPanel");
+        if (existing != null) Object.DestroyImmediate(existing.gameObject);
+
+        // 血條右端外面，上下置中對齊血條
+        RectTransform panel = NewRect("StatsPanel", health.parent);
+        panel.SetSiblingIndex(health.GetSiblingIndex() + 1);
+        panel.anchorMin = health.anchorMin;
+        panel.anchorMax = health.anchorMax;
+        panel.pivot = new Vector2(0f, 0.5f);
+        Vector2 healthLeftBottom = health.anchoredPosition - Vector2.Scale(health.pivot, health.sizeDelta);
+        panel.anchoredPosition = healthLeftBottom + new Vector2(health.sizeDelta.x + StatPanelGap, health.sizeDelta.y * 0.5f);
+        panel.sizeDelta = new Vector2((StatIconSize + StatIconSpacing) * StatIconNames.Length, StatIconSize);
+        HorizontalLayoutGroup layout = panel.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = StatIconSpacing;
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        Image[] icons = new Image[StatIconNames.Length];
+        Sprite[] up = new Sprite[StatIconNames.Length];
+        Sprite[] down = new Sprite[StatIconNames.Length];
+        for (int i = 0; i < StatIconNames.Length; i++)
+        {
+            up[i] = LoadSpriteFile(StatIconFolder + StatIconNames[i] + "_Up.png");
+            down[i] = LoadSpriteFile(StatIconFolder + StatIconNames[i] + "_Down.png");
+
+            RectTransform icon = NewRect("Icon_" + StatIconNames[i], panel);
+            icon.sizeDelta = new Vector2(StatIconSize, StatIconSize);
+            icons[i] = AddImage(icon.gameObject, up[i], Color.white);
+            icons[i].preserveAspect = true;
+            // 沒有效果時不顯示，由 PlayerStatsUI 開關
+            icon.gameObject.SetActive(false);
+        }
+
+        PlayerStatsUI ui = panel.gameObject.AddComponent<PlayerStatsUI>();
+        SerializedObject settings = new SerializedObject(ui);
+        SetArray(settings.FindProperty("icons"), icons);
+        SetArray(settings.FindProperty("buffIcons"), up);
+        SetArray(settings.FindProperty("debuffIcons"), down);
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return ui;
+    }
+
+    private static void SetArray(SerializedProperty array, Object[] items)
+    {
+        array.arraySize = items.Length;
+        for (int i = 0; i < items.Length; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+    }
+
+    // 只加數值面板到戰鬥場景現有的 HUD (不重建整個 HUD)；場景有未存的修改就不動
+    [MenuItem("Tools/STG/Add Player Stats Panel")]
+    private static void AddStatsPanelToBattleScene()
+    {
+        const string scenePath = "Assets/STG game/Scenes/mian game.unity";
+        UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(scenePath);
+        bool wasOpen = scene.IsValid() && scene.isLoaded;
+        if (wasOpen && scene.isDirty)
+        {
+            Debug.LogWarning("[BattleHudBuilder] 戰鬥場景有未儲存的修改，請先存檔");
+            return;
+        }
+
+        if (!wasOpen) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+        PauseController hud = null;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            hud = root.GetComponentInChildren<PauseController>(true);
+            if (hud != null) break;
+        }
+
+        if (hud == null) Debug.LogWarning("[BattleHudBuilder] 戰鬥場景找不到 HUD (PauseController)");
+        else if (AddStatsPanel(hud.transform.root.gameObject) != null)
+        {
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[BattleHudBuilder] 已加上血條上方的數值面板");
+        }
+
+        if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
     }
 
     private static Transform FindPath(Transform root, string path)

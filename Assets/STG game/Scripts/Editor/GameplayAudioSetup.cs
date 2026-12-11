@@ -103,8 +103,15 @@ public static class GameplayAudioSetup
             Configure(root.GetComponent<EnemyHealth>(), so =>
             {
                 SetSound(so, "hurtSound", "SFX_Common_Hit_Mech_Short_01", 0.35f, HurtInterval);
-                SetSound(so, "deathSound", "SFX_HeavyTank_Cannon_Explosion_01", 0.8f, 0.1f);
+                // 使用者 2026-12-11：改用 HoverCraft 共用的 SFX_Obstacles 小爆炸，和戰車區分
+                SetSound(so, "deathSound", "SFX_Obstacles_Explosion_S_02", 0.8f, 0.1f);
             });
+        });
+
+        // 盾兵是機器人：用電子爆炸 (能量盾破掉的 SE_Electric_04 是使用者指定，不動)
+        EditPrefab("ShieldTrooper/ShieldTrooper", root =>
+        {
+            Configure(root.GetComponent<EnemyHealth>(), so => SetSound(so, "deathSound", "SFX_Obstacles_prop_Electronic_Explosion_03", 0.8f, 0.1f));
         });
 
         EditPrefab("Tank", root =>
@@ -126,6 +133,7 @@ public static class GameplayAudioSetup
                 SetSound(so, "hurtSound", "SFX_Common_Hit_Mech_Short_01", 0.35f, HurtInterval);
                 SetSound(so, "deathSound", "SFX_Perorozilla_Explosion_Splash_02_0", 0.8f);
             });
+            Configure(root.GetComponent<ColorShield>(), so => SetSound(so, "breakSound", "SFX_Obstacles_prop_Electronic_Explosion_03", 0.6f));
             Configure(root.GetComponent<PeroroMinion>(), so => SetSound(so, "boltSound", "SFX_Perorozilla_Laser", 0.5f, 0.05f));
         });
 
@@ -135,8 +143,9 @@ public static class GameplayAudioSetup
             Configure(root.GetComponent<BossDebrisAttack>(), so =>
             {
                 SetSound(so, "attackSound", "SFX_Binah_NomalSkill_EXP_01", 0.8f);
-                SetSound(so, "landSound", "SFX_Explosion_Grenade_L_B_01", 0.4f);
+                SetSound(so, "landSound", "SFX_Obstacles_Explosion_M_03", 0.5f, 0.05f);
             });
+            Configure(root.GetComponent<BinahDragonCharge>(), so => SetSound(so, "chargeSound", "SFX_Obstacles_Explosion_M_02", 0.8f));
             Configure(root.GetComponent<BinahReposition>(), so =>
             {
                 SetSound(so, "moveSound", "SFX_Binah_Dying", 0.8f);
@@ -166,7 +175,7 @@ public static class GameplayAudioSetup
             Configure(root.GetComponent<BossDebrisAttack>(), so =>
             {
                 SetSound(so, "attackSound", "SFX_Perorozilla_EX2", 0.8f);
-                SetSound(so, "landSound", "SE_Blow_01", 0.4f);
+                SetSound(so, "landSound", "SFX_Obstacles_prop_Desert_Rock4", 0.5f, 0.05f);
             });
         });
     }

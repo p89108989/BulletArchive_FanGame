@@ -4,29 +4,33 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 暫停選單 (由 BattleFlowBuilder 呼叫)：半透明遮罩 + 白色圓角卡片 (底下鋪 title 同款的淡藍三角形圖樣、右下角三角裝飾)，
-// 「PAUSE」標題 + 黃色底線，三顆藍色斜切按鈕：繼續 / 重新開始 / 返回大廳。
-// 接到場景中 HUD 的 PauseController (暫停鍵打開選單)
+// 「PAUSE」標題 + 黃色底線，五顆藍色斜切按鈕：繼續 / 重新開始 / 設定 / 返回選擇角色 / 撤退 (使用者 2026-12-11)。
+// 接到場景中 HUD 的 PauseController (暫停鍵打開選單)；設定面板放在選單底下，關選單時一起收起來。
+// 卡片、按鈕的畫法也給設定面板 (SettingsMenuBuilder) 共用，風格一致
 public static class PauseMenuBuilder
 {
     private const string AtlasPath = "Assets/STG game/resources/model/BattleUI/Atlas/Common.png";
     private const string MaterialPath = "Assets/STG game/resources/prefab/UI/Pause_PanelPattern.mat";
     private const string RestartSceneName = "mian game";
-    private const string LobbySceneName = "Title";
+    private const string CharacterSelectSceneName = "CharacterSelect";
     // 字卡 (500) 之上、結算 (600) 之下 (兩者不會同時出現)，轉場 (1000) 在最上面
     private const int CanvasOrder = 550;
 
-    private static readonly Vector2 CardSize = new Vector2(760f, 780f);
-    private static readonly Vector2 ButtonSize = new Vector2(520f, 112f);
+    private static readonly Vector2 CardSize = new Vector2(760f, 980f);
+    private static readonly Vector2 ConfirmCardSize = new Vector2(760f, 520f);
+    private static readonly Color DangerRed = new Color32(0xF0, 0x5A, 0x5A, 0xFF);
+    private static readonly Color DangerShadow = new Color32(0xA8, 0x33, 0x3A, 0xFF);
+    internal static readonly Vector2 ButtonSize = new Vector2(520f, 92f);
     // 第一顆按鈕中心 (相對卡片中心)；卡片加高讓最下面的按鈕不壓到右下角裝飾
-    private const float FirstButtonY = 140f;
-    private const float ButtonSpacing = 140f;
+    private const float FirstButtonY = 200f;
+    private const float ButtonSpacing = 112f;
     private const float ButtonSlant = 22f;
 
-    private static readonly Color Dim = new Color(0.03f, 0.06f, 0.12f, 0.6f);
-    private static readonly Color TextNavy = new Color32(0x23, 0x3E, 0x65, 0xFF);
-    private static readonly Color AccentYellow = new Color32(0xFF, 0xEC, 0x59, 0xFF);
-    private static readonly Color ButtonBlue = new Color32(0x4A, 0x9D, 0xF5, 0xFF);
-    private static readonly Color ButtonShadow = new Color32(0x2C, 0x5F, 0xA8, 0xFF);
+    internal static readonly Color Dim = new Color(0.03f, 0.06f, 0.12f, 0.6f);
+    internal static readonly Color TextNavy = new Color32(0x23, 0x3E, 0x65, 0xFF);
+    internal static readonly Color AccentYellow = new Color32(0xFF, 0xEC, 0x59, 0xFF);
+    internal static readonly Color ButtonBlue = new Color32(0x4A, 0x9D, 0xF5, 0xFF);
+    internal static readonly Color ButtonShadow = new Color32(0x2C, 0x5F, 0xA8, 0xFF);
     private static readonly Color ButtonSubText = new Color(1f, 1f, 1f, 0.75f);
     private static readonly Color PatternTop = new Color32(0xE6, 0xF2, 0xFF, 0xFF);
     private static readonly Color PatternBottom = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
@@ -52,10 +56,14 @@ public static class PauseMenuBuilder
         CharacterSelectBuilder.Stretch(dim, 0f);
         CharacterSelectBuilder.AddImage(dim.gameObject, null, Dim).raycastTarget = true;
 
-        RectTransform card = CreateCard(panel, font);
+        RectTransform card = CreateCard(panel, font, "PAUSE", CardSize);
         Button continueButton = CreateButton(card, font, "Continue", "繼續", "C O N T I N U E", AtlasSprite("Common_Icon_Play"), 0);
         Button restartButton = CreateButton(card, font, "Restart", "重新開始", "R E S T A R T", AtlasSprite("common_icon_return"), 1);
-        Button lobbyButton = CreateButton(card, font, "Lobby", "返回大廳", "L O B B Y", AtlasSprite("Common_Top_Home_Btn"), 2);
+        Button settingsButton = CreateButton(card, font, "Settings", "設定", "S E T T I N G S", AtlasSprite("Common_Icon_Option"), 2);
+        Button characterSelectButton = CreateButton(card, font, "CharacterSelect", "返回選擇角色", "C H A R A C T E R", AtlasSprite("Common_Icon_Back"), 3);
+        Button retreatButton = CreateButton(card, font, "Retreat", "撤退", "R E T R E A T", SettingsMenuBuilder.RetreatIcon(), 4);
+        SettingsPanel settings = SettingsMenuBuilder.AddPanel(panel);
+        GameObject confirm = CreateRetreatConfirm(panel, font, out Button confirmYes, out Button confirmNo, out Text confirmMessage);
 
         PauseController controller = Object.FindFirstObjectByType<PauseController>(FindObjectsInactive.Include);
         if (controller == null) Debug.LogWarning("[PauseMenuBuilder] 場景中找不到 PauseController (BattleHUD)，暫停鍵不會打開選單");
@@ -66,20 +74,67 @@ public static class PauseMenuBuilder
         serialized.FindProperty("pauseController").objectReferenceValue = controller;
         serialized.FindProperty("continueButton").objectReferenceValue = continueButton;
         serialized.FindProperty("restartButton").objectReferenceValue = restartButton;
-        serialized.FindProperty("lobbyButton").objectReferenceValue = lobbyButton;
+        serialized.FindProperty("characterSelectButton").objectReferenceValue = characterSelectButton;
+        serialized.FindProperty("retreatButton").objectReferenceValue = retreatButton;
+        serialized.FindProperty("settingsButton").objectReferenceValue = settingsButton;
+        serialized.FindProperty("settingsPanel").objectReferenceValue = settings;
+        serialized.FindProperty("retreatConfirm").objectReferenceValue = confirm;
+        serialized.FindProperty("confirmRetreatButton").objectReferenceValue = confirmYes;
+        serialized.FindProperty("cancelRetreatButton").objectReferenceValue = confirmNo;
+        serialized.FindProperty("retreatMessage").objectReferenceValue = confirmMessage;
+        // BattleFlowBuilder 重建時 BattleFlow 晚一步才建立，由它再呼叫 WireBattleFlow
+        serialized.FindProperty("battleFlow").objectReferenceValue = Object.FindFirstObjectByType<BattleFlow>(FindObjectsInactive.Include);
         serialized.FindProperty("sceneTransition").objectReferenceValue = transition;
         serialized.FindProperty("restartSceneName").stringValue = RestartSceneName;
-        serialized.FindProperty("lobbySceneName").stringValue = LobbySceneName;
+        serialized.FindProperty("characterSelectSceneName").stringValue = CharacterSelectSceneName;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         panel.gameObject.SetActive(false);
     }
 
+    // 撤退的二次確認 (使用者 2026-12-11)：再一層遮罩 + 同款白卡片，說明文字 + 取消 (藍) / 撤退 (紅，表示不可回頭)
+    private static GameObject CreateRetreatConfirm(RectTransform panel, Font font, out Button yes, out Button no, out Text message)
+    {
+        RectTransform root = CharacterSelectBuilder.NewRect("RetreatConfirm", panel);
+        CharacterSelectBuilder.Stretch(root, 0f);
+        RectTransform dim = CharacterSelectBuilder.NewRect("Dim", root);
+        CharacterSelectBuilder.Stretch(dim, 0f);
+        CharacterSelectBuilder.AddImage(dim.gameObject, null, Dim).raycastTarget = true;
+
+        RectTransform card = CreateCard(root, font, "撤退", ConfirmCardSize);
+        RectTransform messageRect = CharacterSelectBuilder.NewRect("Message", card);
+        messageRect.anchorMin = messageRect.anchorMax = new Vector2(0.5f, 0.5f);
+        messageRect.sizeDelta = new Vector2(640f, 120f);
+        messageRect.anchoredPosition = new Vector2(0f, 15f);
+        message = CharacterSelectBuilder.AddText(messageRect, font, "", 34, TextNavy);
+        message.lineSpacing = 1.2f;
+
+        // 英文副標要放得下 (C A N C E L / R E T R E A T)
+        Vector2 size = new Vector2(300f, ButtonSize.y);
+        no = CreateButtonAt(card, font, "Cancel", "取消", "C A N C E L", AtlasSprite("Common_Icon_Back"), new Vector2(-165f, -130f), size);
+        yes = CreateButtonAt(card, font, "ConfirmRetreat", "撤退", "R E T R E A T", SettingsMenuBuilder.RetreatIcon(), new Vector2(165f, -130f), size);
+        yes.transform.Find("Body").GetComponent<SlantedRect>().color = DangerRed;
+        yes.transform.Find("Shadow").GetComponent<SlantedRect>().color = DangerShadow;
+        root.gameObject.SetActive(false);
+        return root.gameObject;
+    }
+
+    // 撤退要經過 BattleFlow 判定勝敗
+    public static void WireBattleFlow(BattleFlow flow)
+    {
+        PauseMenu menu = Object.FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        if (menu == null) return;
+
+        SerializedObject serialized = new SerializedObject(menu);
+        serialized.FindProperty("battleFlow").objectReferenceValue = flow;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     // 白色圓角卡片：內側鋪淡藍漸層 + 三角形圖樣、右下角三角裝飾、上方 PAUSE 標題與黃色底線
-    private static RectTransform CreateCard(RectTransform panel, Font font)
+    internal static RectTransform CreateCard(RectTransform panel, Font font, string heading, Vector2 size)
     {
         RectTransform card = CharacterSelectBuilder.NewRect("Card", panel);
         card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
-        card.sizeDelta = CardSize;
+        card.sizeDelta = size;
         Image background = CharacterSelectBuilder.AddImage(card.gameObject, AtlasSprite("Common_Popup_Bg"), Color.white);
         background.type = Image.Type.Sliced;
         background.raycastTarget = true;
@@ -100,7 +155,7 @@ public static class PauseMenuBuilder
         title.anchorMin = title.anchorMax = new Vector2(0.5f, 1f);
         title.sizeDelta = new Vector2(500f, 100f);
         title.anchoredPosition = new Vector2(0f, -95f);
-        Text titleText = CharacterSelectBuilder.AddText(title, font, "PAUSE", 72, TextNavy);
+        Text titleText = CharacterSelectBuilder.AddText(title, font, heading, 72, TextNavy);
         titleText.fontStyle = FontStyle.BoldAndItalic;
         titleText.raycastTarget = false;
 
@@ -115,10 +170,16 @@ public static class PauseMenuBuilder
     // 藍色斜切按鈕：深藍陰影 + 藍底 + 白色圖示、中文主標與英文副標
     private static Button CreateButton(RectTransform card, Font font, string name, string label, string subLabel, Sprite icon, int index)
     {
+        return CreateButtonAt(card, font, name, label, subLabel, icon, new Vector2(0f, FirstButtonY - index * ButtonSpacing), ButtonSize);
+    }
+
+    // center：相對卡片中心
+    internal static Button CreateButtonAt(RectTransform card, Font font, string name, string label, string subLabel, Sprite icon, Vector2 center, Vector2 size)
+    {
         RectTransform rect = CharacterSelectBuilder.NewRect("Button_" + name, card);
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = ButtonSize;
-        rect.anchoredPosition = new Vector2(0f, FirstButtonY - index * ButtonSpacing);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = center;
 
         SlantedRect shadow = Slanted("Shadow", rect, ButtonShadow);
         shadow.rectTransform.anchoredPosition = new Vector2(6f, -6f);
@@ -151,7 +212,7 @@ public static class PauseMenuBuilder
         return button;
     }
 
-    private static SlantedRect Slanted(string name, RectTransform parent, Color color)
+    internal static SlantedRect Slanted(string name, RectTransform parent, Color color)
     {
         RectTransform rect = CharacterSelectBuilder.NewRect(name, parent);
         CharacterSelectBuilder.Stretch(rect, 0f);
@@ -190,7 +251,7 @@ public static class PauseMenuBuilder
         return material;
     }
 
-    private static Sprite AtlasSprite(string name)
+    internal static Sprite AtlasSprite(string name)
     {
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(AtlasPath))
         {

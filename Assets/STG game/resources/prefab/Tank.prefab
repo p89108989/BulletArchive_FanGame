@@ -4953,6 +4953,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 100
   countsAsKill: 1
+  skillTargetable: 1
   hurtSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.35
@@ -5028,7 +5029,7 @@ MonoBehaviour:
   fallGravityScale: 4
   fallHorizontalDrag: 40
   moveSound: {fileID: 2680112835190979784}
-  damage: 1
+  damage: 2
   hitTag: Player
   hitLayers:
     serializedVersion: 2

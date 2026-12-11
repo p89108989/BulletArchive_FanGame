@@ -530,6 +530,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: a09463d693747ac4f894235cf83c94ca, type: 2}
   - {fileID: 0}
   breakEffect: {fileID: 0}
+  blinkRate: 10
   hitSound:
     clip: {fileID: 0}
     volume: 1
@@ -563,7 +564,8 @@ MonoBehaviour:
   waveAngle: 30
   waveRange: 125.9489
   waveDuration: 0.6
-  damage: 2
+  damage: 3
+  bossDamageRatio: 1
   slamSound:
     clip: {fileID: 0}
     volume: 1

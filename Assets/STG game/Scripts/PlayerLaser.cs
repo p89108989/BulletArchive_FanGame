@@ -150,6 +150,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     public event System.Action OnVolleyStarted;
     // 現在按 F 能不能開大招：藍、黃能量都夠，而且不在發動中 (技能卡用來顯示可用 / 能量不足)
     // 快速裝填 (Wakamo)：藍黃合計夠、彈匣沒滿就能按 (加速中也可以再補)
+    // 開大招要的藍、黃能量各多少 (能量條到這裡閃一下)
+    public float BurstEnergyCost => burstEnergyCost;
     public bool CanStartBurst => burstMode == PlayerBurstMode.QuickReload
         ? !armorGunActive && !IsBeamOverrideActive && !weaponLocked && magazine != null && magazine.CanQuickReload
         : !IsBurstActive && !armorGunActive && !IsBeamOverrideActive && !weaponLocked && playerEnergy != null
@@ -165,6 +167,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         playerEnergy = GetComponent<PlayerEnergy>();
         TryGetComponent(out orbLauncher);
         TryGetComponent(out magazine);
+        TryGetComponent(out statModifiers);
         if (RequiredReference.IsMissing(beamPrefab, nameof(beamPrefab), this)) return;
         if (RequiredReference.IsMissing(shotPrefab, nameof(shotPrefab), this)) return;
         beamTracer = new LaserBeamTracer(hitRadius, maxRange, enemyLayers, bulletLayers);
@@ -368,7 +371,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         tickTimer -= Time.deltaTime;
         if (target != null && tickTimer <= 0f)
         {
-            target.TakeDamage(damagePerTick);
+            target.TakeDamage(ScaledDamage(damagePerTick));
             tickTimer = tickInterval;
         }
     }
@@ -452,13 +455,18 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         if (overrideBeam != null) overrideBeam.Hide();
     }
 
+    // buff / debuff 的倍率 (HoverCraft 溢傷機制)；沒有元件 = 1 倍
+    private PlayerStatModifiers statModifiers;
+    private float FireRateMultiplier => statModifiers != null ? statModifiers.FireRate : 1f;
+    private int ScaledDamage(int damage) => statModifiers != null ? PlayerStatModifiers.ScaleDamage(damage, statModifiers.Damage) : damage;
+
     private void FireShots(Vector3 start, Vector3 direction)
     {
         HideBeam();
         if (Time.time < nextShotTime) return;
 
         FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false, PlayerShotKind.Normal);
-        nextShotTime = Time.time + 1f / shotsPerSecond;
+        nextShotTime = Time.time + 1f / (shotsPerSecond * FireRateMultiplier);
     }
 
     // 三連射：沒在射的時候扣板機開始一組 (距離上一組射完要隔 volleyCooldown)，之後每 volleyShotInterval 射一發直到射完
@@ -478,8 +486,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
         FireOne(start, direction, shotDamage, ShotColor(), playerPolarity.CurrentPolarity, false, PlayerShotKind.Normal);
         volleyRemaining--;
-        nextVolleyShotTime = Time.time + volleyShotInterval;
-        if (volleyRemaining == 0) nextVolleyTime = Time.time + volleyCooldown;
+        nextVolleyShotTime = Time.time + volleyShotInterval / FireRateMultiplier;
+        if (volleyRemaining == 0) nextVolleyTime = Time.time + volleyCooldown / FireRateMultiplier;
     }
 
     // 彈匣 (Wakamo)：按住時每到間隔從彈匣取一發，綠色、貫穿、消藍黃彈；換彈中不能射。
@@ -532,7 +540,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     {
         // 角色的子彈材質只套在一般 (藍 / 黃) 子彈；綠色消彈子彈維持原本加亮的光 (除非另外指定)
         Material material = materialOverride != null ? materialOverride : cancelsBullets ? null : shotMaterial;
-        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, damage, color, polarity, cancelsBullets, shotScale, material, pierces, trail);
+        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, ScaledDamage(damage), color, polarity, cancelsBullets, shotScale, material, pierces, trail);
         LastShotKind = kind;
         OnShotFired?.Invoke();
     }

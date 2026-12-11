@@ -54,8 +54,13 @@ public class PlayerMovement : MonoBehaviour
     private bool facingRelativeControls;
     private float turnInput;
 
+    // 目前的移動速度 (含 buff / debuff)
+    public float CurrentMoveSpeed => statModifiers != null ? moveSpeed * statModifiers.MoveSpeed : moveSpeed;
+    private PlayerStatModifiers statModifiers;
+
     private void Awake()
     {
+        TryGetComponent(out statModifiers);
         rb = GetComponent<Rigidbody>();
         animator = GetComponent<Animator>();
         capsule = GetComponent<CapsuleCollider>();
@@ -191,8 +196,8 @@ public class PlayerMovement : MonoBehaviour
         }
 
         Vector3 horizontalVelocity = isDashing
-            ? dashDirection * (moveSpeed * dashSpeedMultiplier)
-            : moveDirection * moveSpeed;
+            ? dashDirection * (CurrentMoveSpeed * dashSpeedMultiplier)
+            : moveDirection * CurrentMoveSpeed;
         float verticalVelocity = IsGrounded() ? -groundedStickSpeed : rb.linearVelocity.y;
         rb.linearVelocity = new Vector3(horizontalVelocity.x, verticalVelocity, horizontalVelocity.z);
 

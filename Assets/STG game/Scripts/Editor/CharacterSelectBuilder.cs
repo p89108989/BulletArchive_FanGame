@@ -111,6 +111,7 @@ public static class CharacterSelectBuilder
             element.FindPropertyRelative("label").stringValue = options[i].label;
             element.FindPropertyRelative("icon").objectReferenceValue = options[i].icon;
             element.FindPropertyRelative("loop").boolValue = options[i].loop;
+            element.FindPropertyRelative("battleMusic").objectReferenceValue = options[i].battleMusic;
             SetArray(element.FindPropertyRelative("bosses"), options[i].bosses);
         }
 
@@ -124,6 +125,9 @@ public static class CharacterSelectBuilder
         serialized.FindProperty("sceneTransition").objectReferenceValue = SceneTransitionBuilder.Create();
         serialized.ApplyModifiedPropertiesWithoutUndo();
         AudioSetupBuilder.ApplyCharacterSelect();
+        CharacterInfoPanelBuilder.ApplyProfiles();
+        CharacterInfoPanelBuilder.ApplySelectScene();
+        SettingsMenuBuilder.ApplySelectScene();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         UpdateBuildSettings();
@@ -165,19 +169,21 @@ public static class CharacterSelectBuilder
         new TabArt { background = "Boss_Portrait_Binah_LobbyBG_Street", bosses = new[] { "Boss_Portrait_Perorozilla_Lobby", "Boss_Portrait_Binah_Lobby", "Boss_Portrait_RaidHoverCraft_Lobby" } },
     };
 
-    // 單一 Boss 各一隻；無盡模式依序 Perorozilla → Binah → HoverCraft (HoverCraft 還沒有 Profile，做好後加進來)
-    private static CharacterSelectScreen.BossOption[] CreateBossOptions()
+    // 單一 Boss 各一隻；無盡模式依序 Perorozilla → Binah → HoverCraft (HoverWakamoPrefabBuilder 建好 Profile 後也會呼叫這裡重新接上)
+    public static CharacterSelectScreen.BossOption[] CreateBossOptions()
     {
         BossProfile perorozilla = AssetDatabase.LoadAssetAtPath<BossProfile>(ProfileFolder + "Boss_Perorozilla.asset");
         BossProfile binah = AssetDatabase.LoadAssetAtPath<BossProfile>(ProfileFolder + "Boss_Binah.asset");
         BossProfile hoverCraft = AssetDatabase.LoadAssetAtPath<BossProfile>(ProfileFolder + "Boss_HoverCraft.asset");
-        return new[]
+        CharacterSelectScreen.BossOption[] options =
         {
             new CharacterSelectScreen.BossOption { label = "Perorozilla", icon = LoadSprite(RaidFolder + "Boss_Portrait_Perorozilla_Lobby.png"), bosses = new[] { perorozilla } },
             new CharacterSelectScreen.BossOption { label = "Binah", icon = LoadSprite(RaidFolder + "Boss_Portrait_Binah_Lobby.png"), bosses = new[] { binah } },
             new CharacterSelectScreen.BossOption { label = "HoverCraft", icon = LoadSprite(RaidFolder + "Boss_Portrait_RaidHoverCraft_Lobby.png"), bosses = new[] { hoverCraft } },
             new CharacterSelectScreen.BossOption { label = "無盡模式", icon = LoadSprite(RaidFolder + "Boss_Portrait_Binah_Insane_Lobby.png"), bosses = new[] { perorozilla, binah, hoverCraft }, loop = true },
         };
+        for (int i = 0; i < options.Length; i++) options[i].battleMusic = AudioSetupBuilder.MusicFor(options[i].label, options[i].loop);
+        return options;
     }
 
     private static Camera CreateCamera()

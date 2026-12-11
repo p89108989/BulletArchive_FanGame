@@ -68,7 +68,7 @@ public class AreaStrikeTests
         CreateStrike(Vector3.zero).Begin(10f, 0.05f, BulletPolarity.None, s => { });
         yield return new WaitForSeconds(0.2f);
 
-        Assert.AreEqual(health.MaxHealth - 1, health.CurrentHealth);
+        Assert.AreEqual(health.MaxHealth - 2, health.CurrentHealth);
     }
 
     [UnityTest]

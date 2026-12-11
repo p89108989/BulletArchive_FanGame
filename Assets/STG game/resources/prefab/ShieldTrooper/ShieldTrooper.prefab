@@ -98,7 +98,7 @@ MonoBehaviour:
   yellowColor: {r: 1, g: 0.8, b: 0.15, a: 0.55}
   reflectedBulletPrefab: {fileID: 3744837953728060953, guid: 37a4f47aae716904da69758c432cc085, type: 3}
   reflectSpeed: 37.5
-  reflectDamage: 2
+  reflectDamage: 3
   aimHeight: 5.8
   reflectSound:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
@@ -321,7 +321,7 @@ MonoBehaviour:
     volume: 0.35
     minInterval: 0.08
   deathSound:
-    clip: {fileID: 8300000, guid: af94226983fc6c24aa0ce79e91bdc8e3, type: 3}
+    clip: {fileID: 8300000, guid: b9c130c5f80f37f4f88b3e1771a3fda7, type: 3}
     volume: 0.8
     minInterval: 0.1
 --- !u!114 &8175697011780586938
@@ -353,7 +353,7 @@ MonoBehaviour:
   warningTime: 0.3
   coneAngle: 30
   coneRange: 30
-  damage: 2
+  damage: 3
   fireSound:
     clip: {fileID: 8300000, guid: ceef68ca5ad6c674a9236db9a921754b, type: 3}
     volume: 0.7

@@ -5104,5 +5104,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   duration: 5
   tickInterval: 1
-  damage: 1
+  damage: 2
   visual: {fileID: 3929773438881333966}

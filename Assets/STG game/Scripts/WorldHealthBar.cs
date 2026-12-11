@@ -6,6 +6,8 @@ using UnityEngine.Rendering;
 public class WorldHealthBar : MonoBehaviour
 {
     [SerializeField, Tooltip("血條對應的血量，留空時自動抓父物件上的 EnemyHealth")] private EnemyHealth health;
+    [SerializeField, Tooltip("有盾的敵人：盾還在時顯示白色的盾條 (shieldFill)，削完才換回紅色血條；可留空")] private ColorShield shield;
+    [SerializeField, Tooltip("白色的盾條 (和 fill 同樣以中心為原點、寬 1 的平面)，有 shield 時必填")] private Transform shieldFill;
     [SerializeField, Tooltip("血條的外觀 (底板與填充的父物件)，死亡時隱藏")] private GameObject visual;
     [SerializeField, Tooltip("填充 (以中心為原點、寬 1 的平面)，依血量縮放")] private Transform fill;
     [SerializeField, Min(0.1f), Tooltip("血條寬度 (m)")] private float width = 8f;
@@ -25,9 +27,10 @@ public class WorldHealthBar : MonoBehaviour
 
         health.OnHealthChanged += HandleHealthChanged;
         health.OnDied += HandleDied;
+        if (shield != null) shield.OnShieldChanged += Refresh;
         RenderPipelineManager.beginCameraRendering += HandleBeginCameraRendering;
         if (visual != null) visual.SetActive(!health.IsDead);
-        HandleHealthChanged(health.CurrentHealth, health.MaxHealth);
+        Refresh();
     }
 
     private void OnDisable()
@@ -37,6 +40,7 @@ public class WorldHealthBar : MonoBehaviour
 
         health.OnHealthChanged -= HandleHealthChanged;
         health.OnDied -= HandleDied;
+        if (shield != null) shield.OnShieldChanged -= Refresh;
     }
 
     // 與鏡頭同方向 (不是「看向」鏡頭)，所有血條都跟畫面平行，不會因位置不同而歪斜
@@ -54,12 +58,33 @@ public class WorldHealthBar : MonoBehaviour
 
     private void HandleHealthChanged(int current, int max)
     {
-        if (fill == null) return;
+        Refresh();
+    }
 
-        float ratio = max > 0 ? Mathf.Clamp01((float)current / max) : 0f;
-        Vector3 scale = fill.localScale;
-        fill.localScale = new Vector3(width * ratio, scale.y, scale.z);
-        fill.localPosition = new Vector3(-width * (1f - ratio) * 0.5f, fill.localPosition.y, -fillDepthOffset);
+    // 盾還在時只顯示白色盾條 (盾剩餘 / 盾上限)，盾破了才顯示紅色血條
+    private void Refresh()
+    {
+        if (fill == null || health == null) return;
+
+        bool shieldUp = shield != null && shieldFill != null && !shield.IsBroken;
+        if (shieldFill != null) shieldFill.gameObject.SetActive(shieldUp);
+        fill.gameObject.SetActive(!shieldUp);
+        if (shieldUp)
+        {
+            SetFill(shieldFill, shield.MaxShield > 0 ? shield.Remaining / shield.MaxShield : 0f);
+            return;
+        }
+
+        SetFill(fill, health.MaxHealth > 0 ? (float)health.CurrentHealth / health.MaxHealth : 0f);
+    }
+
+    // 從右邊縮短、左緣固定
+    private void SetFill(Transform bar, float ratio)
+    {
+        ratio = Mathf.Clamp01(ratio);
+        Vector3 scale = bar.localScale;
+        bar.localScale = new Vector3(width * ratio, scale.y, scale.z);
+        bar.localPosition = new Vector3(-width * (1f - ratio) * 0.5f, bar.localPosition.y, -fillDepthOffset);
     }
 
     private void HandleDied()

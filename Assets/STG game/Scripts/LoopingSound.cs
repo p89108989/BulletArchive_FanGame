@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // 持續循環的音效 (直升機旋翼、戰車履帶)：擁有者呼叫 SetPlaying 開關；
-// 遊戲暫停 (timeScale = 0：暫停選單、結算) 時跟著暫停，恢復後接著播
+// 遊戲暫停 (timeScale = 0：暫停選單、結算) 時跟著暫停，恢復後接著播。
+// 算特效音：音量乘上設定面板的特效音音量，播放中調整也會馬上跟著變
 public class LoopingSound : MonoBehaviour
 {
     [SerializeField, Tooltip("循環播放的音檔")] private AudioClip clip;
@@ -58,9 +59,9 @@ public class LoopingSound : MonoBehaviour
             return;
         }
 
+        source.volume = volume * AudioVolumeSettings.Get(AudioCategory.Sfx);
         if (source.isPlaying) return;
 
-        source.volume = volume;
         if (paused) source.UnPause();
         else
         {

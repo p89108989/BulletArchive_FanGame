@@ -51,6 +51,15 @@ public class CameraPoseTransition : MonoBehaviour, ICombatPhaseListener
         else StartCoroutine(MoveTo(bossPosition, Quaternion.Euler(bossRotation)));
     }
 
+    // Boss 戰中途換視角 (多階段 Boss 換階段，例如 Wakamo → 氣墊船)
+    public void MoveToPose(Vector3 position, Quaternion rotation)
+    {
+        if (!isActiveAndEnabled || cameraTransform == null) return;
+
+        StopAllCoroutines();
+        StartCoroutine(MoveTo(position, rotation));
+    }
+
     private IEnumerator MoveTo(Vector3 position, Quaternion rotation)
     {
         Vector3 fromPosition = cameraTransform.position;

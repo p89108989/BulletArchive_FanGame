@@ -4,7 +4,8 @@ using UnityEngine;
 // 全遊戲共用的聲音播放器 (第一次使用時自動建立，跨場景保留)：
 // 背景音樂只有一首在播，換場景時同一首不會重播 (例如出擊時就開始的戰鬥 BGM 進場後接著播)；
 // 換曲先淡出再淡入，用不受 timeScale 影響的時間 (開場、勝利時遊戲是暫停的)。
-// 音效用另一個 AudioSource 疊播，也跨場景保留：按鈕按下後立刻換場景，點擊聲不會被切掉
+// 音效用另一個 AudioSource 疊播，也跨場景保留：按鈕按下後立刻換場景，點擊聲不會被切掉。
+// 三種聲音 (BGM / 音效 / 語音) 各自再乘上玩家在設定面板調的音量 (AudioVolumeSettings)
 public class GameAudio : MonoBehaviour
 {
     [SerializeField, Range(0f, 1f), Tooltip("背景音樂音量")] private float musicVolume = 0.5f;
@@ -19,6 +20,9 @@ public class GameAudio : MonoBehaviour
     private AudioSource voiceSource;
     private readonly System.Collections.Generic.Dictionary<AudioClip, float> lastPlayed = new System.Collections.Generic.Dictionary<AudioClip, float>();
     private AudioClip targetMusic;
+    // 目前這句語音自己的音量 (乘上 voiceVolume 和設定之前)；設定改變時重算
+    private float voiceClipVolume = 1f;
+    private Action applyVolumes;
     // 0 ~ 1，乘上 musicVolume
     private float fade = 1f;
 
@@ -70,7 +74,8 @@ public class GameAudio : MonoBehaviour
         GameAudio audio = Instance();
         audio.voiceSource.Stop();
         audio.voiceSource.clip = clip;
-        audio.voiceSource.volume = volume * audio.voiceVolume;
+        audio.voiceClipVolume = volume;
+        audio.ApplyVolumes();
         audio.voiceSource.Play();
         OnSfxPlayed?.Invoke(clip);
     }
@@ -99,14 +104,34 @@ public class GameAudio : MonoBehaviour
         musicSource.playOnAwake = false;
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
-        sfxSource.volume = sfxVolume;
         voiceSource = gameObject.AddComponent<AudioSource>();
         voiceSource.playOnAwake = false;
+        applyVolumes = ApplyVolumes;
+        ApplyVolumes();
+    }
+
+    private void OnEnable()
+    {
+        if (applyVolumes != null) AudioVolumeSettings.OnChanged += applyVolumes;
+    }
+
+    private void OnDisable()
+    {
+        if (applyVolumes != null) AudioVolumeSettings.OnChanged -= applyVolumes;
     }
 
     private void OnDestroy()
     {
         if (instance == this) instance = null;
+    }
+
+    // 音效、語音的音量 (BGM 每幀在 Update 算，因為還要乘淡入淡出)
+    private void ApplyVolumes()
+    {
+        if (sfxSource == null) return;
+
+        sfxSource.volume = sfxVolume * AudioVolumeSettings.Get(AudioCategory.Sfx);
+        voiceSource.volume = voiceClipVolume * voiceVolume * AudioVolumeSettings.Get(AudioCategory.Voice);
     }
 
     private void SetMusic(AudioClip clip)
@@ -124,7 +149,7 @@ public class GameAudio : MonoBehaviour
         bool switching = musicSource.clip != targetMusic;
         fade = Mathf.Clamp01(fade + (switching ? -step : step));
         if (switching && fade <= 0f) SwitchToTarget();
-        musicSource.volume = musicVolume * fade;
+        musicSource.volume = musicVolume * fade * AudioVolumeSettings.Get(AudioCategory.Music);
     }
 
     private void SwitchToTarget()

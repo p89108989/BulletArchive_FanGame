@@ -290,6 +290,7 @@ public static class PlayerLoadoutBuilder
         {
             BattleHudBuilder.AddCharacterView(hud.transform.root.gameObject);
             BattleHudBuilder.AddMagazineBar(hud.transform.root.gameObject, LoadSprite(BulletIconPath), MagazineCapacity);
+            BattleHudBuilder.AddStatsPanel(hud.transform.root.gameObject);
             BattleHudBuilder.WireCutInTint(hud.transform.root.GetComponentInChildren<SkillCutIn>(true));
         }
         else Debug.LogWarning("[PlayerLoadoutBuilder] 戰鬥場景找不到 HUD (PauseController)");

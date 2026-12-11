@@ -29,7 +29,7 @@ public class BinahTail : MonoBehaviour
     [SerializeField, Range(1f, 180f), Tooltip("扇形全角 (度)")] private float waveAngle = 60f;
     [SerializeField, Min(1f), Tooltip("扇形半徑 (m)")] private float waveRange = 45f;
     [SerializeField, Min(0.05f), Tooltip("波沙推到最遠的時間 (秒)")] private float waveDuration = 0.6f;
-    [SerializeField, Min(0), Tooltip("被波沙掃到扣的血")] private int damage = 2;
+    [SerializeField, Min(0), Tooltip("被波沙掃到扣的血")] private int damage = 3;
 
     [Header("Boss Damage")]
     [SerializeField, Min(0f), Tooltip("溢傷：尾巴實際被扣掉的血，乘上這個比例同步扣在 Binah 身上 (像小雞；但打死尾巴沒有額外獎勵)")] private float bossDamageRatio = 1f;

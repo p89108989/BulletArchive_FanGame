@@ -19,6 +19,8 @@ public class CharacterSelectScreen : MonoBehaviour
 
     [Header("Characters")]
     [SerializeField, Tooltip("場上可以選的角色")] private SelectableCharacter[] characters = Array.Empty<SelectableCharacter>();
+    [SerializeField, Tooltip("角色資料 (資訊面板用，依角色 ID 對應)")] private CharacterProfile[] profiles = Array.Empty<CharacterProfile>();
+    [SerializeField, Tooltip("選角色後跳出的資訊面板，可留空")] private CharacterInfoPanel infoPanel;
 
     [Header("Boss")]
     [SerializeField, Tooltip("左側的 Boss 選項")] private BossOption[] bossOptions = Array.Empty<BossOption>();
@@ -40,7 +42,8 @@ public class CharacterSelectScreen : MonoBehaviour
     public SelectableCharacter SelectedCharacter { get; private set; }
     public int SelectedBossOption { get; private set; }
 
-    public bool CanMobilize => SelectedCharacter != null && SelectedOptionHasBoss();
+    // 上鎖的角色可以點來看 (面板壓黑提示解鎖方法)，但不能出擊
+    public bool CanMobilize => SelectedCharacter != null && !SelectedCharacter.IsLocked && SelectedOptionHasBoss();
 
     private void OnEnable()
     {
@@ -82,10 +85,36 @@ public class CharacterSelectScreen : MonoBehaviour
             if (characters[i] != null) characters[i].SetPicked(characters[i] == character);
         }
 
-        // 只講點到的那個角色自己的語音 (找不到就不講，不用預設那組)
-        CharacterVoiceSet voices = character != null ? CharacterVoiceSet.Find(voiceSets, character.CharacterId) : null;
+        // 只講點到的那個角色自己的語音 (找不到就不講，不用預設那組)；上鎖的角色不講話
+        bool locked = character != null && character.IsLocked;
+        CharacterVoiceSet voices = character != null && !locked ? CharacterVoiceSet.Find(voiceSets, character.CharacterId) : null;
         if (voices != null && voices.CharacterId == character.CharacterId) voices.Select.PlayAsVoice();
+        ShowInfo(character);
         Refresh();
+    }
+
+    // 面板放在選到的角色的另一側 (選左半邊的角色 → 面板在右邊)，不擋住她
+    private void ShowInfo(SelectableCharacter character)
+    {
+        if (infoPanel == null) return;
+        if (character == null)
+        {
+            infoPanel.Hide();
+            return;
+        }
+
+        int index = Array.IndexOf(characters, character);
+        bool pickedOnLeft = index < characters.Length * 0.5f;
+        infoPanel.Show(FindProfile(character.CharacterId), character.IsLocked, pickedOnLeft);
+    }
+
+    private CharacterProfile FindProfile(string characterId)
+    {
+        for (int i = 0; i < profiles.Length; i++)
+        {
+            if (profiles[i] != null && profiles[i].CharacterId == characterId) return profiles[i];
+        }
+        return null;
     }
 
     public void PickBossOption(int index)

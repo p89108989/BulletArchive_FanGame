@@ -100,12 +100,16 @@ public static class AudioSetupBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // 依選項：無盡模式 → 無盡 BGM，否則看名稱
     private static AudioClip MusicFor(SerializedProperty option)
     {
-        if (option.FindPropertyRelative("loop").boolValue) return Load(EndlessMusic);
+        return MusicFor(option.FindPropertyRelative("label").stringValue, option.FindPropertyRelative("loop").boolValue);
+    }
 
-        string label = option.FindPropertyRelative("label").stringValue;
+    // 依選項：無盡模式 → 無盡 BGM，否則看名稱 (CharacterSelectBuilder 產生選項時也用這裡，重接 Profile 時 BGM 才不會被清掉)
+    internal static AudioClip MusicFor(string label, bool loop)
+    {
+        if (loop) return Load(EndlessMusic);
+
         if (label.Contains("Binah")) return Load(BinahMusic);
         if (label.Contains("Perorozilla")) return Load(PerorozillaMusic);
         if (label.Contains("HoverCraft")) return Load(HoverCraftMusic);

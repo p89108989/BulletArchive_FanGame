@@ -25,6 +25,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     private float damageCarry;
     // 屬性盾這類傷害過濾 (同物件上，可為 null)
     private IDamageGate damageGate;
+    // 依攻擊顏色調整傷害 (同物件上，可為 null)
+    private IDamageScale damageScale;
 
     // 血量變化時觸發 (currentHealth, maxHealth)，供血條 UI 等外部系統訂閱
     public event Action<int, int> OnHealthChanged;
@@ -49,6 +51,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     private void Awake()
     {
         damageGate = GetComponent<IDamageGate>();
+        damageScale = GetComponent<IDamageScale>();
         ResetHealth();
     }
 
@@ -73,7 +76,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (IsDead || amount <= 0) return;
         if (damageGate != null && damageGate.Absorbs(amount, color)) return;
 
-        float scaled = amount * DamageMultiplier + damageCarry;
+        float colorScale = damageScale != null ? damageScale.DamageScale(color) : 1f;
+        float scaled = amount * DamageMultiplier * colorScale + damageCarry;
         int applied = Mathf.FloorToInt(scaled);
         damageCarry = scaled - applied;
         if (applied <= 0) return;

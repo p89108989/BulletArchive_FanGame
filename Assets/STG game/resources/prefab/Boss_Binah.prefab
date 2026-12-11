@@ -11048,6 +11048,7 @@ GameObject:
   - component: {fileID: 5858201809175399317}
   - component: {fileID: 50857476524596483}
   - component: {fileID: 9130096798048191688}
+  - component: {fileID: 1715838826433451083}
   m_Layer: 0
   m_Name: Boss_Binah
   m_TagString: Untagged
@@ -11108,7 +11109,7 @@ MonoBehaviour:
     volume: 1
     minInterval: 0
   deathSound:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 43118fbafcfa93946a426c2615ea5a22, type: 3}
     volume: 1
     minInterval: 0
 --- !u!114 &4269611519067347812
@@ -11193,12 +11194,12 @@ MonoBehaviour:
   splashOffset: {x: 0, y: 5, z: 25}
   splashScale: 2
   moveSound:
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 69cf5d2af3d890e4e918049f51dd25de, type: 3}
+    volume: 0.8
     minInterval: 0
   splashSound:
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 75872e9e10ef6ce4fbfb2f030888e77c, type: 3}
+    volume: 0.8
     minInterval: 0
 --- !u!114 &8914705279197307237
 MonoBehaviour:
@@ -11273,11 +11274,11 @@ MonoBehaviour:
   fieldMax: {x: 7.3, y: 88.5}
   floorHeight: 0.35
   chargeSound:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 8ae14fc6c2da4b144b27587ce43378e9, type: 3}
     volume: 1
     minInterval: 0
   fireSound:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 5b30a055e4e40304592800bacbe96e7e, type: 3}
     volume: 1
     minInterval: 0
   groggyDuration: 10
@@ -11347,13 +11348,13 @@ MonoBehaviour:
   strikeRadius: 8
   groundHeight: 0.31
   attackSound:
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 3508aece807f03e4093484cf067db2aa, type: 3}
+    volume: 0.8
     minInterval: 0
   landSound:
-    clip: {fileID: 0}
-    volume: 1
-    minInterval: 0
+    clip: {fileID: 8300000, guid: 76b1797256662e84ba23a2e5cfd08293, type: 3}
+    volume: 0.5
+    minInterval: 0.05
 --- !u!114 &2651386152929322038
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11396,14 +11397,14 @@ MonoBehaviour:
   warningDuration: 1
   fireDuration: 0.8
   sweepStart: 0.05
-  damage: 2
+  damage: 3
   beamWidth: 12
   chargeSound:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 8ae14fc6c2da4b144b27587ce43378e9, type: 3}
     volume: 1
     minInterval: 0
   fireSound:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 5b30a055e4e40304592800bacbe96e7e, type: 3}
     volume: 1
     minInterval: 0
 --- !u!114 &5858201809175399317
@@ -11463,10 +11464,10 @@ MonoBehaviour:
   diveDuration: 0.8
   buriedDepth: 35
   buriedPitch: 25
-  damage: 4
+  damage: 5
   chargeSound:
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: b4d03c98932ff174c8d48887a8d89db6, type: 3}
+    volume: 0.8
     minInterval: 0
 --- !u!114 &50857476524596483
 MonoBehaviour:
@@ -11519,6 +11520,22 @@ MonoBehaviour:
   groundHeight: 0.35
   duneRadius: 8
   duneDelay: 1.8
+--- !u!114 &1715838826433451083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3432200295113435783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 089469c0436b224498441919f668438b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sound:
+    clip: {fileID: 8300000, guid: ebf675006b9cee74eaaf66f07d271ec8, type: 3}
+    volume: 1
+    minInterval: 0
 --- !u!1 &3455914070048532166
 GameObject:
   m_ObjectHideFlags: 0

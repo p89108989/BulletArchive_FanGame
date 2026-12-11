@@ -31,6 +31,7 @@ public class BossEncounter : MonoBehaviour, ICombatPhaseListener
 
     private GameObject boss;
     private BossDeathPerformance deathPerformance;
+    private BossHandOver handOver;
     private int bossIndex;
 
     public GameObject Boss => boss;
@@ -51,11 +52,13 @@ public class BossEncounter : MonoBehaviour, ICombatPhaseListener
     private void OnEnable()
     {
         if (deathPerformance != null) deathPerformance.OnFinished += HandleBossDefeated;
+        if (handOver != null) handOver.OnHandedOver += HandleHandedOver;
     }
 
     private void OnDisable()
     {
         if (deathPerformance != null) deathPerformance.OnFinished -= HandleBossDefeated;
+        if (handOver != null) handOver.OnHandedOver -= HandleHandedOver;
     }
 
     public void OnCombatPhaseChanged(CombatPhase phase)
@@ -73,13 +76,39 @@ public class BossEncounter : MonoBehaviour, ICombatPhaseListener
         ApplyPlayerArea(profile);
 
         GameObject prefab = profile.BossPrefab;
-        boss = Instantiate(prefab, profile.SpawnPosition, profile.SpawnRotation);
-        boss.name = prefab.name;
-        if (bossHealthBar != null) bossHealthBar.Bind(boss.GetComponent<EnemyHealth>(), profile.DisplayName, profile.Portrait);
+        GameObject spawned = Instantiate(prefab, profile.SpawnPosition, profile.SpawnRotation);
+        spawned.name = prefab.name;
+        Follow(spawned);
+    }
+
+    // 接上這一隻 (或這一階段) Boss：血條、死亡演出、交棒點
+    private void Follow(GameObject target)
+    {
+        boss = target;
+        BossProfile profile = Profile;
+        if (bossHealthBar != null && profile != null) bossHealthBar.Bind(boss.GetComponent<EnemyHealth>(), profile.DisplayName, profile.Portrait);
 
         deathPerformance = boss.GetComponent<BossDeathPerformance>();
+        handOver = boss.GetComponent<BossHandOver>();
         if (deathPerformance != null) deathPerformance.OnFinished += HandleBossDefeated;
-        else Debug.LogWarning("[BossEncounter] Boss 沒有 BossDeathPerformance，被擊倒後不會退場", boss);
+        else if (handOver == null) Debug.LogWarning("[BossEncounter] Boss 沒有 BossDeathPerformance，被擊倒後不會退場", boss);
+        if (handOver != null) handOver.OnHandedOver += HandleHandedOver;
+    }
+
+    // 多階段 Boss 換到下一階段：Boss 戰繼續，改看下一階段的血量與死亡
+    private void HandleHandedOver(GameObject next)
+    {
+        Unfollow();
+        Follow(next);
+    }
+
+    private void Unfollow()
+    {
+        if (deathPerformance != null) deathPerformance.OnFinished -= HandleBossDefeated;
+        if (handOver != null) handOver.OnHandedOver -= HandleHandedOver;
+        deathPerformance = null;
+        handOver = null;
+        boss = null;
     }
 
     // 相機只看得到場地一部分的 Boss 才限制玩家範圍
@@ -93,9 +122,7 @@ public class BossEncounter : MonoBehaviour, ICombatPhaseListener
 
     private void HandleBossDefeated()
     {
-        deathPerformance.OnFinished -= HandleBossDefeated;
-        deathPerformance = null;
-        boss = null;
+        Unfollow();
 
         if (UsesSelection)
         {

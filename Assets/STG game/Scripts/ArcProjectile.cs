@@ -7,9 +7,11 @@ public class ArcProjectile : MonoBehaviour
 {
     [Header("Flight")]
     [SerializeField, Tooltip("飛行時的翻滾速度 (度/秒)")] private float spinSpeed = 420f;
+    [SerializeField, Tooltip("機頭 (+Z) 永遠朝飛行方向，像飛彈一樣 (不翻滾)；碎塊、水球這類關掉")] private bool alignToPath;
 
     [Header("Landing")]
     [SerializeField, Min(0.01f), Tooltip("落地後縮小消失的時間 (秒)")] private float fadeDuration = 0.6f;
+    [SerializeField, Tooltip("落地 (爆炸) 就立刻消失，不縮小")] private bool vanishOnLanding;
 
     private Vector3 startPosition;
     private Vector3 targetPosition;
@@ -39,7 +41,7 @@ public class ArcProjectile : MonoBehaviour
         isFlying = true;
         hasLanded = false;
         spinAxis = UnityEngine.Random.onUnitSphere;
-        transform.SetPositionAndRotation(from, UnityEngine.Random.rotation);
+        transform.SetPositionAndRotation(from, alignToPath ? FacingAt(0f) : UnityEngine.Random.rotation);
         transform.localScale = baseScale;
     }
 
@@ -54,7 +56,8 @@ public class ArcProjectile : MonoBehaviour
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / flightDuration);
         transform.position = ArcPath.Evaluate(startPosition, targetPosition, arcPeak, t);
-        transform.Rotate(spinAxis, spinSpeed * Time.deltaTime, Space.World);
+        if (alignToPath) transform.rotation = FacingAt(t);
+        else transform.Rotate(spinAxis, spinSpeed * Time.deltaTime, Space.World);
         if (t < 1f) return;
 
         transform.position = targetPosition;
@@ -62,6 +65,17 @@ public class ArcProjectile : MonoBehaviour
         hasLanded = true;
         elapsed = 0f;
         landedCallback?.Invoke(this);
+        if (vanishOnLanding) Destroy(gameObject);
+    }
+
+    // 拋物線在 t 的切線方向 (往前一點點的位置 - 目前位置)
+    private Quaternion FacingAt(float t)
+    {
+        const float step = 0.01f;
+        Vector3 here = ArcPath.Evaluate(startPosition, targetPosition, arcPeak, Mathf.Min(t, 1f - step));
+        Vector3 ahead = ArcPath.Evaluate(startPosition, targetPosition, arcPeak, Mathf.Min(t, 1f - step) + step);
+        Vector3 direction = ahead - here;
+        return direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : transform.rotation;
     }
 
     private void UpdateFade()

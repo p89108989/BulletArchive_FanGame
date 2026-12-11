@@ -207,6 +207,46 @@ public class EnemyHealthBarTests
         Assert.AreEqual(-1f, fill.localPosition.x, 0.01f, "the left edge stays put, so the fill shifts left by half the lost width");
     }
 
+    // 氣墊船 ex03 的誘導裝置 (使用者 2026-12-11)：盾還在時顯示白色的盾條，削完才換成原本的紅色血條
+    [UnityTest]
+    public IEnumerator WorldBar_WithAShield_ShowsAWhiteShieldBarFirst_ThenTheRedHealthBar()
+    {
+        GameObject device = new GameObject("Device");
+        device.SetActive(false);
+        EnemyHealth body = device.AddComponent<EnemyHealth>();
+        TestUtil.SetField(body, "maxHealth", 50);
+        ColorShield shield = device.AddComponent<ColorShield>();
+        TestUtil.SetField(shield, "shieldHealth", 50);
+        device.SetActive(true);
+        WorldHealthBar worldBar = CreateWorldBar(out Transform fill, out GameObject visual);
+        bar.SetActive(false);
+        bar.transform.SetParent(device.transform, false);
+        Transform shieldFill = new GameObject("ShieldFill").transform;
+        shieldFill.SetParent(visual.transform, false);
+        TestUtil.SetField(worldBar, "health", body);
+        TestUtil.SetField(worldBar, "shield", shield);
+        TestUtil.SetField(worldBar, "shieldFill", shieldFill);
+        bar.SetActive(true);
+        yield return null;
+
+        Assert.IsTrue(shieldFill.gameObject.activeSelf, "white shield bar while the shield is up");
+        Assert.IsFalse(fill.gameObject.activeSelf, "the red bar waits until the shield is gone");
+        Assert.AreEqual(8f, shieldFill.localScale.x, 0.01f);
+
+        body.TakeDamage(20, AttackColor.Green);
+        Assert.AreEqual(8f * 40f / 50f, shieldFill.localScale.x, 0.01f, "green on the blue shield does half");
+        Assert.AreEqual(50, body.CurrentHealth);
+
+        body.TakeDamage(40, AttackColor.Yellow);
+        Assert.IsFalse(shieldFill.gameObject.activeSelf, "shield broken");
+        Assert.IsTrue(fill.gameObject.activeSelf);
+        Assert.AreEqual(8f, fill.localScale.x, 0.01f, "the red bar starts full");
+
+        body.TakeDamage(25, AttackColor.Yellow);
+        Assert.AreEqual(4f, fill.localScale.x, 0.01f);
+        Object.Destroy(device);
+    }
+
     [UnityTest]
     public IEnumerator WorldBar_FacesTheCamera()
     {

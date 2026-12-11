@@ -45,13 +45,16 @@ public class PlayerMagazine : MonoBehaviour
     private int nextTrail;
     private float nextShotTime;
     private float reloadEndTime;
+    // 這次換彈實際要花的時間 (含射速 buff / debuff)
+    private float reloadDuration;
+    private PlayerStatModifiers statModifiers;
 
     public int Count => magazine.Count;
     public int Capacity => capacity;
     public bool Pierces => pierces;
     public bool IsReloading { get; private set; }
     // 換彈進度 0~1 (HUD 子彈條用)
-    public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (reloadEndTime - Time.time) / reloadTime) : 1f;
+    public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (reloadEndTime - Time.time) / reloadDuration) : 1f;
     public int FastShotsRemaining { get; private set; }
     public int FastShotCount => fastShotCount;
     // 一次裝填的子彈數 (換彈中 HUD 顯示的空位數)
@@ -68,6 +71,7 @@ public class PlayerMagazine : MonoBehaviour
     private void Awake()
     {
         energy = GetComponent<PlayerEnergy>();
+        TryGetComponent(out statModifiers);
         magazine = new ShotMagazine(capacity);
         magazine.Load(loadNormal, loadEmpowered);
         CreateTrails();
@@ -128,12 +132,14 @@ public class PlayerMagazine : MonoBehaviour
         if (IsReloading || Time.time < nextShotTime || !magazine.TryTake(out empowered)) return false;
 
         if (FastShotsRemaining > 0) FastShotsRemaining--;
-        nextShotTime = Time.time + (FastShotsRemaining > 0 ? fastShotInterval : shotInterval);
+        nextShotTime = Time.time + (FastShotsRemaining > 0 ? fastShotInterval : shotInterval / FireRate);
         if (empowered) PlayMuzzleFlash();
         if (magazine.Count == 0) StartReload();
         OnChanged?.Invoke();
         return true;
     }
+
+    private float FireRate => statModifiers != null ? statModifiers.FireRate : 1f;
 
     // 這發的傷害 (強化子彈 × 倍率四捨五入)
     public int DamageFor(int baseDamage, bool empowered)
@@ -165,7 +171,8 @@ public class PlayerMagazine : MonoBehaviour
     private void StartReload()
     {
         IsReloading = true;
-        reloadEndTime = Time.time + reloadTime;
+        reloadDuration = reloadTime / (statModifiers != null ? statModifiers.ReloadSpeed : 1f);
+        reloadEndTime = Time.time + reloadDuration;
         reloadSound.Play();
     }
 

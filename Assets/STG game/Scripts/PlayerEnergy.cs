@@ -10,6 +10,8 @@ public class PlayerEnergy : MonoBehaviour
     [SerializeField, Min(1f), Tooltip("每種顏色能量的上限 (%)")] private float energyCapacity = 100f;
     [SerializeField, Min(0f), Tooltip("護盾每吸收一次同屬性攻擊回復的能量 (%)")] private float absorbGain = 5f;
     [SerializeField, Min(0f), Tooltip("開場時每種顏色的能量 (%)")] private float startingEnergy;
+    // 使用者 2026-12-10：所有角色每秒藍、黃各回 0.1 格 (一格 10%)
+    [SerializeField, Min(0f), Tooltip("每秒自動回復的能量 (%)，藍、黃各自回復；1 = 每秒 0.1 格")] private float passiveRegen = 1f;
 
     private const int BlueIndex = 0;
     private const int YellowIndex = 1;
@@ -39,6 +41,16 @@ public class PlayerEnergy : MonoBehaviour
     private void OnDisable()
     {
         playerPolarity.OnAttackAbsorbed -= HandleAttackAbsorbed;
+    }
+
+    // 暫停 (時間流速 0) 時不回復
+    private void Update()
+    {
+        if (passiveRegen <= 0f) return;
+
+        float amount = passiveRegen * Time.deltaTime;
+        Add(BulletPolarity.Blue, amount);
+        Add(BulletPolarity.Yellow, amount);
     }
 
     public float GetEnergy(BulletPolarity polarity)

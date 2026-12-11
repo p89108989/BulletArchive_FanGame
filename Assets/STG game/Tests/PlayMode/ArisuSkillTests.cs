@@ -42,6 +42,7 @@ public class ArisuSkillTests : InputTestFixture
         TestUtil.SetField(laser, "enemyLayers", (LayerMask)LayerMask.GetMask("Enemy"));
         TestUtil.SetField(laser, "bulletLayers", (LayerMask)LayerMask.GetMask("EnemyBullet"));
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
 
         launcher = playerObject.AddComponent<PlayerOrbLauncher>();
         TestUtil.SetField(launcher, "orbPrefab", Track(new GameObject("OrbTemplate")));

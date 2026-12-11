@@ -34,6 +34,7 @@ public class LaserDeathTests : InputTestFixture
         TestUtil.SetField(laser, "beamPrefab", beamTemplate);
         TestUtil.SetField(laser, "shotPrefab", shotTemplate);
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         PlayerDeathHandler death = playerObject.AddComponent<PlayerDeathHandler>();
         TestUtil.SetField(death, "disableOnDeath", new Behaviour[] { laser });
         playerObject.SetActive(true);

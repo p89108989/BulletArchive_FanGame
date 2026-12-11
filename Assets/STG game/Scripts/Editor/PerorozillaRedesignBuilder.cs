@@ -40,7 +40,7 @@ public static class PerorozillaRedesignBuilder
     private const string SphereShieldMaterialPath = PrefabFolder + "/BulletPolarity/Shield_Blue.mat";
     private const string RingMaterialPath = PrefabFolder + "/BossBeam/BossBeam_Ring.mat";
     private const string DotMaterialPath = PrefabFolder + "/BossBeam/BossBeam_Dot.mat";
-    private const string ShieldBreakSoundPath = "Assets/STG game/resources/Audio/SE_Electric_04.ogg";
+    private const string ShieldBreakSoundPath = "Assets/STG game/resources/Audio/SFX_Obstacles_prop_Electronic_Explosion_03.ogg";
     private const string MouthBoneName = "fire_01";
 
     // ---- 數值 (使用者說「先做一版看節奏」，之後在 Inspector 調) ----
@@ -905,12 +905,42 @@ public static class PerorozillaRedesignBuilder
         return rect;
     }
 
+    // 骨架網格 (箱子的 glb) 的 Renderer.bounds 比模型本身大，算出來的縮放會偏小、還會浮在半空 (使用者 2026-12-10：箱子比醫療包小)：
+    // 骨架網格用烘焙後的實際頂點算
     private static Bounds WorldBounds(GameObject go)
     {
-        Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        Vector3 min = Vector3.one * float.MaxValue;
+        Vector3 max = Vector3.one * float.MinValue;
+        foreach (Renderer renderer in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer is SkinnedMeshRenderer skinned)
+            {
+                Mesh mesh = new Mesh();
+                skinned.BakeMesh(mesh, true);
+                Encapsulate(mesh, skinned.transform, ref min, ref max);
+                Object.DestroyImmediate(mesh);
+            }
+            else
+            {
+                min = Vector3.Min(min, renderer.bounds.min);
+                max = Vector3.Max(max, renderer.bounds.max);
+            }
+        }
+
+        Bounds bounds = new Bounds();
+        bounds.SetMinMax(min, max);
         return bounds;
+    }
+
+    private static void Encapsulate(Mesh mesh, Transform owner, ref Vector3 min, ref Vector3 max)
+    {
+        Matrix4x4 toWorld = owner.localToWorldMatrix;
+        foreach (Vector3 vertex in mesh.vertices)
+        {
+            Vector3 world = toWorld.MultiplyPoint3x4(vertex);
+            min = Vector3.Min(min, world);
+            max = Vector3.Max(max, world);
+        }
     }
 
     private static void EnsureFolder()

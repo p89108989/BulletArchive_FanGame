@@ -213,6 +213,7 @@ public class WakamoWeaponTests : InputTestFixture
     public IEnumerator QuickReload_CostsFourSegmentsFromTheFullerColour_AndAddsFourRounds()
     {
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         energy.Drain(BulletPolarity.Yellow, 20f);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
@@ -232,6 +233,7 @@ public class WakamoWeaponTests : InputTestFixture
     public IEnumerator QuickReload_WithoutEnoughEnergy_DoesNothing()
     {
         TestUtil.SetField(energy, "startingEnergy", 15f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
         yield return null;
@@ -249,6 +251,7 @@ public class WakamoWeaponTests : InputTestFixture
     public IEnumerator QuickReload_NextFourShotsUseTheFastInterval()
     {
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
         Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -271,6 +274,7 @@ public class WakamoWeaponTests : InputTestFixture
     public IEnumerator QuickReload_DuringReload_CancelsIt()
     {
         TestUtil.SetField(energy, "startingEnergy", 50f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         TestUtil.SetField(magazine, "shotInterval", 0.05f);
         playerObject.SetActive(true);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
@@ -292,6 +296,7 @@ public class WakamoWeaponTests : InputTestFixture
     public IEnumerator QuickReload_Overfill_CapsAtEight()
     {
         TestUtil.SetField(energy, "startingEnergy", 100f);
+        TestUtil.SetField(energy, "passiveRegen", 0f);
         playerObject.SetActive(true);
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
         yield return null;

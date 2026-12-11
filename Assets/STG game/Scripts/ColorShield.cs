@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,18 +20,27 @@ public class ColorShield : MonoBehaviour, IDamageGate
     [SerializeField, Min(0.01f), Tooltip("球體從 0 長到原本大小的時間 (秒)")] private float popDuration = 0.25f;
     [SerializeField, Tooltip("各顏色的盾材質，依 AttackColor 順序 (藍、黃、綠、紅)")] private Material[] colorMaterials = System.Array.Empty<Material>();
     [SerializeField, Tooltip("盾破時生成的特效，可留空")] private GameObject breakEffect;
+    [SerializeField, Min(1f), Tooltip("閃爍提醒 (換色時) 每秒閃幾下")] private float blinkRate = 10f;
     [SerializeField, Tooltip("削到盾的聲音 (有最短間隔)")] private SoundEffect hitSound = new SoundEffect();
     [SerializeField, Tooltip("盾破的聲音")] private SoundEffect breakSound = new SoundEffect();
 
     // 場上還有盾的小雞 (Boss 雷射掃過時找紅盾用)；數量很少，直接線性找
     private static readonly List<ColorShield> Active = new List<ColorShield>();
 
-    private int remaining;
+    // 綠打藍黃盾只吃一半，用小數記才不會把半點丟掉
+    private float remaining;
     private float age;
     private Vector3 sphereScale = Vector3.one;
+    private float blinkRemaining;
+
+    // 盾量變了 (被削、破掉、補滿)：血條要把盾算進去時聽這個
+    public event Action OnShieldChanged;
 
     public AttackColor Color => color;
-    public bool IsBroken => remaining <= 0;
+    public float Remaining => remaining;
+    public int MaxShield => shieldHealth;
+    public bool IsBroken => remaining <= 0.0001f;
+    public bool IsBlinking => blinkRemaining > 0f;
 
     // 專案關掉了 Domain Reload，靜態清單每次進 Play 要清空
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -45,10 +55,15 @@ public class ColorShield : MonoBehaviour, IDamageGate
         if (sphere != null) sphereScale = sphere.transform.localScale;
     }
 
-    // 出場動畫期間隱藏，之後由 0 長到原本大小；長完就不用再每幀處理
+    // 出場動畫期間隱藏，之後由 0 長到原本大小；長完之後只有閃爍提醒時才需要每幀處理
     private void Update()
     {
-        if (sphere == null || IsBroken || age >= appearDelay + popDuration) return;
+        if (sphere == null || IsBroken) return;
+        if (age >= appearDelay + popDuration)
+        {
+            if (blinkRemaining > 0f) UpdateBlink();
+            return;
+        }
 
         age += Time.deltaTime;
         float grow = Mathf.Clamp01((age - appearDelay) / popDuration);
@@ -69,12 +84,43 @@ public class ColorShield : MonoBehaviour, IDamageGate
         Active.Remove(this);
     }
 
+    // 一明一暗閃 duration 秒並稍微脹大，提醒玩家盾換色了 (0 = 停止)
+    public void Blink(float duration)
+    {
+        blinkRemaining = Mathf.Max(0f, duration);
+        if (blinkRemaining <= 0f) ApplyVisual();
+    }
+
+    private void UpdateBlink()
+    {
+        blinkRemaining -= Time.deltaTime;
+        if (blinkRemaining <= 0f)
+        {
+            blinkRemaining = 0f;
+            sphere.transform.localScale = sphereScale;
+            ApplyVisual();
+            return;
+        }
+
+        float phase = Mathf.Repeat(blinkRemaining * blinkRate, 1f);
+        sphere.enabled = phase > 0.35f;
+        sphere.transform.localScale = sphereScale * (1f + 0.12f * Mathf.Sin(phase * Mathf.PI));
+    }
+
     // 換顏色並補滿盾 (召喚時呼叫)
     public void SetColor(AttackColor shieldColor)
     {
         color = shieldColor;
         remaining = shieldHealth;
         age = 0f;
+        ApplyVisual();
+        OnShieldChanged?.Invoke();
+    }
+
+    // 只換顏色、不補盾 (氣墊船 ex03 的誘導裝置每幾秒換一次色，已經削掉的不會回來)
+    public void ChangeColor(AttackColor shieldColor)
+    {
+        color = shieldColor;
         ApplyVisual();
     }
 
@@ -83,22 +129,17 @@ public class ColorShield : MonoBehaviour, IDamageGate
         if (IsBroken) return false;
         if (!BrokenBy(attackColor)) return true;
 
-        remaining -= amount;
-        if (remaining <= 0) Break();
+        remaining -= amount * AttackColors.ShieldScale(color, attackColor);
+        if (remaining <= 0.0001f) Break();
         else hitSound.Play();
+        OnShieldChanged?.Invoke();
         return true;
     }
 
     // 這面盾吃不吃得到這個顏色的攻擊；紅盾只有 Boss 雷射 (BreakRedShieldsNear) 破得了
     public bool BrokenBy(AttackColor attackColor)
     {
-        switch (color)
-        {
-            case AttackColor.Blue: return attackColor == AttackColor.Yellow || attackColor == AttackColor.Green;
-            case AttackColor.Yellow: return attackColor == AttackColor.Blue || attackColor == AttackColor.Green;
-            case AttackColor.Green: return attackColor == AttackColor.Green;
-            default: return false;
-        }
+        return AttackColors.Breaks(color, attackColor);
     }
 
     // Boss 雷射的落點掃過時呼叫：範圍內 (水平距離) 的紅盾全部破掉
@@ -119,9 +160,11 @@ public class ColorShield : MonoBehaviour, IDamageGate
     private void Break()
     {
         remaining = 0;
+        blinkRemaining = 0f;
         breakSound.Play();
         if (sphere != null) sphere.enabled = false;
         if (breakEffect != null) Instantiate(breakEffect, transform.position, Quaternion.identity).SetActive(true);
+        OnShieldChanged?.Invoke();
     }
 
     private void ApplyVisual()

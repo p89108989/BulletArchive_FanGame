@@ -383,7 +383,7 @@ public static class ShieldTrooperBuilder
         EnemyHealth health = root.AddComponent<EnemyHealth>();
         Set(health, ("maxHealth", BodyHealth));
         Sound(health, "hurtSound", "SFX_Common_Hit_Mech_Short_01", 0.35f, 0.08f);
-        Sound(health, "deathSound", "SFX_HeavyTank_Cannon_Explosion_01", 0.8f, 0.1f);
+        Sound(health, "deathSound", "SFX_Obstacles_prop_Electronic_Explosion_03", 0.8f, 0.1f);
 
         Bounds physicalShield = PhysicalShieldBounds(root.transform, rig);
         EnergyShield shield = BuildShield(root.transform, width, physicalShield, enemyLayer);

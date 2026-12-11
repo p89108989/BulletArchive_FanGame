@@ -10,6 +10,9 @@ public class PauseController : MonoBehaviour
 
     public bool IsPaused { get; private set; }
 
+    // 暫停 / 恢復時 (暫停選單收起確認視窗之類的暫時狀態)
+    public event System.Action OnPauseChanged;
+
     private void Awake()
     {
         if (menu != null) menu.SetActive(false);
@@ -36,6 +39,7 @@ public class PauseController : MonoBehaviour
         Time.timeScale = 0f;
         IsPaused = true;
         if (menu != null) menu.SetActive(true);
+        OnPauseChanged?.Invoke();
     }
 
     public void Resume()
@@ -45,5 +49,6 @@ public class PauseController : MonoBehaviour
         Time.timeScale = timeScaleBeforePause;
         IsPaused = false;
         if (menu != null) menu.SetActive(false);
+        OnPauseChanged?.Invoke();
     }
 }

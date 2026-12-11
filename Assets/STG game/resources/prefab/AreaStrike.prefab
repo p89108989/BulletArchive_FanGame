@@ -14956,7 +14956,7 @@ MonoBehaviour:
   explosionParticles: {fileID: 4065845498804954945}
   explosionReferenceRadius: 10
   hitTag: Player
-  damage: 1
+  damage: 2
   hitLayers:
     serializedVersion: 2
     m_Bits: 256

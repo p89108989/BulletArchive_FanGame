@@ -25,6 +25,8 @@ public class PlayerHealthTests
     [UnityTest]
     public IEnumerator ShortGrant_DoesNotShortenDamageInvincibility()
     {
+        // 和預設值無關：受傷無敵 1 秒、衝刺 0.2 秒，0.5 秒時仍應無敵
+        TestUtil.SetField(health, "invincibilityDuration", 1f);
         health.TakeDamage(1);
         health.GrantInvincibility(0.2f);
 

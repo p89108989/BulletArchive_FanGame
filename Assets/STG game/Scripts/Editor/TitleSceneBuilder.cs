@@ -156,11 +156,13 @@ public static class TitleSceneBuilder
     private const float ButtonLeft = 100f;
     private const float ButtonWidth = 580f;
     private const float ButtonSlant = 34f;
-    private const float StartButtonTop = 480f;
-    private const float StartButtonHeight = 126f;
-    private const float TutorialButtonTop = 640f;
-    private const float QuitButtonTop = 785f;
-    private const float ButtonHeight = 112f;
+    // 使用者 2026-12-11 多了「設定」：四顆按鈕稍微壓扁，放得進面板底部的 FAN GAME 字樣之上
+    private const float StartButtonTop = 455f;
+    private const float StartButtonHeight = 120f;
+    private const float TutorialButtonTop = 605f;
+    private const float SettingsButtonTop = 739f;
+    private const float QuitButtonTop = 873f;
+    private const float ButtonHeight = 104f;
     // 左邊 UI 進場 (秒)：慢動作開始後多久才出現、每個元件淡入多久、下一個元件晚多久
     private const float MenuIntroDelay = 0.6f;
     private const float MenuIntroItemDuration = 0.6f;
@@ -199,6 +201,8 @@ public static class TitleSceneBuilder
         Font font = AssetDatabase.LoadAssetAtPath<Font>(CharacterSelectBuilder.FontPath);
         CreateMenu(font);
         AudioSetupBuilder.ApplyTitle();
+        CharacterInfoPanelBuilder.ApplyTitleScene();
+        SettingsMenuBuilder.ApplyTitleScene();
 
         EditorSceneManager.SaveScene(scene, CharacterSelectBuilder.TitleScenePath);
         CharacterSelectBuilder.UpdateBuildSettings();
@@ -804,6 +808,49 @@ public static class TitleSceneBuilder
         serialized.FindProperty("nextSceneName").stringValue = NextSceneName;
         serialized.FindProperty("sceneTransition").objectReferenceValue = SceneTransitionBuilder.Create();
         serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 「設定」按鈕 (沒有就建)，四顆按鈕重新排版，並把它加進依序進場的清單 (教學之後、離開之前)
+    internal static Button EnsureSettingsButton(RectTransform root, Font font)
+    {
+        Transform existing = root.Find("Button_Settings");
+        Button settings = existing != null ? existing.GetComponent<Button>()
+            : CreateMenuButton(root, font, "Settings", "設定", "S E T T I N G S", PauseMenuBuilder.AtlasSprite("Common_Icon_Option"), false, SettingsButtonTop, ButtonHeight);
+        PlaceMenuButton(root, "Start", StartButtonTop, StartButtonHeight);
+        PlaceMenuButton(root, "Tutorial", TutorialButtonTop, ButtonHeight);
+        PlaceMenuButton(root, "Settings", SettingsButtonTop, ButtonHeight);
+        PlaceMenuButton(root, "Quit", QuitButtonTop, ButtonHeight);
+
+        UiSequentialIntro intro = root.GetComponent<UiSequentialIntro>();
+        if (intro != null)
+        {
+            SerializedObject introSettings = new SerializedObject(intro);
+            SerializedProperty items = introSettings.FindProperty("items");
+            System.Collections.Generic.List<Object> order = new System.Collections.Generic.List<Object>();
+            for (int i = 0; i < items.arraySize; i++)
+            {
+                Object item = items.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (item == null || item == settings.transform) continue;
+                if (item.name == "Button_Quit") order.Add(settings.transform);
+                order.Add(item);
+            }
+
+            if (!order.Contains(settings.transform)) order.Add(settings.transform);
+            items.arraySize = order.Count;
+            for (int i = 0; i < order.Count; i++) items.GetArrayElementAtIndex(i).objectReferenceValue = order[i];
+            introSettings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        return settings;
+    }
+
+    private static void PlaceMenuButton(RectTransform root, string name, float top, float height)
+    {
+        RectTransform rect = root.Find("Button_" + name) as RectTransform;
+        if (rect == null) return;
+
+        rect.sizeDelta = new Vector2(ButtonWidth, height);
+        rect.anchoredPosition = new Vector2(ButtonLeft + ButtonWidth * 0.5f, -top - height * 0.5f);
     }
 
     // 遊戲名稱 logo：上方藍色軌道準心標誌、「Bullet」深藍 +「Archive」主題藍的粗斜體、下方「彈幕檔案」

@@ -134,12 +134,13 @@ MonoBehaviour:
   - {fileID: 2100000, guid: dd93c382370ab5c45887291dc38cee92, type: 2}
   - {fileID: 2100000, guid: 0a9d1a9b928897a46ab5be1d938cdcd6, type: 2}
   breakEffect: {fileID: 0}
+  blinkRate: 10
   hitSound:
     clip: {fileID: 0}
     volume: 1
     minInterval: 0
   breakSound:
-    clip: {fileID: 8300000, guid: 369b7861baf27bd4cb79e637b11cd611, type: 3}
+    clip: {fileID: 8300000, guid: b9c130c5f80f37f4f88b3e1771a3fda7, type: 3}
     volume: 0.6
     minInterval: 0
 --- !u!1 &5091836398555303175
@@ -360,6 +361,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   health: {fileID: 0}
+  shield: {fileID: 0}
+  shieldFill: {fileID: 0}
   visual: {fileID: 8634755059109457400}
   fill: {fileID: 6671733061125297081}
   width: 8

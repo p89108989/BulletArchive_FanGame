@@ -99,9 +99,29 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
     {
         if (phase != CombatPhase.Boss || ended) return;
 
-        GameAudio.PlaySfx(warningSound);
-        if (banner != null) banner.PlayStamp(warningWord, true, null);
+        ShowBossWarning(null);
     }
+
+    // WARNING 字卡 + 警報；多階段 Boss 換到下一階段時再播一次 (例如 Wakamo → 氣墊船)。
+    // 播完呼叫 onFinished (沒有字卡就立刻呼叫)
+    public void ShowBossWarning(System.Action onFinished)
+    {
+        GameAudio.PlaySfx(warningSound);
+        if (banner != null) banner.PlayStamp(warningWord, true, onFinished);
+        else onFinished?.Invoke();
+    }
+
+    // 暫停選單的撤退 (使用者 2026-12-11)：無盡模式本來就打不完，撤退算勝利 (結算目前的成績)；
+    // 單一 Boss 戰中途放棄算落敗。角色會照勝敗播勝利 / 倒地動作
+    public void Retreat()
+    {
+        if (ended) return;
+
+        if (IsEndless) ShowVictory();
+        else ShowDefeat();
+    }
+
+    public bool IsEndless => gameSelection != null && gameSelection.HasSelection && gameSelection.Loop;
 
     // 打完最後一隻 Boss
     public void ShowVictory()
@@ -114,8 +134,10 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
         OnVictoryStarted?.Invoke();
     }
 
+    private void HandlePlayerDied() => ShowDefeat();
+
     // 落敗沒有專屬 BGM：戰鬥 BGM 淡出
-    private void HandlePlayerDied()
+    private void ShowDefeat()
     {
         if (ended) return;
 
@@ -148,7 +170,7 @@ public class BattleFlow : MonoBehaviour, ICombatPhaseListener
 
     private string StageName()
     {
-        if (gameSelection != null && gameSelection.HasSelection && gameSelection.Loop) return endlessStageName;
+        if (IsEndless) return endlessStageName;
 
         BossProfile profile = bossEncounter != null ? bossEncounter.Profile : null;
         return profile != null ? profile.DisplayName : string.Empty;

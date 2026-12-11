@@ -9,6 +9,7 @@ public static class WorldHealthBarBuilder
     private const string MaterialFolder = "Assets/STG game/resources/prefab/Materials";
     private static readonly Color BackColor = new Color(0.08f, 0.08f, 0.1f, 1f);
     private static readonly Color FillColor = new Color(0.9f, 0.18f, 0.2f, 1f);
+    private static readonly Color ShieldColor = new Color(0.95f, 0.97f, 1f, 1f);
     // 底板比填充多出的邊框 (m)
     private const float BorderSize = 0.15f;
 
@@ -35,6 +36,19 @@ public static class WorldHealthBarBuilder
         serialized.FindProperty("width").floatValue = width;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         return bar;
+    }
+
+    // 有盾的敵人：在紅色填充旁邊多一條白色盾條 (盾還在時顯示盾條，破了才顯示紅色血條)
+    public static void AddShieldFill(WorldHealthBar bar, ColorShield shield)
+    {
+        SerializedObject serialized = new SerializedObject(bar);
+        Transform fill = (Transform)serialized.FindProperty("fill").objectReferenceValue;
+        Transform shieldFill = Object.Instantiate(fill.gameObject, fill.parent).transform;
+        shieldFill.name = "ShieldFill";
+        shieldFill.GetComponent<MeshRenderer>().sharedMaterial = GetOrCreateMaterial("HealthBar_ShieldFill", ShieldColor);
+        serialized.FindProperty("shield").objectReferenceValue = shield;
+        serialized.FindProperty("shieldFill").objectReferenceValue = shieldFill;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static Transform CreateQuad(Transform parent, string name, Mesh mesh, Material material, Vector3 scale)
