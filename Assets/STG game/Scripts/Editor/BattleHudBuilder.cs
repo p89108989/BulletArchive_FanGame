@@ -624,10 +624,13 @@ public static class BattleHudBuilder
         bubble.sizeDelta = DialogBubbleSize;
         AddImage(bubble.gameObject, Sprite("Combat", "Combat_Balloon_Sup"), Color.white);
 
-        Text line = AddText(NewRect("Label_Line", bubble), Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), "", 26f, TextAnchor.MiddleLeft);
+        Text line = AddText(NewRect("Label_Line", bubble), Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), "", 24f, TextAnchor.MiddleLeft);
         line.color = DialogText;
         line.fontStyle = FontStyle.Bold;
-        Stretch(line.rectTransform, new Vector2(Ba(46f), 0f), new Vector2(-14f, 0f));
+        line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        line.verticalOverflow = VerticalWrapMode.Overflow;
+        line.resizeTextForBestFit = false;
+        Stretch(line.rectTransform, new Vector2(Ba(46f), 6f), new Vector2(-16f, -6f));
 
         SkillDialogUI ui = dialog.gameObject.AddComponent<SkillDialogUI>();
         SerializedObject serialized = new SerializedObject(ui);

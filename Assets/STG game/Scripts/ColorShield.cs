@@ -19,10 +19,15 @@ public class ColorShield : MonoBehaviour, IDamageGate
     [SerializeField, Min(0f), Tooltip("生成後幾秒才顯示球體 (= 小雞出場動畫的長度)")] private float appearDelay = 1.07f;
     [SerializeField, Min(0.01f), Tooltip("球體從 0 長到原本大小的時間 (秒)")] private float popDuration = 0.25f;
     [SerializeField, Tooltip("各顏色的盾材質，依 AttackColor 順序 (藍、黃、綠、紅)")] private Material[] colorMaterials = System.Array.Empty<Material>();
+    [SerializeField, Tooltip("受擊時生成的能量火花特效，可留空")] private GameObject hitEffect;
+    [SerializeField, Min(0.02f), Tooltip("受擊特效最短間隔 (秒)")] private float hitEffectMinInterval = 0.08f;
     [SerializeField, Tooltip("盾破時生成的特效，可留空")] private GameObject breakEffect;
     [SerializeField, Min(1f), Tooltip("閃爍提醒 (換色時) 每秒閃幾下")] private float blinkRate = 10f;
     [SerializeField, Tooltip("削到盾的聲音 (有最短間隔)")] private SoundEffect hitSound = new SoundEffect();
     [SerializeField, Tooltip("盾破的聲音")] private SoundEffect breakSound = new SoundEffect();
+
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
 
     // 場上還有盾的小雞 (Boss 雷射掃過時找紅盾用)；數量很少，直接線性找
     private static readonly List<ColorShield> Active = new List<ColorShield>();
@@ -32,6 +37,9 @@ public class ColorShield : MonoBehaviour, IDamageGate
     private float age;
     private Vector3 sphereScale = Vector3.one;
     private float blinkRemaining;
+    private float hitPulse;
+    private float lastHitFxTime = -10f;
+    private MaterialPropertyBlock hitBlock;
 
     // 盾量變了 (被削、破掉、補滿)：血條要把盾算進去時聽這個
     public event Action OnShieldChanged;
@@ -62,6 +70,7 @@ public class ColorShield : MonoBehaviour, IDamageGate
         if (age >= appearDelay + popDuration)
         {
             if (blinkRemaining > 0f) UpdateBlink();
+            else if (hitPulse > 0f) UpdateHitPulse();
             return;
         }
 
@@ -124,14 +133,58 @@ public class ColorShield : MonoBehaviour, IDamageGate
         ApplyVisual();
     }
 
+    private void UpdateHitPulse()
+    {
+        hitPulse = Mathf.MoveTowards(hitPulse, 0f, 7f * Time.deltaTime);
+        if (sphere == null) return;
+
+        sphere.transform.localScale = sphereScale * (1f + hitPulse * 0.08f);
+        if (hitBlock == null) hitBlock = new MaterialPropertyBlock();
+        if (hitPulse <= 0f)
+        {
+            sphere.SetPropertyBlock(null);
+            return;
+        }
+
+        UnityEngine.Color baseCol = sphere.sharedMaterial != null && sphere.sharedMaterial.HasProperty(ColorId)
+            ? sphere.sharedMaterial.GetColor(ColorId)
+            : UnityEngine.Color.white;
+        UnityEngine.Color bright = UnityEngine.Color.Lerp(baseCol, UnityEngine.Color.white * 1.8f, hitPulse * 0.65f);
+        bright.a = Mathf.Clamp01(baseCol.a + hitPulse * 0.35f);
+        hitBlock.SetColor(ColorId, bright);
+        hitBlock.SetColor(BaseColorId, bright);
+        sphere.SetPropertyBlock(hitBlock);
+    }
+
+    private void TriggerHitFeedback(bool damaged)
+    {
+        hitPulse = damaged ? 1f : 0.45f;
+        UpdateHitPulse();
+        if (!damaged || hitEffect == null || Time.time - lastHitFxTime < hitEffectMinInterval) return;
+
+        lastHitFxTime = Time.time;
+        Vector3 pos = sphere != null ? sphere.bounds.center : transform.position;
+        GameObject fx = Instantiate(hitEffect, pos, Quaternion.identity);
+        fx.SetActive(true);
+        Destroy(fx, 0.6f);
+    }
+
     public bool Absorbs(int amount, AttackColor attackColor)
     {
         if (IsBroken) return false;
-        if (!BrokenBy(attackColor)) return true;
+        if (!BrokenBy(attackColor))
+        {
+            TriggerHitFeedback(false);
+            return true;
+        }
 
         remaining -= amount * AttackColors.ShieldScale(color, attackColor);
         if (remaining <= 0.0001f) Break();
-        else hitSound.Play();
+        else
+        {
+            hitSound.Play();
+            TriggerHitFeedback(true);
+        }
         OnShieldChanged?.Invoke();
         return true;
     }

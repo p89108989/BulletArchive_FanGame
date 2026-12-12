@@ -243,4 +243,63 @@ public class PauseMenuTests
         Assert.IsFalse(controller.IsPaused);
         Assert.IsFalse(panel.activeSelf);
     }
+
+    // Esc 鍵：遊戲中開啟暫停；若有開設定或撤退確認先關閉子視窗，再按一次恢復遊戲
+    [UnityTest]
+    public IEnumerator Escape_TogglesPause_AndClosesSubPanelsFirst()
+    {
+        SettingsPanel settings = SettingsPanelTests.CreatePanel(spawned, out GameObject settingsBody, out _, out _);
+        PauseMenu menu = CreateMenu(out PauseController controller, out GameObject panel, out _, out _, out _, out Button retreat, out Button settingsButton, CreateFlow(false), settings);
+        yield return null;
+        yield return null;
+
+        menu.HandleEscape();
+        Assert.IsTrue(controller.IsPaused);
+        Assert.IsTrue(panel.activeSelf);
+
+        settingsButton.onClick.Invoke();
+        Assert.IsTrue(settingsBody.activeSelf);
+        menu.HandleEscape();
+        Assert.IsFalse(settingsBody.activeSelf, "Esc closes settings first");
+        Assert.IsTrue(controller.IsPaused, "still paused after closing settings");
+
+        retreat.onClick.Invoke();
+        Assert.IsTrue(confirm.activeSelf);
+        menu.HandleEscape();
+        Assert.IsFalse(confirm.activeSelf, "Esc closes retreat confirm first");
+        Assert.IsTrue(controller.IsPaused);
+
+        menu.HandleEscape();
+        Assert.IsFalse(controller.IsPaused, "Esc resumes the game");
+        Assert.IsFalse(panel.activeSelf);
+    }
+
+    // 透過轉場返回選角時，轉場蓋上期間必須維持暫停 (timeScale = 0)，不可讓戰鬥繼續跑被敵人打到；
+    // 直到舊場景物件停用卸載 (PauseController.OnDisable) 才自動還原 timeScale = 1
+    [UnityTest]
+    public IEnumerator BackToCharacterSelect_WithTransition_KeepsGamePausedDuringTransition()
+    {
+        PauseMenu menu = CreateMenu(out PauseController controller, out _, out _, out _, out Button lobbyButton);
+        GameObject transitionObj = new GameObject("Transition", typeof(RectTransform));
+        spawned.Add(transitionObj);
+        SceneTransition transition = transitionObj.AddComponent<SceneTransition>();
+        TestUtil.SetField(transition, "coverDuration", 10f);
+        TestUtil.SetField(menu, "sceneTransition", transition);
+        TestUtil.SetField(menu, "characterSelectSceneName", "CharacterSelect");
+        yield return null;
+
+        controller.TogglePause();
+        Assert.AreEqual(0f, Time.timeScale);
+
+        lobbyButton.onClick.Invoke();
+        yield return null;
+
+        Assert.IsTrue(controller.IsPaused, "game stays paused while transition covers the screen");
+        Assert.AreEqual(0f, Time.timeScale, "battle must not run during scene transition");
+
+        // 模擬舊場景卸載時 PauseController 停用 → 自動恢復 timeScale = 1
+        controller.gameObject.SetActive(false);
+        Assert.AreEqual(1f, Time.timeScale, "timeScale restored when old scene unloads");
+        Object.Destroy(transitionObj);
+    }
 }

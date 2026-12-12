@@ -23,9 +23,13 @@ public static class SettingsMenuBuilder
     // 暫停 (550)、結算 (600) 之上，轉場 (1000) 之下
     private const int PanelSortingOrder = 700;
 
-    private static readonly Vector2 CardSize = new Vector2(860f, 700f);
-    private static readonly float[] RowY = { 110f, 0f, -110f };
+    private static readonly Vector2 CardSize = new Vector2(860f, 800f);
+    private static readonly float[] RowY = { 160f, 60f, -40f };
     private static readonly string[] RowLabels = { "BGM", "語音", "特效音" };
+    private const float DividerY = -100f;
+    private const float DisplayRowY = -160f;
+    private static readonly Vector2 ModeButtonSize = new Vector2(210f, 62f);
+    private const float ModeButtonSlant = 14f;
     private static readonly Vector2 SliderSize = new Vector2(400f, 30f);
     private const float SliderSlant = 12f;
     private static readonly Vector2 HandleSize = new Vector2(30f, 52f);
@@ -85,8 +89,12 @@ public static class SettingsMenuBuilder
             Slider[] sliders = new Slider[3];
             Text[] values = new Text[3];
             for (int i = 0; i < 3; i++) sliders[i] = CreateRow(card, font, i, out values[i]);
+            CreateDisplayDivider(card);
+            CreateDisplayModeRow(card, font,
+                out Button fullScreenButton, out Graphic fullScreenBg, out Text fullScreenLabel,
+                out Button windowedButton, out Graphic windowedBg, out Text windowedLabel);
             Button close = PauseMenuBuilder.CreateButtonAt(card, font, "Close", "關閉", "C L O S E", PauseMenuBuilder.AtlasSprite("Common_Icon_Back"),
-                new Vector2(0f, -250f), new Vector2(380f, PauseMenuBuilder.ButtonSize.y));
+                new Vector2(0f, -295f), new Vector2(380f, PauseMenuBuilder.ButtonSize.y));
 
             SerializedObject serialized = new SerializedObject(settings);
             serialized.FindProperty("panel").objectReferenceValue = panel.gameObject;
@@ -96,6 +104,12 @@ public static class SettingsMenuBuilder
             serialized.FindProperty("musicValue").objectReferenceValue = values[0];
             serialized.FindProperty("voiceValue").objectReferenceValue = values[1];
             serialized.FindProperty("sfxValue").objectReferenceValue = values[2];
+            serialized.FindProperty("fullScreenButton").objectReferenceValue = fullScreenButton;
+            serialized.FindProperty("windowedButton").objectReferenceValue = windowedButton;
+            serialized.FindProperty("fullScreenBackground").objectReferenceValue = fullScreenBg;
+            serialized.FindProperty("windowedBackground").objectReferenceValue = windowedBg;
+            serialized.FindProperty("fullScreenLabel").objectReferenceValue = fullScreenLabel;
+            serialized.FindProperty("windowedLabel").objectReferenceValue = windowedLabel;
             serialized.FindProperty("closeButton").objectReferenceValue = close;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.gameObject.SetActive(false);
@@ -129,6 +143,69 @@ public static class SettingsMenuBuilder
         value.fontStyle = FontStyle.BoldAndItalic;
         value.alignment = TextAnchor.MiddleLeft;
         return slider;
+    }
+
+    // 音量與畫面設定之間的淡藍細分隔線
+    private static void CreateDisplayDivider(RectTransform card)
+    {
+        RectTransform line = CharacterSelectBuilder.NewRect("Divider_Display", card);
+        line.anchorMin = line.anchorMax = new Vector2(0.5f, 0.5f);
+        line.sizeDelta = new Vector2(680f, 3f);
+        line.anchoredPosition = new Vector2(0f, DividerY);
+        CharacterSelectBuilder.AddImage(line.gameObject, null, TrackColor).raycastTarget = false;
+    }
+
+    // 畫面模式列：左邊「畫面」，右邊並排「全螢幕」/「視窗」兩顆斜切切換鈕 (不提供比例選項)
+    private static void CreateDisplayModeRow(RectTransform card, Font font,
+        out Button fullScreenButton, out Graphic fullScreenBg, out Text fullScreenLabel,
+        out Button windowedButton, out Graphic windowedBg, out Text windowedLabel)
+    {
+        RectTransform label = CharacterSelectBuilder.NewRect("Label_DisplayMode", card);
+        label.anchorMin = label.anchorMax = new Vector2(0.5f, 0.5f);
+        label.sizeDelta = new Vector2(180f, 60f);
+        label.anchoredPosition = new Vector2(-300f, DisplayRowY);
+        Text labelText = CharacterSelectBuilder.AddText(label, font, "畫面", 40, PauseMenuBuilder.TextNavy);
+        labelText.fontStyle = FontStyle.BoldAndItalic;
+        labelText.alignment = TextAnchor.MiddleRight;
+
+        fullScreenButton = CreateModeButton(card, font, "Button_FullScreen", "全螢幕", new Vector2(-75f, DisplayRowY),
+            true, out fullScreenBg, out fullScreenLabel);
+        windowedButton = CreateModeButton(card, font, "Button_Windowed", "視窗", new Vector2(155f, DisplayRowY),
+            false, out windowedBg, out windowedLabel);
+    }
+
+    private static Button CreateModeButton(RectTransform card, Font font, string name, string caption, Vector2 center,
+        bool selectedByDefault, out Graphic bodyGraphic, out Text labelText)
+    {
+        RectTransform rect = CharacterSelectBuilder.NewRect(name, card);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = ModeButtonSize;
+        rect.anchoredPosition = center;
+
+        SlantedRect shadow = PauseMenuBuilder.Slanted("Shadow", rect, HandleShadow);
+        shadow.Slant = ModeButtonSlant;
+        shadow.rectTransform.anchoredPosition = new Vector2(4f, -4f);
+        shadow.raycastTarget = false;
+
+        SlantedRect body = PauseMenuBuilder.Slanted("Body", rect, selectedByDefault ? PauseMenuBuilder.ButtonBlue : TrackColor);
+        body.Slant = ModeButtonSlant;
+        bodyGraphic = body;
+
+        Button button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = body;
+        ColorBlock colors = button.colors;
+        colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f);
+        colors.pressedColor = new Color(0.88f, 0.92f, 0.98f);
+        button.colors = colors;
+        rect.gameObject.AddComponent<UiButtonFeedback>();
+
+        RectTransform textRect = CharacterSelectBuilder.NewRect("Label", rect);
+        CharacterSelectBuilder.Stretch(textRect, 0f);
+        labelText = CharacterSelectBuilder.AddText(textRect, font, caption, 32, selectedByDefault ? Color.white : PauseMenuBuilder.TextNavy);
+        labelText.fontStyle = FontStyle.BoldAndItalic;
+        labelText.alignment = TextAnchor.MiddleCenter;
+        labelText.raycastTarget = false;
+        return button;
     }
 
     // 斜切拉桿：淺藍底軌 + 主題藍填色 + 黃色斜切把手 (帶深藍陰影)，跟按鈕的平行四邊形一致

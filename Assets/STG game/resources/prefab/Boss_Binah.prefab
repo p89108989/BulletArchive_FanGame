@@ -31011,6 +31011,7 @@ GameObject:
   - component: {fileID: 50857476524596483}
   - component: {fileID: 9130096798048191688}
   - component: {fileID: 1715838826433451083}
+  - component: {fileID: 5787175320229201949}
   m_Layer: 0
   m_Name: Boss_Binah
   m_TagString: Untagged
@@ -31498,6 +31499,24 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ebf675006b9cee74eaaf66f07d271ec8, type: 3}
     volume: 1
     minInterval: 0
+--- !u!114 &5787175320229201949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3432200295113435783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0861aba8da062434c946ac4fe6c9d3fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bodyLocalOffset: {x: 0, y: 24, z: 14}
+  bodyRadius: 22
+  markScaleOverride: 10
+  droneScaleOverride: 30
+  droneOrbitRadiusOverride: 26
+  droneImpactSpread: 12
 --- !u!1 &3455914070048532166
 GameObject:
   m_ObjectHideFlags: 0

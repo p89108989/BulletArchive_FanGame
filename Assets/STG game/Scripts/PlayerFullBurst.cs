@@ -199,7 +199,7 @@ public class PlayerFullBurst : MonoBehaviour, IChargedSkill
 
     private void Update()
     {
-        if (Time.timeScale <= 0f) return;
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard[key].wasPressedThisFrame && !IsActionLocked) TryActivate();

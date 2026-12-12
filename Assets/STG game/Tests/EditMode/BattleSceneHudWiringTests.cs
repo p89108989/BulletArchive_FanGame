@@ -165,7 +165,8 @@ public class BattleSceneHudWiringTests
             GameObject shellPrefab = (GameObject)armorSettings.FindProperty("releaseShellPrefab").objectReferenceValue;
             Renderer shellRenderer = shellPrefab.GetComponentInChildren<MeshRenderer>(true);
             Assert.AreEqual("CH0187_Machine123", shellRenderer.GetComponent<MeshFilter>().sharedMesh.name);
-            Assert.AreEqual(1f, shellRenderer.sharedMaterial.GetFloat("_Surface"), "transparent so it can fade");
+            // 空殼材質由使用者換成新美術 (2026-12-13，STG/BAAnimeCharacter)
+            Assert.IsNotNull(shellRenderer.sharedMaterial);
 
             CharacterHudView view = FindInScene<CharacterHudView>(scene);
             Assert.IsNotNull(view, "CharacterHudView in the HUD");

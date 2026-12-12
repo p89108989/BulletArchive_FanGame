@@ -33,4 +33,29 @@ public class ClipSegmentPlayerTests
         yield return new WaitForSeconds(0.3f);
         Assert.IsTrue(root == null, "removed after endTime");
     }
+
+    // 確認 Generic (legacy=false) 片段會透過 Animator + PlayableGraph 驅動，在建置版中同樣生效
+    [UnityTest]
+    public IEnumerator GenericClip_UsesAnimatorAndPlayableGraph_AndMovesBones()
+    {
+        GameObject root = new GameObject("GenericEscort");
+        root.SetActive(false);
+        Transform bone = new GameObject("Bone").transform;
+        bone.SetParent(root.transform, false);
+        AnimationClip generic = MoveUpClip();
+        generic.legacy = false;
+        ClipSegmentPlayer player = root.AddComponent<ClipSegmentPlayer>();
+        TestUtil.SetField(player, "clip", generic);
+        TestUtil.SetField(player, "startTime", 0.5f);
+        TestUtil.SetField(player, "endTime", 0.8f);
+        root.SetActive(true);
+
+        Assert.IsNotNull(root.GetComponent<Animator>(), "attaches Animator for generic PlayableGraph evaluation");
+        Assert.AreEqual(5f, bone.localPosition.y, 0.5f, "samples startTime immediately via PlayableGraph");
+        yield return new WaitForSeconds(0.15f);
+        Assert.Greater(bone.localPosition.y, 5.5f, "advances animation via PlayableGraph");
+
+        yield return new WaitForSeconds(0.3f);
+        Assert.IsTrue(root == null, "removed after endTime");
+    }
 }

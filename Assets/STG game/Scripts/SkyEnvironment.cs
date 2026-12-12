@@ -38,6 +38,7 @@ public class SkyEnvironment : MonoBehaviour, ICombatPhaseListener
 
     private MaterialPropertyBlock propertyBlock;
     private SphericalHarmonicsL2 sceneAmbient;
+    private bool ambientCaptured;
     private Texture currentTexture;
     private Color fromSunColor;
     private float fromSunIntensity;
@@ -71,8 +72,15 @@ public class SkyEnvironment : MonoBehaviour, ICombatPhaseListener
         propertyBlock = new MaterialPropertyBlock();
         // 場景原本 (烘焙/天空盒) 的環境光作為基準，各時段只做倍數與疊色
         sceneAmbient = RenderSettings.ambientProbe;
+        ambientCaptured = true;
         if (RequiredReference.IsMissing(skyRenderer, nameof(skyRenderer), this)) return;
         BeginTransition(normalPreset, 0f);
+    }
+
+    private void OnDisable()
+    {
+        // 離開戰鬥場景時還原全域 ambientProbe，避免黃昏／黑夜 Boss 戰的壓暗色偏殘留到下一個場景
+        if (ambientCaptured) RenderSettings.ambientProbe = sceneAmbient;
     }
 
     public void OnCombatPhaseChanged(CombatPhase phase)

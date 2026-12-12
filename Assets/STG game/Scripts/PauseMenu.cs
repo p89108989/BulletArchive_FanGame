@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
@@ -71,25 +72,63 @@ public class PauseMenu : MonoBehaviour
         if (pauseController != null) pauseController.OnPauseChanged -= hideConfirm;
     }
 
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) HandleEscape();
+    }
+
+    // Esc 鍵：設定或撤退確認開啟時先關掉子視窗，否則切換暫停選單
+    public void HandleEscape()
+    {
+        if (SceneTransition.IsBusy) return;
+        if (settingsPanel != null && settingsPanel.IsOpen)
+        {
+            settingsPanel.Close();
+            return;
+        }
+        if (retreatConfirm != null && retreatConfirm.activeSelf)
+        {
+            HideRetreatConfirm();
+            return;
+        }
+        if (pauseController != null) pauseController.TogglePause();
+    }
+
     public void Continue()
     {
         if (settingsPanel != null) settingsPanel.Close();
         if (pauseController != null) pauseController.Resume();
     }
 
-    // 重新開始走「黑幕 → 碎裂」轉場，跟從選角進戰鬥一樣
+    // 重新開始走淡藍白稜鏡轉場；若有轉場，維持暫停直到舊場景卸載 (PauseController.OnDisable 還原 timeScale)，
+    // 避免轉場蓋上期間戰鬥繼續進行讓玩家被打到
     public void Restart()
     {
-        Continue();
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
+
+        bool viaTransition = sceneTransition != null && !string.IsNullOrEmpty(restartSceneName);
+        if (viaTransition) CloseSubPanels();
+        else Continue();
         OnRestartRequested?.Invoke();
         Load(restartSceneName, true);
     }
 
     public void BackToCharacterSelect()
     {
-        Continue();
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
+
+        bool viaTransition = sceneTransition != null && !string.IsNullOrEmpty(characterSelectSceneName);
+        if (viaTransition) CloseSubPanels();
+        else Continue();
         OnCharacterSelectRequested?.Invoke();
         Load(characterSelectSceneName, false);
+    }
+
+    private void CloseSubPanels()
+    {
+        if (settingsPanel != null) settingsPanel.Close();
+        HideRetreatConfirm();
     }
 
     // 撤退前先問一次 (誤按就結束整場太可惜)；說明依模式不同

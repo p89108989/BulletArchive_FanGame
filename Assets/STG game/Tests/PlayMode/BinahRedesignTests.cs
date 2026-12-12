@@ -696,6 +696,34 @@ public class BinahRedesignTests
         Assert.IsTrue(tail == null, "removed after the death animation");
     }
 
+    // Binah 死亡時，即使尾巴還帶著屬性護盾也必須立刻消滅，且不再留下新沙堆
+    [UnityTest]
+    public IEnumerator Tail_BossDeath_KillsShieldedTailAndLeavesNoDune()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(0f, 0f, 200f));
+        GameObject boss = Track(new GameObject("Binah"));
+        EnemyHealth bossHealth = boss.AddComponent<EnemyHealth>();
+        BinahTail prefab = CreateTailPrefab();
+        ColorShield shield = prefab.gameObject.AddComponent<ColorShield>();
+        TestUtil.SetField(shield, "color", AttackColor.Green);
+
+        BinahTail tail = Object.Instantiate(prefab, new Vector3(5f, 0f, 5f), Quaternion.identity);
+        int buried = 0;
+        tail.Initialize(player, _ => buried++, bossHealth);
+        tail.gameObject.SetActive(true);
+        EnemyHealth tailHealth = tail.GetComponent<EnemyHealth>();
+        ColorShield tailShield = tail.GetComponent<ColorShield>();
+        yield return null;
+
+        bossHealth.TakeDamage(bossHealth.MaxHealth);
+
+        Assert.IsTrue(tailHealth.IsDead, "tail should be demolished when Binah dies");
+        Assert.IsTrue(tailShield.IsBroken, "tail color shield should be removed");
+        yield return new WaitForSeconds(0.25f);
+        Assert.AreEqual(0, buried, "dying with Binah should not pile a new dune");
+        Assert.IsTrue(tail == null, "tail object should be removed after death animation");
+    }
+
     [UnityTest]
     public IEnumerator TailSpawner_ChecksEveryInterval_SpawnsOnlyWhenNoTail_AndPilesADuneOnDeath()
     {

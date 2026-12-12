@@ -209,6 +209,44 @@ public class ArisuSkillTests : InputTestFixture
         Assert.IsFalse(laser.IsLobbing);
     }
 
+    // Arisu 實際武器是 Volley 模式 (volleyCount=1, volleyCooldown=0.65)：
+    // F 連射 5 發能量球期間與第 5 發剛射出時，絕不能立刻夾帶一般子彈；必須等冷卻過後才恢復一般射擊
+    [UnityTest]
+    public IEnumerator VolleyMode_HoldingFireDuringF_DoesNotLeakNormalShotOnFifthOrb()
+    {
+        CharacterWeaponStats arisu = ArisuWeapon(2.2f, PlayerBurstMode.LobbedOrbs);
+        arisu.shotMode = PlayerShotMode.Volley;
+        arisu.volleyCount = 1;
+        arisu.volleyCooldown = 0.65f;
+        laser.ApplyWeapon(arisu);
+        playerObject.SetActive(true);
+        Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        yield return null;
+
+        int orbs = 0;
+        int normalShots = 0;
+        launcher.OnOrbLaunched += () => orbs++;
+        laser.OnShotFired += () => normalShots++;
+
+        Press(keyboard.fKey);
+        yield return null;
+        Release(keyboard.fKey);
+
+        Press(mouse.leftButton);
+        float deadline = Time.time + 2f;
+        while (orbs < 5 && Time.time < deadline) yield return null;
+        Assert.AreEqual(5, orbs, "all five orbs launched");
+
+        // 第 5 發射完後的數幀與冷卻前段都不可偷跑一般子彈
+        yield return new WaitForSeconds(0.25f);
+        Assert.AreEqual(0, normalShots, "no normal bullet should fire right alongside the 5th orb");
+
+        // 等滿 volleyCooldown 後按住射擊才恢復一般射擊
+        yield return new WaitForSeconds(0.55f);
+        Assert.GreaterOrEqual(normalShots, 1, "normal shots resume after cooldown");
+    }
+
     [UnityTest]
     public IEnumerator Orb_LandsAndTheWaveHitsEveryEnemyInRangeOnce_AndCancelsBullets()
     {

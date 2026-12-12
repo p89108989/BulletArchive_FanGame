@@ -106,6 +106,32 @@ public class PeroroMinionTests
         Assert.IsTrue(minion.IsDead);
     }
 
+    // 即使小雞身上帶有紅盾（或任何屬性盾），Boss 死亡時仍必須強制清除小雞與護盾（無盡模式回歸測試）
+    [UnityTest]
+    public IEnumerator BossDeath_KillsShieldedMinion_IncludingRedShield()
+    {
+        GameObject minionObject = Track(new GameObject("RedShieldMinion"));
+        minionObject.SetActive(false);
+        EnemyHealth minionHealth = minionObject.AddComponent<EnemyHealth>();
+        ColorShield shield = minionObject.AddComponent<ColorShield>();
+        TestUtil.SetField(shield, "color", AttackColor.Red);
+        PeroroMinion minion = minionObject.AddComponent<PeroroMinion>();
+        TestUtil.SetField(minion, "boltPrefab", CreateBoltPrefab());
+        TestUtil.SetField(minion, "target", target.transform);
+        TestUtil.SetField(minion, "appearDuration", 0f);
+        TestUtil.SetField(minion, "attackInterval", 99f);
+        TestUtil.SetField(minion, "corpseDuration", 0.2f);
+        minion.Initialize(boss, BulletPolarity.Blue, -10f, 10f);
+        minionObject.SetActive(true);
+        yield return null;
+
+        boss.TakeDamage(boss.MaxHealth);
+
+        Assert.IsTrue(minion.IsDead, "shielded minion should die when boss dies");
+        Assert.IsTrue(minionHealth.IsDead, "minion health should be demolished");
+        Assert.IsTrue(shield.IsBroken, "color shield should be removed");
+    }
+
     [UnityTest]
     public IEnumerator Attack_FiresThreeBoltsOfItsColor()
     {

@@ -12,6 +12,8 @@ public class SettingsPanelTests
     private float music;
     private float voice;
     private float sfx;
+    private bool hadFullScreenPref;
+    private int savedFullScreenPref;
 
     [SetUp]
     public void SetUp()
@@ -19,6 +21,8 @@ public class SettingsPanelTests
         music = AudioVolumeSettings.Get(AudioCategory.Music);
         voice = AudioVolumeSettings.Get(AudioCategory.Voice);
         sfx = AudioVolumeSettings.Get(AudioCategory.Sfx);
+        hadFullScreenPref = PlayerPrefs.HasKey(DisplayModeSettings.PrefKey);
+        savedFullScreenPref = PlayerPrefs.GetInt(DisplayModeSettings.PrefKey, 1);
     }
 
     [TearDown]
@@ -27,6 +31,11 @@ public class SettingsPanelTests
         AudioVolumeSettings.Set(AudioCategory.Music, music);
         AudioVolumeSettings.Set(AudioCategory.Voice, voice);
         AudioVolumeSettings.Set(AudioCategory.Sfx, sfx);
+        DisplayModeSettings.ResolutionApplier = Screen.SetResolution;
+        if (hadFullScreenPref) PlayerPrefs.SetInt(DisplayModeSettings.PrefKey, savedFullScreenPref);
+        else PlayerPrefs.DeleteKey(DisplayModeSettings.PrefKey);
+        DisplayModeSettings.SetFullScreen(savedFullScreenPref != 0);
+        if (!hadFullScreenPref) PlayerPrefs.DeleteKey(DisplayModeSettings.PrefKey);
         Time.timeScale = 1f;
         foreach (Object o in spawned)
         {
@@ -149,5 +158,80 @@ public class SettingsPanelTests
         settings.onClick.Invoke();
 
         Assert.IsTrue(body.activeSelf);
+    }
+
+    [Test]
+    public void DisplayMode_WindowedSizes_AlwaysUseFixed16By9Ratio()
+    {
+        Vector2Int on1080p = DisplayModeSettings.ComputeWindowedSize(1920, 1080);
+        Assert.AreEqual(new Vector2Int(1280, 720), on1080p);
+
+        Vector2Int on1440p = DisplayModeSettings.ComputeWindowedSize(2560, 1440);
+        Assert.AreEqual(new Vector2Int(1920, 1080), on1440p);
+
+        Vector2Int onLaptop = DisplayModeSettings.ComputeWindowedSize(1366, 768);
+        Assert.AreEqual(new Vector2Int(960, 540), onLaptop);
+
+        foreach (Vector2Int size in new[] { on1080p, on1440p, onLaptop })
+        {
+            Assert.AreEqual(size.y * 16, size.x * 9, "windowed mode stays locked to 16:9");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator DisplayModeButtons_ToggleFullScreenAndWindowed_ApplyingFixed16By9()
+    {
+        int appliedW = 0;
+        int appliedH = 0;
+        FullScreenMode appliedMode = FullScreenMode.ExclusiveFullScreen;
+        int applyCount = 0;
+        DisplayModeSettings.ResolutionApplier = (w, h, mode) =>
+        {
+            appliedW = w;
+            appliedH = h;
+            appliedMode = mode;
+            applyCount++;
+        };
+        DisplayModeSettings.SetFullScreen(true);
+        applyCount = 0;
+
+        SettingsPanel panel = CreatePanel(spawned, out GameObject body, out _, out _);
+        Button fsButton = NewButton("FullScreen", body.transform);
+        Button winButton = NewButton("Windowed", body.transform);
+        Image fsBg = fsButton.GetComponent<Image>();
+        Image winBg = winButton.GetComponent<Image>();
+        Text fsLabel = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
+        fsLabel.transform.SetParent(fsButton.transform, false);
+        Text winLabel = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
+        winLabel.transform.SetParent(winButton.transform, false);
+
+        panel.gameObject.SetActive(false);
+        TestUtil.SetField(panel, "fullScreenButton", fsButton);
+        TestUtil.SetField(panel, "windowedButton", winButton);
+        TestUtil.SetField(panel, "fullScreenBackground", fsBg);
+        TestUtil.SetField(panel, "windowedBackground", winBg);
+        TestUtil.SetField(panel, "fullScreenLabel", fsLabel);
+        TestUtil.SetField(panel, "windowedLabel", winLabel);
+        panel.gameObject.SetActive(true);
+        yield return null;
+
+        panel.Open();
+        Assert.AreEqual(Color.white, fsLabel.color, "fullscreen selected on open");
+        Assert.AreNotEqual(Color.white, winLabel.color, "windowed unselected on open");
+
+        winButton.onClick.Invoke();
+        Assert.IsFalse(DisplayModeSettings.IsFullScreen);
+        Assert.AreEqual(1, applyCount);
+        Assert.AreEqual(FullScreenMode.Windowed, appliedMode);
+        Assert.AreEqual(appliedH * 16, appliedW * 9, "windowed resolution stays 16:9");
+        Assert.AreEqual(Color.white, winLabel.color);
+        Assert.AreNotEqual(Color.white, fsLabel.color);
+
+        fsButton.onClick.Invoke();
+        Assert.IsTrue(DisplayModeSettings.IsFullScreen);
+        Assert.AreEqual(2, applyCount);
+        Assert.AreEqual(FullScreenMode.FullScreenWindow, appliedMode);
+        Assert.AreEqual(Color.white, fsLabel.color);
+        Assert.AreNotEqual(Color.white, winLabel.color);
     }
 }

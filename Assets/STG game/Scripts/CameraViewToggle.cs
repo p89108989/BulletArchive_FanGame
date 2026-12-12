@@ -36,6 +36,8 @@ public class CameraViewToggle : MonoBehaviour
     // 每幀讀取 P 鍵，切換固定視角與第三人稱視角
     private void Update()
     {
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 

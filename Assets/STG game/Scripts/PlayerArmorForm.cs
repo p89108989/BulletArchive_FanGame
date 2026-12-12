@@ -165,7 +165,7 @@ public class PlayerArmorForm : MonoBehaviour, IChargedSkill
     {
         // BA 的機槍聲是一段連射，按住射擊時循環 (暫停時 LoopingSound 自己會停)
         if (gunLoop != null) gunLoop.SetPlaying(laser != null && laser.IsArmorGunActive && laser.IsFiring);
-        if (Time.timeScale <= 0f) return;
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard[key].wasPressedThisFrame && !IsActionLocked) TryActivate();

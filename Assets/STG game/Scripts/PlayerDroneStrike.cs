@@ -89,7 +89,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
 
     private void Update()
     {
-        if (Time.timeScale <= 0f) return;
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard[strikeKey].wasPressedThisFrame && !IsActionLocked) TryStrike();
@@ -117,6 +117,15 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
         if (amount <= 0 || Charges >= maxCharges) return false;
 
         Charges = Mathf.Min(maxCharges, Charges + amount);
+        return true;
+    }
+
+    // 消耗一次次數 (教學模式第 6 階段用來騰出空間讓玩家實際撿取次數補充道具)
+    public bool ConsumeCharge()
+    {
+        if (Charges <= 0) return false;
+
+        Charges--;
         return true;
     }
 
@@ -150,8 +159,18 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
     {
         if (delay > 0f) yield return new WaitForSeconds(delay);
 
-        float radius = TargetRadius(target);
-        float scale = Mathf.Clamp(radius * scalePerTargetRadius, scaleRange.x, scaleRange.y);
+        SkillTargetAnchor anchor = target != null ? target.GetComponent<SkillTargetAnchor>() : null;
+        float radius = EnemyTargets.EffectRadius(target);
+        float scale = anchor != null && anchor.DroneScaleOverride > 0f
+            ? anchor.DroneScaleOverride
+            : Mathf.Clamp(radius * scalePerTargetRadius, scaleRange.x, scaleRange.y);
+        float desiredOrbit = anchor != null && anchor.DroneOrbitRadiusOverride > 0f
+            ? anchor.DroneOrbitRadiusOverride
+            : radius * orbitPerTargetRadius;
+        float impactSpread = anchor != null && anchor.DroneImpactSpread > 0f
+            ? anchor.DroneImpactSpread
+            : Mathf.Min(scale * 0.25f, radius * 0.6f);
+
         Vector3 aim = AimPoint(target);
         GameObject drones = null;
         DroneSortieVisual visual = null;
@@ -160,7 +179,7 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
             drones = Instantiate(sortiePrefab, SortiePosition(aim, scale), Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             drones.transform.localScale = sortiePrefab.transform.localScale * scale;
             if (drones.TryGetComponent(out ClipSegmentPlayer player)) player.Speed = playbackSpeed;
-            if (drones.TryGetComponent(out visual)) visual.OrbitScale = Mathf.Clamp(radius * orbitPerTargetRadius / (clipOrbitRadius * scale), 0.15f, 1f);
+            if (drones.TryGetComponent(out visual)) visual.OrbitScale = Mathf.Clamp(desiredOrbit / (clipOrbitRadius * scale), 0.15f, 2f);
             drones.SetActive(true);
         }
 
@@ -176,44 +195,36 @@ public class PlayerDroneStrike : MonoBehaviour, IChargedSkill
                 // 最後一次補上整除的餘數，總傷害維持 damage
                 int amount = bomb == bombTimes.Length - 1 ? damage - damagePerBomb * bomb : damagePerBomb;
                 if (visual != null) visual.Fire(aim);
-                Bomb(target, aim, scale, amount);
+                Bomb(target, aim, impactSpread, amount);
                 bomb++;
             }
 
             yield return null;
         }
 
-        for (; bomb < bombTimes.Length; bomb++) Bomb(target, aim, scale, bomb == bombTimes.Length - 1 ? damage - damagePerBomb * bomb : damagePerBomb);
+        for (; bomb < bombTimes.Length; bomb++) Bomb(target, aim, impactSpread, bomb == bombTimes.Length - 1 ? damage - damagePerBomb * bomb : damagePerBomb);
         if (drones != null) Destroy(drones);
     }
 
-    private void Bomb(EnemyHealth target, Vector3 aim, float scale, int amount)
+    private void Bomb(EnemyHealth target, Vector3 aim, float spread, int amount)
     {
         if (target != null && !target.IsDead) target.TakeDamage(amount);
         impactSound.Play();
         if (impactEffectPrefab == null) return;
 
-        // 爆點在目標身上隨機偏一點，連續幾下看起來是在不同位置炸開
-        Vector2 jitter = UnityEngine.Random.insideUnitCircle * Mathf.Min(scale * 0.25f, TargetRadius(target) * 0.6f);
-        GameObject effect = Instantiate(impactEffectPrefab, aim + new Vector3(jitter.x, 0f, jitter.y), Quaternion.identity);
+        // 爆點在目標身體周圍隨機偏移，包含些微上下層次讓大型 Boss 身體周圍更具立體感
+        Vector2 jitter = UnityEngine.Random.insideUnitCircle * spread;
+        float yJitter = UnityEngine.Random.Range(-spread * 0.25f, spread * 0.25f);
+        GameObject effect = Instantiate(impactEffectPrefab, aim + new Vector3(jitter.x, yJitter, jitter.y), Quaternion.identity);
         effect.transform.localScale = Vector3.one * impactEffectScale;
         effect.SetActive(true);
         Destroy(effect, impactEffectLifetime);
     }
 
-    // 無人機組的根物件放在目標中心往下 circleHeight × scale：動畫裡繞圈的高度剛好對上目標中間
+    // 無人機組的根物件放在目標身體中心往下 circleHeight × scale：動畫裡繞圈的高度剛好對上目標身體中間
     private Vector3 SortiePosition(Vector3 aim, float scale)
     {
         return aim - Vector3.up * (circleHeight * scale);
-    }
-
-    private static float TargetRadius(EnemyHealth enemy)
-    {
-        Collider collider = enemy.GetComponentInChildren<Collider>();
-        if (collider == null || !collider.enabled) return 1f;
-
-        Vector3 extents = collider.bounds.extents;
-        return Mathf.Max(extents.x, extents.z);
     }
 
     private static Vector3 AimPoint(EnemyHealth enemy)

@@ -52,5 +52,5 @@ MonoBehaviour:
     4 \u767C\u7684\u6700\u5F8C\u4E00\u767C\u5A01\u529B \xD71.5\u3002"
   specialDescription: "\u5C0D\u5168\u9AD4\u6575\u4EBA\u7559\u4E0B\u5370\u8A18 10
     \u79D2\uFF0C\u7D2F\u7A4D\u671F\u9593\u53D7\u5230\u7684\u50B7\u5BB3\u5F8C\u4E00\u53E3\u6C23\u5F15\u7206\u3002\u767C\u52D5\u6642\u56DE\u5FA9\u9AD4\u529B\u3002"
-  burstVideo: {fileID: 0}
-  specialVideo: {fileID: 0}
+  burstVideo: {fileID: 32900000, guid: e4ab7c2e69abede4abb79fe5c5027dc7, type: 3}
+  specialVideo: {fileID: 32900000, guid: aca7bb43e8a7f044d8798363f18b748e, type: 3}

@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 // Toki 從外骨骼裝甲變回時留在原地的空殼 (原作 FX_CH0187_FormRelease_Machine)：
 // 照原作動作滑開 (Toki 從裡面跳下來)，fadeStart 起淡出 (原作在這時開始 dither 消失)，lifetime 後移除。
-// 生成後不跟著角色，掛在 PlayerArmorForm 的 releaseShellPrefab
+// 改用 PlayableGraph + Animator 確保建置版 (Build) 與編輯器同樣穩定播放 Generic 動畫。
 public class ReleasedArmorShell : MonoBehaviour
 {
     [SerializeField, Tooltip("動作作用的物件 (網格那層)")] private Transform shell;
@@ -16,6 +18,9 @@ public class ReleasedArmorShell : MonoBehaviour
     private Color[] baseColors;
     private int colorId;
     private float elapsed;
+    private PlayableGraph playableGraph;
+    private AnimationClipPlayable clipPlayable;
+    private bool usePlayables;
 
     // 目前的不透明度 (1 = 實體)
     public float Alpha { get; private set; } = 1f;
@@ -35,7 +40,18 @@ public class ReleasedArmorShell : MonoBehaviour
     private void OnEnable()
     {
         elapsed = 0f;
+        SetupGraph();
         Apply();
+    }
+
+    private void OnDisable()
+    {
+        DestroyGraph();
+    }
+
+    private void OnDestroy()
+    {
+        DestroyGraph();
     }
 
     private void Update()
@@ -50,9 +66,50 @@ public class ReleasedArmorShell : MonoBehaviour
         Apply();
     }
 
+    private void SetupGraph()
+    {
+        DestroyGraph();
+        usePlayables = false;
+        if (shell == null || motion == null || motion.legacy) return;
+
+        Animator animator = shell.GetComponent<Animator>();
+        if (animator == null) animator = shell.gameObject.AddComponent<Animator>();
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.fireEvents = false;
+
+        playableGraph = PlayableGraph.Create("ReleasedArmorShell_" + motion.name);
+        playableGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+        AnimationPlayableOutput output = AnimationPlayableOutput.Create(playableGraph, "Animation", animator);
+        clipPlayable = AnimationClipPlayable.Create(playableGraph, motion);
+        clipPlayable.SetApplyFootIK(false);
+        clipPlayable.SetApplyPlayableIK(false);
+        output.SetSourcePlayable(clipPlayable);
+        playableGraph.Play();
+        usePlayables = true;
+    }
+
+    private void DestroyGraph()
+    {
+        usePlayables = false;
+        if (playableGraph.IsValid()) playableGraph.Destroy();
+    }
+
     private void Apply()
     {
-        if (shell != null && motion != null) motion.SampleAnimation(shell.gameObject, Mathf.Min(elapsed, motion.length));
+        if (shell != null && motion != null)
+        {
+            float sampleTime = Mathf.Min(elapsed, motion.length);
+            if (usePlayables && playableGraph.IsValid())
+            {
+                clipPlayable.SetTime(sampleTime);
+                playableGraph.Evaluate(0f);
+            }
+            else
+            {
+                motion.SampleAnimation(shell.gameObject, sampleTime);
+            }
+        }
 
         float alpha = 1f - Mathf.Clamp01((elapsed - fadeStart) / Mathf.Max(0.01f, lifetime - fadeStart));
         if (Mathf.Approximately(alpha, Alpha) && elapsed > 0f) return;

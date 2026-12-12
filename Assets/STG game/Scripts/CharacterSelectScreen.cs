@@ -39,6 +39,20 @@ public class CharacterSelectScreen : MonoBehaviour
     [Header("Voice")]
     [SerializeField, Tooltip("各角色的語音 (點到角色時講選角語音)")] private CharacterVoiceSet[] voiceSets = Array.Empty<CharacterVoiceSet>();
 
+    // 本次遊戲執行期間記住玩家選過的關卡分頁 (不存硬碟，重開遊戲自動歸回預設 0)
+    private static int rememberedBossOption;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        rememberedBossOption = 0;
+    }
+
+    public static void ResetRememberedBossOption()
+    {
+        rememberedBossOption = 0;
+    }
+
     public SelectableCharacter SelectedCharacter { get; private set; }
     public int SelectedBossOption { get; private set; }
 
@@ -59,6 +73,7 @@ public class CharacterSelectScreen : MonoBehaviour
             if (bossTabs[i] != null) bossTabs[i].onClick.AddListener(() => PickBossOption(index));
         }
 
+        SelectedBossOption = bossOptions.Length > 0 ? Mathf.Clamp(rememberedBossOption, 0, bossOptions.Length - 1) : 0;
         Refresh();
     }
 
@@ -76,9 +91,11 @@ public class CharacterSelectScreen : MonoBehaviour
         }
     }
 
-    // 選這個角色 (它播 Pickup，其他回到 Idle)
+    // 選這個角色 (它播 Pickup，其他回到 Idle)；重複點選已選中的角色時取消選擇
     public void PickCharacter(SelectableCharacter character)
     {
+        if (character != null && character == SelectedCharacter) character = null;
+
         SelectedCharacter = character;
         for (int i = 0; i < characters.Length; i++)
         {
@@ -122,6 +139,7 @@ public class CharacterSelectScreen : MonoBehaviour
         if (index < 0 || index >= bossOptions.Length) return;
 
         SelectedBossOption = index;
+        rememberedBossOption = index;
         Refresh();
     }
 
@@ -129,6 +147,7 @@ public class CharacterSelectScreen : MonoBehaviour
     public void Mobilize()
     {
         if (!CanMobilize) return;
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
 
         BossOption option = bossOptions[SelectedBossOption];
         if (gameSelection != null) gameSelection.Select(SelectedCharacter.CharacterId, option.bosses, option.loop, option.battleMusic);

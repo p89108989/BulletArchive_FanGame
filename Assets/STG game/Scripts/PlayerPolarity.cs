@@ -15,6 +15,11 @@ public class PlayerPolarity : MonoBehaviour, IPolarityAbsorber
     [SerializeField, Tooltip("藍色極性時顯示的護盾")] private GameObject blueShield;
     [SerializeField, Tooltip("黃色極性時顯示的護盾")] private GameObject yellowShield;
 
+    [Header("Sound")]
+    [SerializeField, Tooltip("切換護盾極性時的特效音，可留空")] private SoundEffect switchSound = new SoundEffect();
+
+    private bool initialized;
+
     public BulletPolarity CurrentPolarity { get; private set; }
 
     // 極性改變時觸發，供 UI、音效等外部系統訂閱
@@ -25,10 +30,13 @@ public class PlayerPolarity : MonoBehaviour, IPolarityAbsorber
     private void Awake()
     {
         SetPolarity(startPolarity);
+        initialized = true;
     }
 
     private void Update()
     {
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
@@ -40,8 +48,10 @@ public class PlayerPolarity : MonoBehaviour, IPolarityAbsorber
 
     public void SetPolarity(BulletPolarity polarity)
     {
+        bool changed = initialized && polarity != CurrentPolarity;
         CurrentPolarity = polarity;
         RefreshShields();
+        if (changed) switchSound.Play();
         OnPolarityChanged?.Invoke(polarity);
     }
 

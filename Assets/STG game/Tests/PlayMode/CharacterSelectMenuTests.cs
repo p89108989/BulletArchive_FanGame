@@ -88,4 +88,29 @@ public class CharacterSelectMenuTests
 
         Assert.AreEqual(1, requests);
     }
+
+    [UnityTest]
+    public IEnumerator Escape_TogglesDropdown_AndClosesSettingsFirst()
+    {
+        SettingsPanel settings = SettingsPanelTests.CreatePanel(spawned, out GameObject body, out _, out _);
+        CharacterSelectMenu menu = CreateMenu(settings, out _, out GameObject dropdown, out _, out Button settingsButton, out _);
+        yield return null;
+        Assert.IsFalse(dropdown.activeSelf);
+
+        menu.HandleEscape();
+        Assert.IsTrue(dropdown.activeSelf, "Esc opens gear menu");
+
+        settingsButton.onClick.Invoke();
+        Assert.IsTrue(body.activeSelf);
+        Assert.IsFalse(dropdown.activeSelf);
+
+        menu.HandleEscape();
+        Assert.IsFalse(body.activeSelf, "Esc closes settings first");
+        Assert.IsFalse(dropdown.activeSelf);
+
+        menu.HandleEscape();
+        Assert.IsTrue(dropdown.activeSelf);
+        menu.HandleEscape();
+        Assert.IsFalse(dropdown.activeSelf, "Esc closes gear menu");
+    }
 }

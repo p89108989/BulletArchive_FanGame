@@ -73,6 +73,10 @@ public static class GameplayAudioSetup
     // BA 的 Arisu 槍聲一個檔四發 (0.2 秒一發)，遊戲裡一次只射一發：只留第一發 (0.18 秒，下一發之前淡出)
     private const float ArisuShotLength = 0.18f;
     private const float ArisuShotFade = 0.05f;
+    private const string ShieldSwitchPath = "Assets/STG game/resources/Audio/UI_Glitter_02_ShieldSwitch.wav";
+    // UI_Glitter_02.ogg 的第一個音在 0.50 秒結束、0.60 秒起第二個音：只保留第一個音並柔和淡出，小聲點綴
+    private const float ShieldSwitchLength = 0.50f;
+    private const float ShieldSwitchFade = 0.18f;
 
     private static string BasicAttackClip(string id)
     {
@@ -92,6 +96,14 @@ public static class GameplayAudioSetup
         if (existing != null) return existing;
 
         return AudioClipTrimmer.SaveStart(FindClip("SFX_Common_AR_CH0334_Shot_01"), ArisuShotLength, ArisuShotFade, ArisuSingleShotPath);
+    }
+
+    private static AudioClip ShieldSwitchClip()
+    {
+        AudioClip existing = AssetDatabase.LoadAssetAtPath<AudioClip>(ShieldSwitchPath);
+        if (existing != null) return existing;
+
+        return AudioClipTrimmer.SaveStart(FindClip("UI_Glitter_02"), ShieldSwitchLength, ShieldSwitchFade, ShieldSwitchPath);
     }
 
     // ---- Prefab ----
@@ -223,6 +235,14 @@ public static class GameplayAudioSetup
     // Arisu / Toki 技能的音效 (使用者 2026-12-05 指定的 BA 音檔)；會中途停的長音檔用 LoopingSound (子物件)
     private static void ApplySkillSounds(GameObject player)
     {
+        Configure(player.GetComponent<PlayerPolarity>(), so =>
+        {
+            AudioClip clip = ShieldSwitchClip();
+            SerializedProperty prop = so.FindProperty("switchSound");
+            prop.FindPropertyRelative("clip").objectReferenceValue = clip;
+            prop.FindPropertyRelative("volume").floatValue = 0.25f;
+            prop.FindPropertyRelative("minInterval").floatValue = 0.05f;
+        });
         Configure(player.GetComponent<PlayerOrbLauncher>(), so => SetSound(so, "launchSound", "SFX_Common_RG_aris_Attack", 0.8f));
         Configure(player.GetComponent<PlayerFullBurst>(), so =>
         {

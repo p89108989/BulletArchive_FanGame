@@ -109,6 +109,10 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private float defaultShotLength;
     private bool hasDefaultShotLength;
 
+    // 展示影片錄製／自動化腳本用的程式化操作覆寫（正常遊玩時保持預設 false / null）
+    public bool ForceFireOverride { get; set; }
+    public Vector3? AimPointOverride { get; set; }
+
     public bool IsFiring => isFiring;
     // 目前是一組一組射 (三連射角色、F 大招沒開)：動畫每組播一次三連射，不播循環射擊
     // 彈匣 (Wakamo) 也是一發一發射：每發播一次射擊動作
@@ -298,6 +302,13 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
     private void Update()
     {
+        // 開場 START 前、暫停中、結算中或轉場期間不接受射擊／大招輸入
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy)
+        {
+            StopFiring();
+            return;
+        }
+
         // 已射出的子彈放開射擊鍵後仍繼續飛
         volley.Tick(Time.deltaTime);
 
@@ -364,20 +375,33 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private void TryStartBurst()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || !keyboard[burstKey].wasPressedThisFrame || !CanStartBurst) return;
+        if (keyboard == null || !keyboard[burstKey].wasPressedThisFrame) return;
+        TriggerBurstProgrammatically();
+    }
+
+    // 程式化發動 F 大招（與按下 F 鍵走完全相同流程，供展示影片錄製或測試使用）
+    public bool TriggerBurstProgrammatically()
+    {
+        if (!CanStartBurst) return false;
 
         if (burstMode == PlayerBurstMode.QuickReload)
         {
-            if (magazine.TryQuickReload()) OnBurstStarted?.Invoke();
-            return;
+            if (magazine.TryQuickReload())
+            {
+                OnBurstStarted?.Invoke();
+                return true;
+            }
+            return false;
         }
 
         playerEnergy.TrySpend(BulletPolarity.Blue, burstEnergyCost);
         playerEnergy.TrySpend(BulletPolarity.Yellow, burstEnergyCost);
         burstUntil = Time.time + burstDuration;
+        volleyRemaining = 0;
         if (burstMode == PlayerBurstMode.LobbedOrbs) orbsRemaining = orbLauncher.OrbCount;
         tickTimer = 0f;
         OnBurstStarted?.Invoke();
+        return true;
     }
 
     // 綠色光束以 None 為「放行的顏色」：藍、黃子彈都會被消除，紅色 (None) 攻擊不受影響
@@ -406,12 +430,26 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         Vector3 target = AimOrbTarget(origin, ground, direction, limits);
         orbLauncher.Launch(origin, target);
         orbsRemaining--;
-        nextShotTime = Time.time + orbLauncher.LaunchInterval;
+        // 最後一發能量球射完切回 Volley 一般射擊時，同步推後 nextVolleyTime，避免下一幀立刻多射出一發一般子彈
+        float cooldown = orbsRemaining == 0
+            ? Mathf.Max(orbLauncher.LaunchInterval, volleyCooldown / FireRateMultiplier)
+            : orbLauncher.LaunchInterval;
+        nextShotTime = Time.time + cooldown;
+        nextVolleyTime = Mathf.Max(nextVolleyTime, nextShotTime);
     }
 
     // 游標指到的落點：若游標正指著敵人或 Boss，直接精準鎖定該敵人水平中心 (消除俯視角視差落偏!)；否則用與 GetAimDirection 相同的射擊高度平面
     private Vector3 AimOrbTarget(Vector3 origin, Vector3 ground, Vector3 fallbackDirection, Vector2 limits)
     {
+        if (AimPointOverride.HasValue)
+        {
+            Vector3 toTarget = AimPointOverride.Value - ground;
+            toTarget.y = 0f;
+            float dist = toTarget.magnitude;
+            Vector3 dir = dist > 0.01f ? toTarget / dist : fallbackDirection;
+            return ground + dir * Mathf.Clamp(dist, limits.x, limits.y);
+        }
+
         Camera cam = GetActiveCamera();
         Mouse mouse = Mouse.current;
         if (cam == null || mouse == null) return ground + fallbackDirection * Mathf.Clamp(limits.y * 0.5f, limits.x, limits.y);
@@ -511,7 +549,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         HideBeam();
         if (volleyRemaining == 0)
         {
-            if (!triggerHeld || Time.time < nextVolleyTime) return;
+            if (!triggerHeld || Time.time < nextVolleyTime || Time.time < nextShotTime) return;
 
             volleyRemaining = volleyCount;
             nextVolleyShotTime = Time.time;
@@ -622,6 +660,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
     private bool IsFirePressed()
     {
+        if (ForceFireOverride) return true;
         Mouse mouse = Mouse.current;
         Keyboard keyboard = Keyboard.current;
         return (fireWithMouse && mouse != null && mouse.leftButton.isPressed)
@@ -649,6 +688,13 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     // 滑鼠游標射線打到「射擊高度的水平面」的位置即為瞄準點；打不到時沿角色正前方
     private Vector3 GetAimDirection(Vector3 origin)
     {
+        if (AimPointOverride.HasValue)
+        {
+            Vector3 toOverride = AimPointOverride.Value - origin;
+            toOverride.y = 0f;
+            if (toOverride.sqrMagnitude > 0.01f) return toOverride.normalized;
+        }
+
         Camera cam = GetActiveCamera();
         Mouse mouse = Mouse.current;
         if (cam != null && mouse != null)

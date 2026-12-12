@@ -1,0 +1,11 @@
+<linker>
+  <assembly fullname="UnityEngine.AnimationModule">
+    <type fullname="UnityEngine.AnimationClip" preserve="all"/>
+    <type fullname="UnityEngine.Animator" preserve="all"/>
+    <type fullname="UnityEngine.Animations.AnimationClipPlayable" preserve="all"/>
+    <type fullname="UnityEngine.Animations.AnimationPlayableOutput" preserve="all"/>
+  </assembly>
+  <assembly fullname="UnityEngine.CoreModule">
+    <type fullname="UnityEngine.Playables.PlayableGraph" preserve="all"/>
+  </assembly>
+</linker>

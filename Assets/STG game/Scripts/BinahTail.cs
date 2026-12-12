@@ -61,15 +61,30 @@ public class BinahTail : MonoBehaviour
     // 生成者在啟用前呼叫：攻擊目標、縮回地底後的通知 (堆沙堆)、溢傷的對象 (Binah，可為 null)
     public void Initialize(PlayerHealth target, Action<BinahTail> onBuried, EnemyHealth damageOwner = null)
     {
+        if (boss != null) boss.OnDied -= HandleBossDied;
         player = target;
         buried = onBuried;
         boss = damageOwner;
+        if (boss != null && isActiveAndEnabled)
+        {
+            boss.OnDied += HandleBossDied;
+            if (boss.IsDead) HandleBossDied();
+        }
     }
 
     private void OnEnable()
     {
         health.OnDied += HandleDied;
         health.OnDamageTaken += HandleDamageTaken;
+        if (boss != null)
+        {
+            boss.OnDied += HandleBossDied;
+            if (boss.IsDead)
+            {
+                HandleBossDied();
+                return;
+            }
+        }
         lastHealth = health.CurrentHealth;
         if (player == null)
         {
@@ -84,9 +99,24 @@ public class BinahTail : MonoBehaviour
     {
         health.OnDied -= HandleDied;
         health.OnDamageTaken -= HandleDamageTaken;
+        if (boss != null) boss.OnDied -= HandleBossDied;
         StopAllCoroutines();
         IsWarning = false;
         if (coneWarning != null) coneWarning.Hide();
+    }
+
+    // Binah 死亡時尾巴強制消滅並取消堆沙堆回呼，確保不會殘留在場上
+    public void KillIfOwnedBy(EnemyHealth owner)
+    {
+        if (owner == null || boss != owner) return;
+        HandleBossDied();
+    }
+
+    private void HandleBossDied()
+    {
+        buried = null;
+        if (TryGetComponent(out ColorShield shield)) shield.Remove();
+        if (health != null && !health.IsDead) health.Demolish();
     }
 
     private IEnumerator Life()
@@ -171,6 +201,7 @@ public class BinahTail : MonoBehaviour
         StopAllCoroutines();
         IsWarning = false;
         if (coneWarning != null) coneWarning.Hide();
+        if (TryGetComponent(out ColorShield shield)) shield.Remove();
         for (int i = 0; i < colliders.Length; i++)
         {
             if (colliders[i] != null) colliders[i].enabled = false;

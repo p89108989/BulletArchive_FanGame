@@ -46,7 +46,8 @@ public class HoverWakamoBuildTests
     }
 
     [Test]
-    public void BossModel_UsesNonMetalMaterials_LikeThePlayerWakamo()
+    // 使用者 2026-12-13 換成新美術：模型全部改用卡通角色 shader (取代原本調成非金屬的 glb 材質)
+    public void BossModel_UsesTheAnimeCharacterShader()
     {
         GameObject boss = Load(BossPath);
         int checkedMaterials = 0;
@@ -54,8 +55,8 @@ public class HoverWakamoBuildTests
         {
             foreach (Material material in renderer.sharedMaterials)
             {
-                if (material == null || !material.HasProperty("metallicFactor")) continue;
-                Assert.AreEqual(0f, material.GetFloat("metallicFactor"), 0.001f, renderer.name + " / " + material.name + " is too dark when metallic");
+                if (material == null) continue;
+                Assert.AreEqual("STG/BAAnimeCharacter", material.shader.name, renderer.name + " / " + material.name);
                 checkedMaterials++;
             }
         }
@@ -129,20 +130,19 @@ public class HoverWakamoBuildTests
 
     // 使用者 2026-12-11：舊氣墊船電場的紅色雷光搬到 Wakamo 施放特殊機制時的腳下，舊電場刪除
     [Test]
-    public void Mechanic_HasTheRedLightningAtHerFeet_AndTheOldElectricFieldIsGone()
+    // 使用者 2026-12-13 換成新美術：腳下特效改成狐火 + 花瓣 (Wakamo_FootLightning)，不再是網格雷光
+    public void Mechanic_HasTheRedEffectAtHerFeet_AndTheOldElectricFieldIsGone()
     {
         SerializedObject mechanic = Serialized<HoverOverflowMechanic>(Load(BossPath));
         GameObject field = (GameObject)mechanic.FindProperty("footFieldPrefab").objectReferenceValue;
-        Assert.IsNotNull(field, "foot lightning");
+        Assert.IsNotNull(field, "foot effect");
         ParticleSystemRenderer[] particles = field.GetComponentsInChildren<ParticleSystemRenderer>(true);
-        ParticleSystemRenderer bolts = particles.FirstOrDefault(r => r.renderMode == ParticleSystemRenderMode.Mesh);
-        Assert.IsNotNull(bolts, "lightning bolt meshes");
-        Assert.Greater(bolts.meshCount, 0);
-        Color color = bolts.GetComponent<ParticleSystem>().main.startColor.color;
-        Assert.Greater(color.r, color.g * 2f, "red");
-        // 加亮混合的紅色疊在淺藍地板上會爆成白色：雷光與電花要用一般透明混合
+        Assert.Greater(particles.Length, 0);
+        // 加亮混合的紅色疊在淺藍地板上會爆成白色：特效要用一般透明混合，顏色偏紅
         foreach (ParticleSystemRenderer renderer in particles)
         {
+            Color color = renderer.GetComponent<ParticleSystem>().main.startColor.color;
+            Assert.Greater(color.r, color.g * 2f, renderer.name + " red");
             Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha, renderer.sharedMaterial.GetFloat("_DstBlend"), renderer.name + " is additive");
         }
 

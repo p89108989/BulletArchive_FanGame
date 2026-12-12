@@ -104,6 +104,13 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 0a7a3d8b6477d51478e8830b8dba8696, type: 3}
     volume: 0.5
     minInterval: 0.08
+  hitEffect: {fileID: 7398175448630958559, guid: 9527a1071bd3c8f479d0bfeedd1664b3, type: 3}
+  hitEffectMinInterval: 0.08
+  hitSound:
+    clip: {fileID: 0}
+    volume: 1
+    minInterval: 0
+  hitPunchScale: 0.07
   breakEffect: {fileID: 0}
 --- !u!1 &2843168508076053015
 GameObject:

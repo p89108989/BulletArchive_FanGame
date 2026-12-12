@@ -493,4 +493,42 @@ public class PlayerWeaponTests : InputTestFixture
         Assert.Greater(lost, 0);
         Assert.AreEqual(0, lost % 2, "every green shot deals 2");
     }
+
+    // 開場 START 前 (Time.timeScale == 0)：射擊、F 大招、衝刺、切換護盾全都不應觸發
+    [UnityTest]
+    public IEnumerator WhileTimeStoppedBeforeStart_PlayerInputsAreIgnored()
+    {
+        playerObject.SetActive(true);
+        PlayerMovement movement = playerObject.GetComponent<PlayerMovement>();
+        PlayerPolarity polarity = playerObject.GetComponent<PlayerPolarity>();
+        int shots = 0;
+        int dashes = 0;
+        laser.OnShotFired += () => shots++;
+        movement.OnDashStarted += () => dashes++;
+        Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        yield return null;
+
+        BulletPolarity startPolarity = polarity.CurrentPolarity;
+        Time.timeScale = 0f;
+        try
+        {
+            Press(mouse.leftButton);
+            Press(keyboard.fKey);
+            Press(keyboard.leftShiftKey);
+            Press(keyboard.spaceKey);
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(0, shots, "no shots before START");
+            Assert.IsFalse(laser.IsFiring, "not firing before START");
+            Assert.IsFalse(laser.IsBurstActive, "no F burst before START");
+            Assert.AreEqual(0, dashes, "no dash before START");
+            Assert.AreEqual(startPolarity, polarity.CurrentPolarity, "no polarity switch before START");
+        }
+        finally
+        {
+            Time.timeScale = 1f;
+        }
+    }
 }

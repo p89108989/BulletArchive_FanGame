@@ -20294,6 +20294,8 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 2100000, guid: a09463d693747ac4f894235cf83c94ca, type: 2}
   - {fileID: 0}
+  hitEffect: {fileID: 7398175448630958559, guid: 9527a1071bd3c8f479d0bfeedd1664b3, type: 3}
+  hitEffectMinInterval: 0.08
   breakEffect: {fileID: 0}
   blinkRate: 10
   hitSound:

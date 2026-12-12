@@ -272,6 +272,56 @@ public class HoverShipTests
         Object.Destroy(net.gameObject);
     }
 
+    // 玩家在兩個電球節點中間高速穿越連線（不在節點上、也避開舊版 0.5 秒取樣點）仍必須受到電網傷害
+    [UnityTest]
+    public IEnumerator ElectricNet_WalkingFastAcrossMidpointOfALine_AlwaysHurts()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(0f, 0.31f, 0f), out _);
+        HoverShipElectricNet net = CreateNet(player, 10f, 5f, 0f);
+        TestUtil.SetField(net, "tickInterval", 0.5f);
+        yield return null;
+
+        // 節點 0 在 (10, 0)、節點 1 在 (0, 10)，連線中點在 (5, 5)：以 25 m/s 斜向快速穿越中點，總歷時僅 0.25 秒
+        Vector3 start = new Vector3(2f, 0.31f, 2f);
+        Vector3 end = new Vector3(8f, 0.31f, 8f);
+        player.transform.position = start;
+        yield return null;
+        Assert.AreEqual(30, player.CurrentHealth, "inside the net before crossing");
+
+        float elapsed = 0f;
+        const float travelTime = 0.25f;
+        while (elapsed < travelTime)
+        {
+            elapsed += Time.deltaTime;
+            player.transform.position = Vector3.Lerp(start, end, Mathf.Clamp01(elapsed / travelTime));
+            yield return null;
+        }
+
+        Assert.Less(player.CurrentHealth, 30, "crossing the connecting wire midpoint between ticks must deal damage");
+        Object.Destroy(net.gameObject);
+    }
+
+    // 打掉節點後，穿越斷開的缺口不會受傷
+    [UnityTest]
+    public IEnumerator ElectricNet_CrossingBrokenLinkGap_DealsNoDamage()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(0f, 0.31f, 0f), out _);
+        HoverShipElectricNet net = CreateNet(player, 10f, 5f, 0f);
+        yield return null;
+
+        net.Node(0).TakeDamage(9999);
+        yield return null;
+
+        // 節點 0 (10, 0) 已打掉，原本連向 (0, 10) 的連線中點 (5, 5) 已經斷開
+        player.transform.position = new Vector3(2f, 0.31f, 2f);
+        yield return null;
+        player.transform.position = new Vector3(8f, 0.31f, 8f);
+        yield return null;
+
+        Assert.AreEqual(30, player.CurrentHealth, "crossing a broken link deals no damage");
+        Object.Destroy(net.gameObject);
+    }
+
     [UnityTest]
     public IEnumerator ElectricNet_DestroyingANodeBreaksItsTwoLines()
     {

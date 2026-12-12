@@ -203,7 +203,8 @@ public static class BattleFlowBuilder
         Material material = AssetDatabase.LoadAssetAtPath<Material>(LightMaterialPath);
         if (material != null) return material;
 
-        material = new Material(Shader.Find("Legacy Shaders/Particles/Additive"));
+        material = new Material(Shader.Find("STG/UIAdditive"));
+        material.SetColor("_Color", Color.white);
         AssetDatabase.CreateAsset(material, LightMaterialPath);
         return material;
     }

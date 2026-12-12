@@ -20,8 +20,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public bool IsInvincible => Time.time < invincibleUntil;
     public bool IsDead => isDead;
 
-    // 打不死 (教學模式)：血量最少留 1
+    // 打不死 (血量最少留 1)
     public bool CannotDie { get; set; }
+    // 教學模式無敵：受到攻擊完全不扣血，但依然觸發 OnDamaged（保留受擊閃爍與無敵幀）
+    public bool PreventHealthLoss { get; set; }
 
     // 受到的傷害倍率 (Endless Nightmare 第 2 回合起的 Boss 戰 ×1.2…)；小數部分累積到下一次，不會被捨去
     public float IncomingDamageScale
@@ -77,8 +79,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (isDead || amount <= 0 || EnemyCeasefire.Active) return;
 
         amount = ScaleDamage(amount);
-        CurrentHealth = Mathf.Max(CannotDie ? 1 : 0, CurrentHealth - amount);
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        if (!PreventHealthLoss)
+        {
+            CurrentHealth = Mathf.Max(CannotDie ? 1 : 0, CurrentHealth - amount);
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
         OnDamaged?.Invoke();
 
         if (CurrentHealth <= 0)

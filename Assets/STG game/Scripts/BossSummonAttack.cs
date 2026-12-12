@@ -43,6 +43,7 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
 
     private static readonly int SummonHash = Animator.StringToHash("Summon");
 
+    private readonly System.Collections.Generic.List<SummonCapsule> activeCapsules = new System.Collections.Generic.List<SummonCapsule>();
     private Vector3[] landingPoints;
     private EnemyHealth health;
     private GameObjectPool strikePool;
@@ -60,10 +61,33 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
 
     private void OnEnable()
     {
+        if (health != null) health.OnDied += HandleBossDied;
         if (target == null)
         {
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null) target = player.transform;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (health != null) health.OnDied -= HandleBossDied;
+    }
+
+    // Boss 死亡時立刻銷毀還在空中飛的膠囊並清掉所有屬於這隻 Boss 的小雞
+    private void HandleBossDied()
+    {
+        StopAllCoroutines();
+        for (int i = activeCapsules.Count - 1; i >= 0; i--)
+        {
+            if (activeCapsules[i] != null) Destroy(activeCapsules[i].gameObject);
+        }
+        activeCapsules.Clear();
+
+        var all = PeroroMinion.All;
+        for (int i = all.Count - 1; i >= 0; i--)
+        {
+            if (all[i] != null) all[i].KillIfOwnedBy(health);
         }
     }
 
@@ -106,9 +130,14 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
 
         GameObject capsuleObject = Instantiate(capsulePrefab, mouth.position, Quaternion.identity);
         SummonCapsule capsule = capsuleObject.GetComponent<SummonCapsule>();
+        activeCapsules.Add(capsule);
         BulletPolarity polarity = minionPolarities.Length > 0 ? minionPolarities[index % minionPolarities.Length] : BulletPolarity.None;
         AttackColor shield = shieldColors.Length > 0 ? shieldColors[index % shieldColors.Length] : AttackColor.Green;
-        capsule.Launch(mouth.position, landingPoint, capsuleFlightTime, capsuleArcHeight, landed => SpawnMinion(landingPoint, polarity, shield));
+        capsule.Launch(mouth.position, landingPoint, capsuleFlightTime, capsuleArcHeight, landed =>
+        {
+            activeCapsules.Remove(capsule);
+            SpawnMinion(landingPoint, polarity, shield);
+        });
 
         // 吐出小雞膠囊時噴出一點點佩洛洛吉拉口水 (純特效、無傷害)
         if (spitEffectPrefab != null)
@@ -138,10 +167,10 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
         }
     }
 
-    // 小怪面向玩家生成，巡邏範圍為落點範圍的左右邊界，受到的傷害會轉給 Boss
+    // 小怪面向玩家生成，巡邏範圍為落點範圍的左右邊界，受到的傷害會轉給 Boss；Boss 已死時不再生成
     private void SpawnMinion(Vector3 position, BulletPolarity polarity, AttackColor shield)
     {
-        if (minionPrefab == null) return;
+        if (minionPrefab == null || health == null || health.IsDead) return;
 
         Vector3 facing = target != null ? target.position - position : Vector3.forward;
         facing.y = 0f;

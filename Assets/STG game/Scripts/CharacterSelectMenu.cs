@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -43,6 +44,25 @@ public class CharacterSelectMenu : MonoBehaviour
         if (settingsButton != null) settingsButton.onClick.RemoveListener(OpenSettings);
     }
 
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) HandleEscape();
+    }
+
+    // Esc 鍵：設定面板開啟時先關設定，否則開關左上角齒輪選單
+    public void HandleEscape()
+    {
+        if (SceneTransition.IsBusy) return;
+        if (settingsPanel != null && settingsPanel.IsOpen)
+        {
+            settingsPanel.Close();
+            return;
+        }
+
+        Toggle();
+    }
+
     public void Toggle()
     {
         if (dropdown != null) dropdown.SetActive(!dropdown.activeSelf);
@@ -55,6 +75,8 @@ public class CharacterSelectMenu : MonoBehaviour
 
     public void BackToLobby()
     {
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
+
         Close();
         OnLobbyRequested?.Invoke();
         if (string.IsNullOrEmpty(lobbySceneName)) return;

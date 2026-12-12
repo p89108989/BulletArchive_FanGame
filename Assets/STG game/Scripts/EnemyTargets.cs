@@ -17,11 +17,27 @@ public static class EnemyTargets
         }
     }
 
-    // 瞄準敵人碰撞體的中心 (Boss 根物件在海面下，用 transform.position 會打到海底)
+    // 瞄準敵人身體中心：優先使用 SkillTargetAnchor (修正 Boss 碰撞體偏在頭頂或過大的問題)，否則退回碰撞體中心
     public static Vector3 AimPoint(EnemyHealth enemy)
     {
+        if (enemy == null) return Vector3.zero;
+        if (enemy.TryGetComponent(out SkillTargetAnchor anchor)) return anchor.WorldCenter;
+
         Collider collider = enemy.GetComponentInChildren<Collider>();
         return collider != null && collider.enabled ? collider.bounds.center : enemy.transform.position;
+    }
+
+    // 敵人承受環繞型特效的視覺水平半徑
+    public static float EffectRadius(EnemyHealth enemy)
+    {
+        if (enemy == null) return 1f;
+        if (enemy.TryGetComponent(out SkillTargetAnchor anchor)) return anchor.BodyRadius;
+
+        Collider collider = enemy.GetComponentInChildren<Collider>();
+        if (collider == null || !collider.enabled) return 1f;
+
+        Vector3 extents = collider.bounds.extents;
+        return Mathf.Max(extents.x, extents.z);
     }
 
     public static bool IsBoss(EnemyHealth enemy)

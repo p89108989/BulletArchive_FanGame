@@ -94,18 +94,18 @@ public class CharacterMouthController : MonoBehaviour
         characterId = id;
         switch (id)
         {
-            case "CH0331": // Rio：冷靜知性，微笑內斂、說話精練
+            case "CH0331": // Rio：冷靜寡言的冰山美人，待機與選中皆維持無表情一字嘴 (103)，僅說話時自然對嘴
                 idleMouth = 103;
-                smileMouth = 603;
+                smileMouth = 103;
                 talkSmallMouth = 203;
                 talkMediumMouth = 501;
                 talkWideMouth = 402;
                 battleShoutMouth = 501;
                 hurtMouth = 401;
                 break;
-            case "CH0187": // Toki：淡定女僕，選中時帶溫柔淺笑
+            case "CH0187": // Toki：淡定酷女僕，待機一字嘴 (103)，選中／勝利時露出自信斜嘴表情 (603)
                 idleMouth = 103;
-                smileMouth = 400;
+                smileMouth = 603;
                 talkSmallMouth = 203;
                 talkMediumMouth = 501;
                 talkWideMouth = 600;

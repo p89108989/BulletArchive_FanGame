@@ -12,6 +12,8 @@ using UnityEngine.UI;
 // 2. 教學時要關掉的東西 (砲台群、直升機、戰車、Boss 流程...) 與各階段生成的 Prefab 都接好
 // 3. 標題畫面的教學按鈕接上 GameSelection 與要載入的場景
 // 可重複執行：Tutorial 物件整個重建
+// 4. Tools/STG/Update Tutorial Lessons (使用者 2026-12-13)：不重建，只接新階段要用的 Prefab、把指定階段的台詞換成程式預設值，
+//    場景上其他東西 (美術、UI 位置、其他台詞) 都不動
 public static class TutorialBuilder
 {
     private const string BattleScenePath = "Assets/STG game/Scenes/mian game.unity";
@@ -20,6 +22,7 @@ public static class TutorialBuilder
     private const string TurretPath = PrefabFolder + "/EnemyTurret.prefab";
     private const string ChickenPath = PrefabFolder + "/Peroro_Minion.prefab";
     private const string EnergyBoxPath = PrefabFolder + "/Perorozilla/EnergyBox.prefab";
+    private const string ChargePickupPath = PrefabFolder + "/DroneStrike/DroneChargePickup.prefab";
     private const string GameSelectionPath = PrefabFolder + "/CharacterSelect/GameSelection.asset";
     private const string TutorialMusicPath = "Assets/STG game/resources/Audio/Theme_03.ogg";
     private const string ClickSoundPath = "Assets/STG game/resources/Audio/UI_Login.ogg";
@@ -39,11 +42,102 @@ public static class TutorialBuilder
     private static readonly Color DialogText = new Color(0.243f, 0.267f, 0.29f, 1f);
 
     private static readonly Vector2 ObjectivesPosition = new Vector2(16f, -250f);
-    private static readonly Vector2 ObjectivesSize = new Vector2(360f, 290f);
+    private static readonly Vector2 ObjectivesSize = new Vector2(420f, 360f);
     private const float RowHeight = 38f;
     private static readonly Vector2 DialoguePosition = new Vector2(16f, 210f);
     private static readonly Vector2 PortraitSize = new Vector2(150f, 150f);
-    private static readonly Vector2 BubbleSize = new Vector2(660f, 130f);
+    private static readonly Vector2 BubbleSize = new Vector2(760f, 168f);
+
+    // Update Tutorial Lessons 會換回程式預設值的階段與台詞 (含 6 種掉落道具、拉寬間距與固定字體換行)
+    private static readonly string[] UpdatedLessons =
+    {
+        "openingLines", "moveLesson", "attackLesson",
+        "shieldLesson", "shieldYellowLine",
+        "skillLesson", "specialLesson",
+        "warningLesson", "warningBlueLine", "warningYellowLine",
+        "itemLesson", "itemHealLine", "itemEnergyLine",
+        "itemDamageBuffLine", "itemFireRateBuffLine", "itemMoveSpeedBuffLine", "itemChargeLine",
+        "itemDistance", "itemSpacingX", "itemRowSpacing",
+    };
+
+    [MenuItem("Tools/STG/Update Tutorial Lessons")]
+    public static void UpdateLessons()
+    {
+        if (EditorApplication.isPlaying)
+        {
+            Debug.LogWarning("[TutorialBuilder] 請先離開 Play Mode 再執行。");
+            return;
+        }
+
+        bool done = EditScene(BattleScenePath, UpdateLessonsIn);
+        Debug.Log("[TutorialBuilder] 教學階段更新 " + (done ? "OK" : "略過"));
+    }
+
+    private static bool UpdateLessonsIn(Scene scene)
+    {
+        TutorialDirector director = Find<TutorialDirector>(scene);
+        if (director == null)
+        {
+            Debug.LogWarning("[TutorialBuilder] 戰鬥場景還沒有教學，請先執行 Build Tutorial");
+            return false;
+        }
+
+        SerializedObject so = new SerializedObject(director);
+        WireLessonContent(so, scene);
+        ResetToDefaults(so, UpdatedLessons);
+        GameObject hud = null;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            if (root.name == "BattleHUD") { hud = root; break; }
+        }
+        if (hud != null)
+        {
+            WireUiStops(so.FindProperty("uiStops"), hud.transform);
+            FixSkillDialogOverflow(hud.transform);
+        }
+        FixTutorialUiLayout(director.transform);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return true;
+    }
+
+    // 警示圈用實戰的 AreaStrike Prefab；四種道具接實戰的醫療包、能量箱、增益盒與 Q 技能補充道具
+    private static void WireLessonContent(SerializedObject so, Scene scene)
+    {
+        AreaStrikeSpawner strikes = Find<AreaStrikeSpawner>(scene);
+        if (strikes != null) so.FindProperty("warningStrikePrefab").objectReferenceValue = new SerializedObject(strikes).FindProperty("strikePrefab").objectReferenceValue;
+
+        GameObject chargePickup = AssetDatabase.LoadAssetAtPath<GameObject>(ChargePickupPath);
+        if (chargePickup != null) so.FindProperty("chargePickupPrefab").objectReferenceValue = chargePickup;
+
+        HealPackDrop drop = AssetDatabase.LoadAssetAtPath<GameObject>(TurretPath).GetComponent<HealPackDrop>();
+        if (drop == null) return;
+
+        SerializedProperty drops = new SerializedObject(drop).FindProperty("drops");
+        for (int i = 0; i < drops.arraySize; i++)
+        {
+            GameObject prefab = drops.GetArrayElementAtIndex(i).FindPropertyRelative("prefab").objectReferenceValue as GameObject;
+            if (prefab == null) continue;
+
+            if (prefab.GetComponent<HealPack>() != null) so.FindProperty("healPackPrefab").objectReferenceValue = prefab;
+            else if (prefab.GetComponent<EnergyBox>() != null) so.FindProperty("energyBoxPrefab").objectReferenceValue = prefab;
+            else if (prefab.GetComponent<BuffBox>() != null) so.FindProperty("buffBoxPrefab").objectReferenceValue = prefab;
+        }
+    }
+
+    // 預設台詞寫在 TutorialDirector 的欄位初始值：建一個暫時的元件讀出來再複製過去
+    private static void ResetToDefaults(SerializedObject so, string[] fields)
+    {
+        GameObject temp = new GameObject("TutorialDefaults") { hideFlags = HideFlags.HideAndDontSave };
+        try
+        {
+            SerializedObject defaults = new SerializedObject(temp.AddComponent<TutorialDirector>());
+            foreach (string field in fields) so.CopyFromSerializedProperty(defaults.FindProperty(field));
+        }
+        finally
+        {
+            Object.DestroyImmediate(temp);
+        }
+    }
 
     [MenuItem("Tools/STG/Build Tutorial")]
     public static void Build()
@@ -156,6 +250,7 @@ public static class TutorialBuilder
         so.FindProperty("turretPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(TurretPath);
         so.FindProperty("chickenPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ChickenPath);
         so.FindProperty("energyBoxPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(EnergyBoxPath);
+        WireLessonContent(so, scene);
         if (trooperSpawner != null)
         {
             SerializedObject spawner = new SerializedObject(trooperSpawner);
@@ -179,20 +274,22 @@ public static class TutorialBuilder
         AddIfFound<DebugBossShortcut>(scene, behaviours);
         AddIfFound<EndlessDebugShortcut>(scene, behaviours);
         SetArray(so.FindProperty("disabledBehaviours"), behaviours);
+        // 修正左上角 F 技能啟動對話框與教學 UI 文字溢出
+        FixSkillDialogOverflow(hud.transform);
         WireUiStops(so.FindProperty("uiStops"), hud.transform);
         so.ApplyModifiedPropertiesWithoutUndo();
         return true;
     }
 
-    // UI 介紹依序亮起的 HUD 區域與說明 (台詞之後可在 Inspector 改)
+    // UI 介紹依序亮起的 HUD 區域與說明 (對應四種掉落道具與三色系統，台詞精簡防溢出)
     private static void WireUiStops(SerializedProperty stops, Transform hud)
     {
         (string path, string line)[] entries =
         {
-            ("BottomLeft/HealthBar", "左下角是老師的體力。歸零就會戰敗……雖然這裡是模擬，實戰可不行。"),
-            ("BottomLeft/PlayerStatus", "旁邊是目前操作的角色。吃到增益道具時，攻擊、射速、移動速度的加成也會顯示在左下角。"),
-            ("BottomRight/EnergyGauges", "右下角是藍、黃兩種能量。吸收同色攻擊、或是撿彈藥包都能累積。"),
-            ("BottomRight/SkillCards", "上面是技能卡。Shift 衝刺的冷卻、F 和 Q 能不能用、還剩幾次，看這裡就知道。"),
+            ("BottomLeft/HealthBar", "左下角是體力條。撿醫療包能回復體力，滿血時會多出額外體力；歸零就戰敗。"),
+            ("BottomLeft/PlayerStatus", "旁邊是角色與狀態列。增益道具（手槍攻擊、拉麵射速、軍靴移速）會顯示於此。"),
+            ("BottomRight/EnergyGauges", "右下角是藍「脈衝」與黃「烈焰」能量條。吸收同色攻擊或撿能量箱都能累積。"),
+            ("BottomRight/SkillCards", "上面是技能卡，顯示衝刺冷卻、F 超頻技能狀態，以及 Q 特殊技能剩餘次數。"),
             ("TopLeft/Stage", "左上角是目前的關卡名稱。"),
             ("TopRight/Timer", "右上角是戰鬥時間，越快打完評價越好。"),
             ("TopRight/BtnPause", "旁邊的按鈕可以暫停，也能調整設定或撤退。"),
@@ -262,9 +359,12 @@ public static class TutorialBuilder
         Stretch(panel, Vector2.zero, Vector2.zero);
         AddImage(panel.gameObject, BattleHudBuilder.SolidWhiteSprite(), PanelNavy);
 
-        Text title = AddText(NewRect("Label_Title", panel), font, "", 30, TextAnchor.MiddleLeft);
+        Text title = AddText(NewRect("Label_Title", panel), font, "", 28, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.Bold;
         title.color = FrameColor;
+        title.horizontalOverflow = HorizontalWrapMode.Wrap;
+        title.verticalOverflow = VerticalWrapMode.Overflow;
+        title.resizeTextForBestFit = false;
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(18f, -10f), new Vector2(ObjectivesSize.x - 36f, 44f));
 
         RectTransform row = NewRect("Row", panel);
@@ -272,8 +372,11 @@ public static class TutorialBuilder
         Text bullet = AddText(NewRect("Bullet", row), font, "◆", 18, TextAnchor.MiddleLeft);
         bullet.color = FrameColor;
         Place(bullet.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(24f, RowHeight));
-        Text label = AddText(NewRect("Label", row), font, "", 26, TextAnchor.MiddleLeft);
-        Stretch(label.rectTransform, new Vector2(30f, 0f), Vector2.zero);
+        Text label = AddText(NewRect("Label", row), font, "", 24, TextAnchor.MiddleLeft);
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+        label.resizeTextForBestFit = false;
+        Stretch(label.rectTransform, new Vector2(30f, 0f), new Vector2(-6f, 0f));
         Image strike = AddImage(NewRect("Strike", row).gameObject, BattleHudBuilder.SolidWhiteSprite(), Color.white);
         strike.rectTransform.sizeDelta = new Vector2(0f, 3f);
         strike.gameObject.SetActive(false);
@@ -311,7 +414,7 @@ public static class TutorialBuilder
         Place(bubble, new Vector2(0f, 0.5f), new Vector2(PortraitSize.x - 4f, 0f), BubbleSize);
         AddImage(bubble.gameObject, BattleHudBuilder.Sprite("Combat", "Combat_Balloon_Sup"), Color.white);
 
-        Text speaker = AddText(NewRect("Label_Speaker", bubble), font, "Rio", 22, TextAnchor.UpperLeft);
+        Text speaker = AddText(NewRect("Label_Speaker", bubble), font, "リオ", 22, TextAnchor.UpperLeft);
         speaker.fontStyle = FontStyle.Bold;
         speaker.color = new Color(0.2f, 0.45f, 0.75f, 1f);
         Place(speaker.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -12f), new Vector2(200f, 28f));
@@ -320,7 +423,10 @@ public static class TutorialBuilder
         line.fontStyle = FontStyle.Bold;
         line.color = DialogText;
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
-        Stretch(line.rectTransform, new Vector2(40f, 12f), new Vector2(-24f, -42f));
+        line.verticalOverflow = VerticalWrapMode.Overflow;
+        line.resizeTextForBestFit = false;
+        line.lineSpacing = 1.1f;
+        Stretch(line.rectTransform, new Vector2(40f, 14f), new Vector2(-34f, -44f));
 
         Text hint = AddText(NewRect("Hint", bubble), font, "▼", 22, TextAnchor.MiddleCenter);
         hint.color = new Color(0.2f, 0.45f, 0.75f, 1f);
@@ -334,6 +440,101 @@ public static class TutorialBuilder
     }
 
     // ---- 共用 ----
+
+    // 修正 BattleHUD 左上角 F 技能啟動對話框 (SkillDialog)：固定字體大小並以換行顯示，微加寬泡泡容納兩行文字
+    private static void FixSkillDialogOverflow(Transform hud)
+    {
+        if (hud == null) return;
+        SkillDialogUI dialog = hud.GetComponentInChildren<SkillDialogUI>(true);
+        if (dialog == null) return;
+
+        Text label = new SerializedObject(dialog).FindProperty("lineLabel").objectReferenceValue as Text;
+        if (label == null) return;
+
+        RectTransform bubble = label.transform.parent as RectTransform;
+        if (bubble != null)
+        {
+            bubble.sizeDelta = new Vector2(Mathf.Max(bubble.sizeDelta.x, 380f), Mathf.Max(bubble.sizeDelta.y, 92f));
+            EditorUtility.SetDirty(bubble);
+        }
+
+        label.fontSize = 24;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+        label.resizeTextForBestFit = false;
+        RectTransform rt = label.rectTransform;
+        rt.offsetMin = new Vector2(rt.offsetMin.x, 6f);
+        rt.offsetMax = new Vector2(-16f, -6f);
+        EditorUtility.SetDirty(label);
+    }
+
+    // 同步既有教學 Canvas 的大小、固定字體換行防溢出，並把對話講者名稱改為「リオ」
+    private static void FixTutorialUiLayout(Transform tutorialRoot)
+    {
+        if (tutorialRoot == null) return;
+        Transform canvas = tutorialRoot.Find("TutorialCanvas");
+        if (canvas == null) return;
+
+        RectTransform objHost = canvas.Find("Objectives") as RectTransform;
+        if (objHost != null)
+        {
+            objHost.sizeDelta = ObjectivesSize;
+            Transform titleT = objHost.Find("Panel/Label_Title");
+            if (titleT != null && titleT.TryGetComponent(out Text title))
+            {
+                title.rectTransform.sizeDelta = new Vector2(ObjectivesSize.x - 36f, 44f);
+                title.fontSize = 28;
+                title.horizontalOverflow = HorizontalWrapMode.Wrap;
+                title.verticalOverflow = VerticalWrapMode.Overflow;
+                title.resizeTextForBestFit = false;
+                EditorUtility.SetDirty(title);
+            }
+            RectTransform rowT = objHost.Find("Panel/Row") as RectTransform;
+            if (rowT != null)
+            {
+                rowT.sizeDelta = new Vector2(ObjectivesSize.x - 36f, RowHeight);
+                Transform lblT = rowT.Find("Label");
+                if (lblT != null && lblT.TryGetComponent(out Text lbl))
+                {
+                    lbl.fontSize = 24;
+                    lbl.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    lbl.verticalOverflow = VerticalWrapMode.Overflow;
+                    lbl.resizeTextForBestFit = false;
+                    lbl.rectTransform.offsetMax = new Vector2(-6f, 0f);
+                    EditorUtility.SetDirty(lbl);
+                }
+            }
+        }
+
+        RectTransform dlgHost = canvas.Find("Dialogue") as RectTransform;
+        if (dlgHost != null)
+        {
+            dlgHost.sizeDelta = new Vector2(PortraitSize.x + BubbleSize.x, Mathf.Max(PortraitSize.y, BubbleSize.y));
+            RectTransform bubble = dlgHost.Find("Panel/Bubble") as RectTransform;
+            if (bubble != null)
+            {
+                bubble.sizeDelta = BubbleSize;
+                Transform speakerT = bubble.Find("Label_Speaker");
+                if (speakerT != null && speakerT.TryGetComponent(out Text speaker))
+                {
+                    speaker.text = "リオ";
+                    EditorUtility.SetDirty(speaker);
+                }
+                Transform lineT = bubble.Find("Label_Line");
+                if (lineT != null && lineT.TryGetComponent(out Text line))
+                {
+                    line.fontSize = 26;
+                    line.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    line.verticalOverflow = VerticalWrapMode.Overflow;
+                    line.resizeTextForBestFit = false;
+                    line.lineSpacing = 1.1f;
+                    line.rectTransform.offsetMin = new Vector2(40f, 14f);
+                    line.rectTransform.offsetMax = new Vector2(-34f, -44f);
+                    EditorUtility.SetDirty(line);
+                }
+            }
+        }
+    }
 
     private static T Find<T>(Scene scene) where T : Component
     {

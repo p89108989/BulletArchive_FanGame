@@ -134,6 +134,27 @@ public class BattlePresentationTests
         Assert.AreEqual(1f, transition.Progress, 0.001f);
     }
 
+    // 快速連點或重疊呼叫轉場時，必須忽略重複觸發，只切換一次且結束後 IsBusy 歸零
+    [UnityTest]
+    public IEnumerator Transition_IgnoresDuplicateCallsWhileBusy()
+    {
+        SceneTransition first = CreateTransition();
+        SceneTransition second = CreateTransition();
+        int switched = 0;
+
+        first.Play(() => switched++, false, true);
+        Assert.IsTrue(SceneTransition.IsBusy);
+
+        // 轉場進行中連點同一個與另一個轉場物件都必須被擋下
+        first.Play(() => switched++, false, true);
+        second.Play(() => switched++, false, true);
+
+        yield return WaitUntil(() => !SceneTransition.IsBusy);
+
+        Assert.AreEqual(1, switched, "duplicate rapid calls must not fire a second scene switch");
+        Assert.IsFalse(SceneTransition.IsBusy);
+    }
+
     [UnityTest]
     public IEnumerator Banner_PlaysToTheEnd_EvenWhilePaused()
     {

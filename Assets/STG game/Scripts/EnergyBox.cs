@@ -28,6 +28,9 @@ public class EnergyBox : MonoBehaviour
 
     public bool HasLanded => age >= landDelay;
 
+    // 調整落地存活時間 (0 = 不自動消失，供教學模式避免玩家讀對話時道具先消失)
+    public void SetLifetime(float seconds) => lifetime = Mathf.Max(0f, seconds);
+
     private void Awake()
     {
         GetComponent<Collider>().isTrigger = true;

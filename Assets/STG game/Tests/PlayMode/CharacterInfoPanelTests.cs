@@ -233,4 +233,50 @@ public class CharacterInfoPanelTests
         Assert.AreEqual("AR", panel.WeaponLabel);
         Assert.IsTrue(screen.CanMobilize);
     }
+
+    [UnityTest]
+    public IEnumerator CharacterSelectScene_PickingCharacter_AutoPlaysAndLoopsSkillVideo()
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene("CharacterSelect");
+        yield return null;
+        yield return null;
+
+        CharacterSelectScreen screen = Object.FindFirstObjectByType<CharacterSelectScreen>();
+        Assert.IsNotNull(screen, "CharacterSelectScreen must exist");
+        CharacterInfoPanel panel = (CharacterInfoPanel)TestUtil.GetField(screen, "infoPanel");
+        Assert.IsNotNull(panel, "CharacterInfoPanel must be wired");
+        UnityEngine.Video.VideoPlayer vp = (UnityEngine.Video.VideoPlayer)TestUtil.GetField(panel, "videoPlayer");
+        Assert.IsNotNull(vp, "VideoPlayer must be wired");
+
+        string vpError = null;
+        vp.errorReceived += (src, msg) => vpError = msg;
+
+        SelectableCharacter[] chars = (SelectableCharacter[])TestUtil.GetField(screen, "characters");
+        Assert.Greater(chars.Length, 0);
+        screen.PickCharacter(chars[0]);
+
+        float deadline = Time.realtimeSinceStartup + 3f;
+        while (Time.realtimeSinceStartup < deadline && (!vp.isPlaying || vp.frame < 10))
+            yield return null;
+
+        Debug.Log($"[VideoProbe] clip={(vp.clip != null ? vp.clip.name : "null")} isPrepared={vp.isPrepared} isPlaying={vp.isPlaying} frame={vp.frame}/{vp.frameCount} time={vp.time:F2} isLooping={vp.isLooping} error='{vpError}' rt={(vp.targetTexture != null ? vp.targetTexture.name + " created=" + vp.targetTexture.IsCreated() : "null")}");
+
+        Assert.IsNull(vpError, "VideoPlayer error: " + vpError);
+        Assert.IsTrue(vp.isLooping, "VideoPlayer must loop");
+        Assert.IsTrue(vp.isPlaying, "VideoPlayer must auto-play when character is picked");
+        Assert.GreaterOrEqual(vp.frame, 5, "VideoPlayer must advance frames");
+
+        // Switch to Q skill and verify it also auto-plays and advances
+        panel.SelectSkill(1);
+        long prevFrame = -1;
+        float deadline2 = Time.realtimeSinceStartup + 3f;
+        while (Time.realtimeSinceStartup < deadline2 && (!vp.isPlaying || vp.frame < 5))
+        {
+            prevFrame = vp.frame;
+            yield return null;
+        }
+        Debug.Log($"[VideoProbe-Q] clip={(vp.clip != null ? vp.clip.name : "null")} isPrepared={vp.isPrepared} isPlaying={vp.isPlaying} frame={vp.frame}/{vp.frameCount} time={vp.time:F2} isLooping={vp.isLooping} error='{vpError}'");
+        Assert.IsTrue(vp.isPlaying, "Q skill video must auto-play");
+        Assert.GreaterOrEqual(vp.frame, 5, "Q skill video must advance frames");
+    }
 }

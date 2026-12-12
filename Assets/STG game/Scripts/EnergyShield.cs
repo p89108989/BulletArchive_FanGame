@@ -19,7 +19,11 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     [SerializeField, Tooltip("瞄準玩家身上往上偏移的高度")] private float aimHeight = 5.8f;
     [SerializeField, Tooltip("反彈的聲音")] private SoundEffect reflectSound = new SoundEffect();
 
-    [Header("Break")]
+    [Header("Hit / Break")]
+    [SerializeField, Tooltip("被異色或超頻攻擊打中時生成的受擊火花特效，可留空")] private GameObject hitEffect;
+    [SerializeField, Min(0.02f), Tooltip("受擊特效最短生成間隔 (秒)，避免高射速洗畫面")] private float hitEffectMinInterval = 0.08f;
+    [SerializeField, Tooltip("被異色或超頻攻擊打中時的音效")] private SoundEffect hitSound = new SoundEffect();
+    [SerializeField, Min(0f), Tooltip("受擊時盾面短暫彈震放大比例")] private float hitPunchScale = 0.07f;
     [SerializeField, Tooltip("盾破時生成的特效，可留空")] private GameObject breakEffect;
 
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -32,9 +36,12 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     private GameObject bulletHolder;
     private MaterialPropertyBlock block;
     private Transform target;
+    private Vector3[] visualBaseScales;
     private float assembleProgress = 1f;
     private float assembleSpeed;
     private float hitFlash;
+    private float hitPunch;
+    private float lastHitFxTime = -10f;
 
     public BulletPolarity Polarity => polarity;
     public EnemyHealth Health => health;
@@ -48,6 +55,7 @@ public class EnergyShield : MonoBehaviour, IDamageScale
         health = GetComponent<EnemyHealth>();
         shieldCollider = GetComponent<Collider>();
         block = new MaterialPropertyBlock();
+        CacheVisualBaseScales();
         if (reflectedBulletPrefab == null) return;
 
         // 反彈的子彈不能掛在盾兵底下 (會跟著盾兵移動)；放在獨立的容器，盾兵消失時一起清掉
@@ -63,10 +71,12 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
     private void OnEnable()
     {
+        health.OnDamageTaken += HandleDamaged;
         health.OnDied += Break;
         assembleProgress = 1f;
         assembleSpeed = 0f;
         hitFlash = 0f;
+        hitPunch = 0f;
         ApplyVisualState();
     }
 
@@ -81,8 +91,13 @@ public class EnergyShield : MonoBehaviour, IDamageScale
         }
         if (hitFlash > 0f)
         {
-            hitFlash = Mathf.MoveTowards(hitFlash, 0f, 4f * Time.deltaTime);
+            hitFlash = Mathf.MoveTowards(hitFlash, 0f, 5f * Time.deltaTime);
             dirty = true;
+        }
+        if (hitPunch > 0f)
+        {
+            hitPunch = Mathf.MoveTowards(hitPunch, 0f, 8f * Time.deltaTime);
+            ApplyHitPunch();
         }
         if (dirty) ApplyVisualState();
     }
@@ -105,7 +120,50 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
     private void OnDisable()
     {
+        health.OnDamageTaken -= HandleDamaged;
         health.OnDied -= Break;
+    }
+
+    // 異色或超頻攻擊有效削盾時：觸發六角盾面受擊閃光、微幅彈震與受擊火花特效
+    private void HandleDamaged(int amount)
+    {
+        if (IsBroken) return;
+
+        hitFlash = 1f;
+        hitPunch = 1f;
+        ApplyVisualState();
+        ApplyHitPunch();
+        hitSound.Play();
+        SpawnHitSpark(transform.position + transform.forward * 0.45f);
+    }
+
+    private void SpawnHitSpark(Vector3 pos)
+    {
+        if (hitEffect == null || Time.time - lastHitFxTime < hitEffectMinInterval) return;
+
+        lastHitFxTime = Time.time;
+        GameObject fx = Instantiate(hitEffect, pos, transform.rotation);
+        fx.SetActive(true);
+        Destroy(fx, 0.6f);
+    }
+
+    private void CacheVisualBaseScales()
+    {
+        visualBaseScales = new Vector3[visuals.Length];
+        for (int i = 0; i < visuals.Length; i++)
+        {
+            visualBaseScales[i] = visuals[i] != null ? visuals[i].transform.localScale : Vector3.one;
+        }
+    }
+
+    private void ApplyHitPunch()
+    {
+        if (visualBaseScales == null || visualBaseScales.Length != visuals.Length) CacheVisualBaseScales();
+        float factor = 1f + hitPunch * hitPunchScale;
+        for (int i = 0; i < visuals.Length; i++)
+        {
+            if (visuals[i] != null) visuals[i].transform.localScale = visualBaseScales[i] * factor;
+        }
     }
 
     private void OnDestroy()
@@ -127,7 +185,10 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
         OnDeflected?.Invoke();
         hitFlash = 1f;
+        hitPunch = 0.75f;
         ApplyVisualState();
+        ApplyHitPunch();
+        SpawnHitSpark(hitPoint);
         reflectSound.Play();
         if (bulletPool == null || target == null) return true;
 

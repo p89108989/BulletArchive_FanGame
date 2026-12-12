@@ -147,7 +147,11 @@ public class BinahTailSpawner : MonoBehaviour
     private void HandleBossDied()
     {
         StopSpawning();
-        if (CurrentTail != null) CurrentTail.GetComponent<EnemyHealth>().Demolish();
+        if (CurrentTail != null) CurrentTail.KillIfOwnedBy(health);
+        foreach (BinahTail tail in FindObjectsByType<BinahTail>(FindObjectsSortMode.None))
+        {
+            if (tail != null) tail.KillIfOwnedBy(health);
+        }
     }
 
     private void StopSpawning()

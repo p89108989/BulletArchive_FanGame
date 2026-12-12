@@ -68,8 +68,11 @@ MonoBehaviour:
   hiddenDrones:
   - {fileID: 7569063607331900191}
   bodyScale: 5
+  meshCenterLocalOffset: {x: -0.0619, y: 0, z: 0.001}
+  meshRadiusLocal: 0.0218
   muzzleFlashPrefab: {fileID: 8109008186222158439, guid: 8b4cbe16296a0cb4b9c7abad071badc6, type: 3}
   flashScale: 1
+  referenceFireDistance: 4.2
   shotsPerVolley: 3
   shotInterval: 0.07
 --- !u!1001 &5725822915160139586
@@ -135,7 +138,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -7858055042106267637, guid: 6d19653e7d6251d46bbdb90bf35875c4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 305511081715442080}
   m_SourcePrefab: {fileID: 3150474306388093854, guid: 6d19653e7d6251d46bbdb90bf35875c4, type: 3}
 --- !u!4 &545192759431582494 stripped
 Transform:
@@ -152,6 +158,28 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: -7858055042106267637, guid: 6d19653e7d6251d46bbdb90bf35875c4, type: 3}
   m_PrefabInstance: {fileID: 5725822915160139586}
   m_PrefabAsset: {fileID: 0}
+--- !u!95 &305511081715442080
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6738687999881547593}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &7569063607331900191 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2773235116904000605, guid: 6d19653e7d6251d46bbdb90bf35875c4, type: 3}

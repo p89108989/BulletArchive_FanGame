@@ -1,6 +1,6 @@
 // 稜鏡轉場 (UI 全螢幕 Image 用，蔚藍檔案水晶玻璃質感升級版)，兩種模式：
-// _Mode 0「碎開」(先壓黑再用)：_Progress 0.5 時瞬間出現藍白頁面 (淺青底 + 白色菱形)，
-//   接著頁面裂成帶切面高光的半透明水晶玻璃三角形，邊緣僅留極細冰白折光線 (不再有粗深藍網格線)，由中心往外飛散放大。
+// _Mode 0「碎開」：_Progress 0 ~ 0.5 直接淡入乾淨柔和的淡藍白漸層背景 (不壓黑)；
+//   _Progress 0.5 完整覆蓋並等待場景載入完成，0.5 ~ 1 漸漸裂開成帶切面高光的半透明水晶玻璃三角形並由中心往外飛散。
 // _Mode 1「波浪」：0 ~ 0.5 水晶三角形從左上往右下掃過並漸白蓋滿 (蓋滿時切縫自然淡出，無生硬格線)；
 //   0.5 ~ 1 變回通透冰藍水晶玻璃並掃開露出新場景。
 Shader "STG/PrismTransition"
@@ -85,37 +85,36 @@ Shader "STG/PrismTransition"
                 return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
             }
 
-            // 菱形 (中心 c、半寬 w、半高 h) 的柔和遮罩：1 = 裡面、0 = 外面
-            float Diamond(float2 p, float2 c, float w, float h, float softness)
+            // 碎開前的乾淨淡藍白漸層背景（無菱形圖塊，等待場景載入完成後平滑裂成水晶稜鏡）
+            fixed3 SoftBackdrop(float2 uv)
             {
-                float d = abs(p.x - c.x) / w + abs(p.y - c.y) / h;
-                return 1 - smoothstep(1 - softness, 1 + softness, d);
-            }
-
-            // 碎開前的藍白頁面：淺青底 + 中間兩塊白色大菱形 (錯開成 Z 字) + 外圍淡淡的菱形
-            fixed3 Page(float2 p)
-            {
-                float2x2 tilt = float2x2(cos(0.45), -sin(0.45), sin(0.45), cos(0.45));
-                float2 r = mul(tilt, p);
-                float light = max(Diamond(r, float2(-0.12, 0.02), 0.2, 0.42, 0.02), Diamond(r, float2(0.16, -0.06), 0.2, 0.42, 0.02));
-                float haze = max(Diamond(r, float2(-0.55, 0.15), 0.35, 0.7, 0.15), Diamond(r, float2(0.6, -0.2), 0.35, 0.7, 0.15)) * 0.35;
-                return lerp(_PageColor.rgb, _PageLight.rgb, saturate(max(light, haze)));
+                float diag = saturate(uv.x * 0.45 + uv.y * 0.65);
+                float centerGlow = 1.0 - saturate(length((uv - 0.5) * float2(1.1, 1.35)) * 0.9);
+                float whiteMix = saturate(0.28 + diag * 0.48 + centerGlow * 0.20);
+                return lerp(_PageColor.rgb, _PageLight.rgb, whiteMix);
             }
 
             fixed4 frag(v2f i) : SV_Target
             {
                 bool wave = _Mode > 0.5;
-                if (_Progress <= 0 || (!wave && _Progress < 0.5)) return fixed4(0, 0, 0, 0);
+                if (_Progress <= 0) return fixed4(0, 0, 0, 0);
 
                 float2 uv = i.screen.xy / i.screen.w;
+                // 碎開模式前半段 (0 ~ 0.5)：直接平滑淡入淡藍白背景 (不壓黑)，到達 0.5 時與後半段起點無縫銜接
+                if (!wave && _Progress < 0.5)
+                {
+                    float fadeIn = smoothstep(0.0, 1.0, _Progress * 2.0);
+                    return fixed4(SoftBackdrop(uv), fadeIn * i.color.a);
+                }
+
                 float aspect = _ScreenParams.x / _ScreenParams.y;
                 float2 p = (uv - 0.5) * float2(aspect, 1);
 
-                // 碎開的時間 (0 ~ 1)
+                // 碎開的時間 (0 ~ 1)：先讓淡藍白背景清晰裂出稜鏡切面與折射邊，再向外擴散飛散
                 float s = saturate(_Progress * 2 - 1);
-                float crack = smoothstep(0.0, 0.14, s);
-                float glass = smoothstep(0.06, 0.28, s);
-                float scatter = saturate((s - 0.10) / 0.90);
+                float crack = smoothstep(0.0, 0.22, s);
+                float glass = smoothstep(0.08, 0.34, s);
+                float scatter = saturate((s - 0.14) / 0.86);
                 float zoom = wave ? 1 : 1 + _Zoom * pow(scatter, 1.5);
 
                 float angle = radians(_Angle);
@@ -176,10 +175,10 @@ Shader "STG/PrismTransition"
                     float delay = saturate(length(center) / reach) * _Spread + random * 0.12;
                     float span = max(0.05, 1.0 - _Spread - 0.12);
                     size = 1.0 - saturate((scatter - delay) / span);
-                    fill = lerp(Page(p), tint, crack);
+                    fill = lerp(SoftBackdrop(uv), tint, crack);
                     alpha = lerp(1.0, glassAlphaLocal, glass);
-                    // 只有碎開變成獨立碎片時才浮現極細冰白折射邊，且碎片越分散越柔和
-                    edgeStrength = crack * smoothstep(0.0, 0.25, size);
+                    // 裂成水晶稜鏡碎片時浮現極細冰白折射邊，碎片飛散縮小後自然淡出
+                    edgeStrength = crack * smoothstep(0.0, 0.22, size);
                 }
 
                 float threshold = 1.0 - size;

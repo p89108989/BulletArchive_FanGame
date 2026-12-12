@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 設定面板：BGM / 語音 / 特效音三條音量拉桿，拉動當下就生效並存檔 (AudioVolumeSettings)。
+// 設定面板：BGM / 語音 / 特效音三條音量拉桿與畫面模式 (全螢幕 / 視窗，固定 16:9 不提供比例調整)，
+// 調整當下就生效並存檔 (AudioVolumeSettings / DisplayModeSettings)。
 // 標題、選角齒輪選單、暫停選單共用同一個 Prefab；UI 事件不受 timeScale 影響，暫停中也能調
 public class SettingsPanel : MonoBehaviour
 {
@@ -13,10 +14,23 @@ public class SettingsPanel : MonoBehaviour
     [SerializeField, Tooltip("特效音音量 (0 ~ 1)")] private Slider sfxSlider;
     [SerializeField, Tooltip("關閉按鈕")] private Button closeButton;
 
+    [Header("Display Mode")]
+    [SerializeField, Tooltip("全螢幕按鈕，可留空")] private Button fullScreenButton;
+    [SerializeField, Tooltip("視窗模式按鈕，可留空")] private Button windowedButton;
+    [SerializeField, Tooltip("全螢幕按鈕底圖，可留空")] private Graphic fullScreenBackground;
+    [SerializeField, Tooltip("視窗模式按鈕底圖，可留空")] private Graphic windowedBackground;
+    [SerializeField, Tooltip("全螢幕按鈕文字，可留空")] private Text fullScreenLabel;
+    [SerializeField, Tooltip("視窗模式按鈕文字，可留空")] private Text windowedLabel;
+
     [Header("Value Labels")]
     [SerializeField, Tooltip("BGM 百分比文字，可留空")] private Text musicValue;
     [SerializeField, Tooltip("語音百分比文字，可留空")] private Text voiceValue;
     [SerializeField, Tooltip("特效音百分比文字，可留空")] private Text sfxValue;
+
+    private static readonly Color SelectedBg = new Color32(0x4A, 0x9D, 0xF5, 0xFF);
+    private static readonly Color UnselectedBg = new Color32(0xD6, 0xE6, 0xF8, 0xFF);
+    private static readonly Color SelectedText = Color.white;
+    private static readonly Color UnselectedText = new Color32(0x23, 0x3E, 0x65, 0xFF);
 
     // 0 ~ 100 的百分比字串預先做好，拉動時不產生新字串
     private static readonly string[] Percent = BuildPercentLabels();
@@ -37,6 +51,8 @@ public class SettingsPanel : MonoBehaviour
         if (musicSlider != null) musicSlider.onValueChanged.AddListener(SetMusic);
         if (voiceSlider != null) voiceSlider.onValueChanged.AddListener(SetVoice);
         if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(SetSfx);
+        if (fullScreenButton != null) fullScreenButton.onClick.AddListener(SelectFullScreen);
+        if (windowedButton != null) windowedButton.onClick.AddListener(SelectWindowed);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
     }
 
@@ -45,6 +61,8 @@ public class SettingsPanel : MonoBehaviour
         if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(SetMusic);
         if (voiceSlider != null) voiceSlider.onValueChanged.RemoveListener(SetVoice);
         if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(SetSfx);
+        if (fullScreenButton != null) fullScreenButton.onClick.RemoveListener(SelectFullScreen);
+        if (windowedButton != null) windowedButton.onClick.RemoveListener(SelectWindowed);
         if (closeButton != null) closeButton.onClick.RemoveListener(Close);
         // 放在暫停選單底下時，選單被關掉 (按暫停鍵直接恢復) 設定也跟著收起來，下次打開不會還開著
         if (panel != null) panel.SetActive(false);
@@ -65,6 +83,7 @@ public class SettingsPanel : MonoBehaviour
         Sync(musicSlider, musicValue, AudioCategory.Music);
         Sync(voiceSlider, voiceValue, AudioCategory.Voice);
         Sync(sfxSlider, sfxValue, AudioCategory.Sfx);
+        RefreshDisplayModeVisuals(DisplayModeSettings.IsFullScreen);
         if (panel != null) panel.SetActive(true);
     }
 
@@ -81,6 +100,28 @@ public class SettingsPanel : MonoBehaviour
     private void SetVoice(float value) => Apply(AudioCategory.Voice, value, voiceValue);
 
     private void SetSfx(float value) => Apply(AudioCategory.Sfx, value, sfxValue);
+
+    private void SelectFullScreen() => SetDisplayMode(true);
+
+    private void SelectWindowed() => SetDisplayMode(false);
+
+    private void SetDisplayMode(bool fullScreen)
+    {
+        DisplayModeSettings.SetFullScreen(fullScreen);
+        RefreshDisplayModeVisuals(fullScreen);
+    }
+
+    private void RefreshDisplayModeVisuals(bool isFullScreen)
+    {
+        ApplyModeStyle(fullScreenBackground, fullScreenLabel, isFullScreen);
+        ApplyModeStyle(windowedBackground, windowedLabel, !isFullScreen);
+    }
+
+    private static void ApplyModeStyle(Graphic background, Text label, bool selected)
+    {
+        if (background != null) background.color = selected ? SelectedBg : UnselectedBg;
+        if (label != null) label.color = selected ? SelectedText : UnselectedText;
+    }
 
     private static void Apply(AudioCategory category, float value, Text label)
     {

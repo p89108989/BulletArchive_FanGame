@@ -11,7 +11,7 @@ public class HoverShipElectricNet : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("節點離玩家這麼近 (m) 就不再靠近")] private float stopDistance = 6f;
 
     [Header("Damage")]
-    [SerializeField, Min(0.1f), Tooltip("離電線多近 (m，水平) 算碰到")] private float lineHalfWidth = 1.5f;
+    [SerializeField, Min(0.1f), Tooltip("離電線多近 (m，水平) 算碰到")] private float lineHalfWidth = 2.2f;
     [SerializeField, Min(0.05f), Tooltip("碰到電線時每隔幾秒扣一次血")] private float tickInterval = 0.5f;
     [SerializeField, Min(1), Tooltip("每次扣多少血")] private int damagePerTick = 1;
 
@@ -35,6 +35,7 @@ public class HoverShipElectricNet : MonoBehaviour
     private LineRenderer[] lines;
     private Vector3[] linePoints;
     private PlayerHealth player;
+    private Vector3 previousPlayerPosition;
     private float age;
     private float nextTick;
     private float nextJitter;
@@ -78,8 +79,10 @@ public class HoverShipElectricNet : MonoBehaviour
         }
 
         age = 0f;
-        nextTick = tickInterval;
+        // 張開當下即可判定傷害，不再等待第一個 tickInterval
+        nextTick = 0f;
         nextJitter = 0f;
+        previousPlayerPosition = player != null ? player.transform.position : Vector3.zero;
         begun = true;
         if (hum != null) hum.SetPlaying(true);
         RefreshLines(true);
@@ -92,6 +95,21 @@ public class HoverShipElectricNet : MonoBehaviour
         {
             if (!LinkIntact(i)) continue;
             if (DistanceToSegment(point, nodes[i].transform.position, nodes[Next(i)].transform.position) <= lineHalfWidth) return true;
+        }
+        return false;
+    }
+
+    // 玩家本幀移動路徑 (from -> to，水平) 是否碰到或穿越任何一條還連著的電線
+    public bool Crosses(Vector3 from, Vector3 to)
+    {
+        Vector2 p1 = new Vector2(from.x, from.z);
+        Vector2 p2 = new Vector2(to.x, to.z);
+        for (int i = 0; i < NodeCount; i++)
+        {
+            if (!LinkIntact(i)) continue;
+            Vector3 a = nodes[i].transform.position;
+            Vector3 b = nodes[Next(i)].transform.position;
+            if (SegmentToSegmentDistance(p1, p2, new Vector2(a.x, a.z), new Vector2(b.x, b.z)) <= lineHalfWidth) return true;
         }
         return false;
     }
@@ -122,10 +140,17 @@ public class HoverShipElectricNet : MonoBehaviour
         }
 
         Creep();
-        if (age >= nextTick)
+        // 每幀持續偵測接觸與穿越路徑，避免玩家高速走過電線時剛好閃過固定 0.5 秒取樣點
+        if (player != null)
         {
-            nextTick += tickInterval;
-            if (player != null && Touches(player.transform.position)) player.TakeDamage(damagePerTick);
+            Vector3 currentPos = player.transform.position;
+            bool hit = Touches(currentPos) || Crosses(previousPlayerPosition, currentPos);
+            previousPlayerPosition = currentPos;
+            if (hit && age >= nextTick && !player.IsInvincible)
+            {
+                player.TakeDamage(damagePerTick);
+                nextTick = age + tickInterval;
+            }
         }
 
         bool rejitter = age >= nextJitter;
@@ -179,7 +204,7 @@ public class HoverShipElectricNet : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private bool LinkIntact(int index) => NodeCount > 1 && alive[index] && alive[Next(index)];
+    private bool LinkIntact(int index) => NodeCount > 1 && alive[index] && alive[Next(index)] && nodes[index] != null && nodes[Next(index)] != null;
 
     private int Next(int index) => (index + 1) % NodeCount;
 
@@ -227,11 +252,37 @@ public class HoverShipElectricNet : MonoBehaviour
 
     private static float DistanceToSegment(Vector3 point, Vector3 a, Vector3 b)
     {
-        Vector2 p = new Vector2(point.x, point.z);
-        Vector2 start = new Vector2(a.x, a.z);
-        Vector2 segment = new Vector2(b.x, b.z) - start;
+        return DistanceToSegment2D(new Vector2(point.x, point.z), new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+    }
+
+    private static float DistanceToSegment2D(Vector2 p, Vector2 start, Vector2 end)
+    {
+        Vector2 segment = end - start;
         float lengthSq = segment.sqrMagnitude;
         float t = lengthSq > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - start, segment) / lengthSq) : 0f;
         return Vector2.Distance(p, start + segment * t);
     }
+
+    private static float SegmentToSegmentDistance(Vector2 a1, Vector2 a2, Vector2 b1, Vector2 b2)
+    {
+        if (SegmentsIntersect(a1, a2, b1, b2)) return 0f;
+
+        float d1 = DistanceToSegment2D(a1, b1, b2);
+        float d2 = DistanceToSegment2D(a2, b1, b2);
+        float d3 = DistanceToSegment2D(b1, a1, a2);
+        float d4 = DistanceToSegment2D(b2, a1, a2);
+        return Mathf.Min(Mathf.Min(d1, d2), Mathf.Min(d3, d4));
+    }
+
+    private static bool SegmentsIntersect(Vector2 a1, Vector2 a2, Vector2 b1, Vector2 b2)
+    {
+        float d1 = Cross2D(b2 - b1, a1 - b1);
+        float d2 = Cross2D(b2 - b1, a2 - b1);
+        float d3 = Cross2D(a2 - a1, b1 - a1);
+        float d4 = Cross2D(a2 - a1, b2 - a1);
+        return ((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) &&
+               ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f));
+    }
+
+    private static float Cross2D(Vector2 u, Vector2 v) => u.x * v.y - u.y * v.x;
 }

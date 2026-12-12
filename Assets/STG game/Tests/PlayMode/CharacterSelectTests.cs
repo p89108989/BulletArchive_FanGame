@@ -21,6 +21,7 @@ public class CharacterSelectTests
     [SetUp]
     public void SetUp()
     {
+        CharacterSelectScreen.ResetRememberedBossOption();
         selection = Track(ScriptableObject.CreateInstance<GameSelection>());
         perorozilla = Track(ScriptableObject.CreateInstance<BossProfile>());
         binah = Track(ScriptableObject.CreateInstance<BossProfile>());
@@ -119,6 +120,22 @@ public class CharacterSelectTests
     }
 
     [UnityTest]
+    public IEnumerator ClickingSelectedCharacterAgain_DeselectsIt()
+    {
+        yield return null;
+        rio.Click();
+        Assert.AreSame(rio, screen.SelectedCharacter);
+        Assert.IsTrue(rio.IsPicked);
+        Assert.IsTrue(screen.CanMobilize);
+
+        rio.Click();
+        Assert.IsNull(screen.SelectedCharacter, "second click cancels selection");
+        Assert.IsFalse(rio.IsPicked, "character returns to idle");
+        Assert.IsFalse(screen.CanMobilize);
+        Assert.IsFalse(mobilize.interactable);
+    }
+
+    [UnityTest]
     public IEnumerator BossOptionWithoutProfiles_CannotMobilize()
     {
         yield return null;
@@ -152,5 +169,30 @@ public class CharacterSelectTests
         screen.Mobilize();
 
         Assert.IsFalse(selection.HasSelection);
+    }
+
+    [UnityTest]
+    public IEnumerator ReturningToCharacterSelect_RemembersBossOptionWithinSession()
+    {
+        yield return null;
+        screen.PickBossOption(2);
+        Assert.AreEqual(2, screen.SelectedBossOption);
+
+        // 模擬玩家返回選角頁面重新載入新的 CharacterSelectScreen
+        GameObject secondObj = Track(new GameObject("Screen2"));
+        secondObj.SetActive(false);
+        CharacterSelectScreen second = secondObj.AddComponent<CharacterSelectScreen>();
+        TestUtil.SetField(second, "bossOptions", new[]
+        {
+            Option(perorozilla),
+            Option(binah),
+            new CharacterSelectScreen.BossOption { bosses = new[] { perorozilla, binah }, loop = true },
+        });
+        secondObj.SetActive(true);
+        yield return null;
+
+        Assert.AreEqual(2, second.SelectedBossOption, "boss tab selection is preserved within the session");
+
+        CharacterSelectScreen.ResetRememberedBossOption();
     }
 }

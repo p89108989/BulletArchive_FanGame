@@ -38869,6 +38869,7 @@ GameObject:
   - component: {fileID: 856659900768928561}
   - component: {fileID: 3442887598294845876}
   - component: {fileID: 6824071166229194554}
+  - component: {fileID: 7644454535606193259}
   m_Layer: 0
   m_Name: Boss_HoverShip
   m_TagString: Untagged
@@ -39364,6 +39365,24 @@ MonoBehaviour:
   fullSpeed: 28
   maxRateMultiplier: 2.6
   maxSpeedMultiplier: 1.75
+--- !u!114 &7644454535606193259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8920598868260716388}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0861aba8da062434c946ac4fe6c9d3fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bodyLocalOffset: {x: 0, y: 14, z: 14}
+  bodyRadius: 28
+  markScaleOverride: 14
+  droneScaleOverride: 34
+  droneOrbitRadiusOverride: 34
+  droneImpactSpread: 18
 --- !u!1 &8944905769190124821
 GameObject:
   m_ObjectHideFlags: 0

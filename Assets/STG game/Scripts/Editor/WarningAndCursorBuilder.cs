@@ -3,7 +3,8 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// 1. 升級全場 12 個地面警示區材質為 STG/TacticalWarningFlow（流光質感），完整保留各材質原本配色、極性變色與貼圖。
+/// 1. 將全場 12 個地面警示區材質設為乾淨純色 URP Unlit 半透明（無流光／斜紋干擾，沙漠等亮場地仍清晰易讀），
+///    完整保留各材質原本配色、極性變色與貼圖。
 /// 2. 產出 4 張 4x4 超採樣（64x64）蔚藍檔案風格自訂滑鼠游標至 Resources/Cursors/：
 ///    - Cursor_MenuArrow.png：參考使用者示意圖的雙色天藍動畫風箭頭（標題、選角、暫停與結算介面）
 ///    - Cursor_Crosshair_Blue.png：藍色護盾極性戰術準心
@@ -17,65 +18,55 @@ public static class WarningAndCursorBuilder
     private struct WarningSpec
     {
         public string path;
-        public float sheenStrength;
-        public float sheenSpeed;
-        public float sheenScale;
-        public float stripeStrength;
-        public float stripeScale;
-        public float pulseAmp;
+        public int queueOffset;
 
-        public WarningSpec(string path, float sheenStrength, float sheenSpeed, float sheenScale, float stripeStrength, float stripeScale, float pulseAmp)
+        public WarningSpec(string path, int queueOffset = 0)
         {
             this.path = path;
-            this.sheenStrength = sheenStrength;
-            this.sheenSpeed = sheenSpeed;
-            this.sheenScale = sheenScale;
-            this.stripeStrength = stripeStrength;
-            this.stripeScale = stripeScale;
-            this.pulseAmp = pulseAmp;
+            this.queueOffset = queueOffset;
         }
     }
 
     private static readonly WarningSpec[] WarningMaterials =
     {
         // 圓形落點警示（AreaStrike / 水球 / 迫擊砲 / 雷射追蹤圈）
-        new WarningSpec("Assets/STG game/resources/prefab/AreaStrike/AreaStrike_Fill.mat",            0.85f, 3.0f, 0.48f, 0.24f, 1.9f, 0.08f),
-        new WarningSpec("Assets/STG game/resources/prefab/AreaStrike/AreaStrike_Ring.mat",            0.95f, 3.6f, 0.55f, 0.00f, 1.0f, 0.06f),
+        new WarningSpec("Assets/STG game/resources/prefab/AreaStrike/AreaStrike_Fill.mat", 0),
+        new WarningSpec("Assets/STG game/resources/prefab/AreaStrike/AreaStrike_Ring.mat", 1),
 
         // 坦克／Boss 共用長條警示（支援 MaterialPropertyBlock 紅／藍／黃變色）
-        new WarningSpec("Assets/STG game/resources/prefab/Tank/LaneWarning.mat",                      0.82f, 3.2f, 0.42f, 0.22f, 1.8f, 0.07f),
+        new WarningSpec("Assets/STG game/resources/prefab/Tank/LaneWarning.mat"),
 
         // 氣墊船長條與環形警示
-        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_LaneWarning.mat",      0.85f, 3.2f, 0.42f, 0.24f, 1.8f, 0.08f),
-        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_RingWarning_Fill.mat", 0.88f, 3.0f, 0.40f, 0.24f, 1.7f, 0.08f),
-        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_RingWarning_Outline.mat", 0.68f, 2.6f, 0.40f, 0.12f, 1.6f, 0.06f),
+        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_LaneWarning.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_RingWarning_Fill.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/HoverCraft/HoverShip_RingWarning_Outline.mat"),
 
         // 盾兵扇形散彈警示
-        new WarningSpec("Assets/STG game/resources/prefab/ShieldTrooper/ConeWarning_Area.mat",        0.68f, 2.8f, 0.48f, 0.18f, 2.0f, 0.06f),
-        new WarningSpec("Assets/STG game/resources/prefab/ShieldTrooper/ConeWarning_Fill.mat",        0.90f, 3.4f, 0.50f, 0.26f, 2.0f, 0.08f),
+        new WarningSpec("Assets/STG game/resources/prefab/ShieldTrooper/ConeWarning_Area.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/ShieldTrooper/ConeWarning_Fill.mat"),
 
         // Binah 光炮與衝鋒長條警示
-        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_CannonWarning.mat",           0.68f, 2.8f, 0.36f, 0.16f, 1.6f, 0.06f),
-        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_CannonWarningFill.mat",       0.92f, 3.6f, 0.42f, 0.26f, 1.7f, 0.09f),
-        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_LaneWarning.mat",             0.68f, 2.8f, 0.36f, 0.16f, 1.6f, 0.06f),
-        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_LaneWarningFill.mat",         0.92f, 3.6f, 0.42f, 0.26f, 1.7f, 0.09f),
+        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_CannonWarning.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_CannonWarningFill.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_LaneWarning.mat"),
+        new WarningSpec("Assets/STG game/resources/prefab/BinahFX/Binah_LaneWarningFill.mat"),
     };
 
-    [MenuItem("Tools/STG/Upgrade Warning Flow And Build Cursors")]
+    [MenuItem("Tools/STG/Restore Solid Warnings And Build Cursors")]
     public static void BuildAll()
     {
-        UpgradeWarningMaterials();
+        RestoreSolidWarningMaterials();
         BuildAllCursors();
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[WarningAndCursorBuilder] Upgraded 12 warning materials to STG/TacticalWarningFlow and generated 4 Blue Archive cursors in Resources/Cursors/.");
+        Debug.Log("[WarningAndCursorBuilder] Restored 12 warning materials to clean solid URP/Unlit and generated 4 Blue Archive cursors in Resources/Cursors/.");
     }
 
-    private static void UpgradeWarningMaterials()
+    public static void RestoreSolidWarningMaterials()
     {
-        Shader shader = Shader.Find("STG/TacticalWarningFlow");
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null)
-            throw new System.InvalidOperationException("Shader 'STG/TacticalWarningFlow' not found!");
+            throw new System.InvalidOperationException("Shader 'Universal Render Pipeline/Unlit' not found!");
 
         foreach (WarningSpec spec in WarningMaterials)
         {
@@ -91,14 +82,17 @@ public static class WarningAndCursorBuilder
             mat.shader = shader;
             mat.SetColor("_BaseColor", baseColor);
             mat.SetTexture("_BaseMap", baseMap);
-            mat.SetFloat("_SheenStrength", spec.sheenStrength);
-            mat.SetFloat("_SheenSpeed", spec.sheenSpeed);
-            mat.SetFloat("_SheenScale", spec.sheenScale);
-            mat.SetFloat("_StripeStrength", spec.stripeStrength);
-            mat.SetFloat("_StripeScale", spec.stripeScale);
-            mat.SetFloat("_StripeSpeed", 1.8f);
-            mat.SetFloat("_PulseAmp", spec.pulseAmp);
-            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + spec.queueOffset;
             EditorUtility.SetDirty(mat);
         }
     }

@@ -70,7 +70,7 @@ public class PlayerDetonationMark : MonoBehaviour, IChargedSkill
 
     private void Update()
     {
-        if (Time.timeScale <= 0f) return;
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy) return;
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard[strikeKey].wasPressedThisFrame && !IsActionLocked) TryActivate();
@@ -128,16 +128,9 @@ public class PlayerDetonationMark : MonoBehaviour, IChargedSkill
     private void Mark(EnemyHealth enemy)
     {
         if (!enemy.TryGetComponent(out DetonationMark mark)) mark = enemy.gameObject.AddComponent<DetonationMark>();
-        float scale = Mathf.Clamp(TargetRadius(enemy) * effectScalePerRadius, effectScaleRange.x, effectScaleRange.y);
+        float scale = enemy.TryGetComponent(out SkillTargetAnchor anchor) && anchor.MarkScaleOverride > 0f
+            ? anchor.MarkScaleOverride
+            : Mathf.Clamp(EnemyTargets.EffectRadius(enemy) * effectScalePerRadius, effectScaleRange.x, effectScaleRange.y);
         mark.Begin(markDuration, baseDamage, detonationMultiplier, markEffectPrefab, detonationEffectPrefab, scale, detonationEffectLifetime, detonateSound);
-    }
-
-    private static float TargetRadius(EnemyHealth enemy)
-    {
-        Collider collider = enemy.GetComponentInChildren<Collider>();
-        if (collider == null || !collider.enabled) return 1f;
-
-        Vector3 extents = collider.bounds.extents;
-        return Mathf.Max(extents.x, extents.z);
     }
 }

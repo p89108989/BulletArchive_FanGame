@@ -295,4 +295,25 @@ public class GameplayAudioTests
 
         Assert.AreEqual(1, defeats);
     }
+
+    // 切換護盾極性時播放切換音效，開場初始化不播，重複設同極性也不播
+    [UnityTest]
+    public IEnumerator PlayerPolarity_SwitchingShield_PlaysSwitchSound_SilentOnStart()
+    {
+        AudioClip switchClip = Clip("ShieldSwitch");
+        GameObject go = NewInactive("PlayerPolarityTest");
+        PlayerPolarity polarity = go.AddComponent<PlayerPolarity>();
+        TestUtil.SetField(polarity, "startPolarity", BulletPolarity.Blue);
+        TestUtil.SetField(polarity, "switchSound", new SoundEffect(switchClip, 0.25f));
+        go.SetActive(true);
+        yield return null;
+
+        CollectionAssert.DoesNotContain(played, switchClip, "no sound on initial Awake");
+
+        polarity.SetPolarity(BulletPolarity.Blue);
+        CollectionAssert.DoesNotContain(played, switchClip, "no sound when polarity unchanged");
+
+        polarity.SetPolarity(BulletPolarity.Yellow);
+        CollectionAssert.Contains(played, switchClip, "plays switch SFX when changing shield polarity");
+    }
 }

@@ -93,6 +93,15 @@ public class PlayerMovement : MonoBehaviour
     // 每幀讀取 WASD 輸入，換算成以參考相機為基準的移動方向
     private void Update()
     {
+        // 開場 START 前、暫停中、結算中或轉場期間不接受移動與衝刺輸入
+        if (Time.timeScale <= 0f || SceneTransition.IsBusy)
+        {
+            moveDirection = Vector3.zero;
+            turnInput = 0f;
+            animator.SetBool(IsMovingHash, false);
+            return;
+        }
+
         // 自動移動 (變成雞)：不吃方向鍵、不能衝刺，照指定方向走
         if (isAutoMoving && !controlLocked)
         {

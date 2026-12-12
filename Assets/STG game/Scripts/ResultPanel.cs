@@ -31,6 +31,8 @@ public class ResultPanel : MonoBehaviour
     [SerializeField, Tooltip("確認後的轉場，可留空 (留空直接換場景)")] private SceneTransition sceneTransition;
     [SerializeField, Tooltip("確認後回到的場景；留空則只發出事件")] private string titleSceneName = "Title";
 
+    private bool pausedByResult;
+
     public bool IsShowing { get; private set; }
     public event Action OnConfirmed;
 
@@ -48,7 +50,11 @@ public class ResultPanel : MonoBehaviour
     private void OnDisable()
     {
         if (confirmButton != null) confirmButton.onClick.RemoveListener(Confirm);
-        if (IsShowing) Time.timeScale = 1f;
+        if (pausedByResult)
+        {
+            pausedByResult = false;
+            Time.timeScale = 1f;
+        }
     }
 
     public void Show(string stageName, int kills, float seconds)
@@ -59,6 +65,7 @@ public class ResultPanel : MonoBehaviour
         if (characterImage != null) characterImage.sprite = PickArt();
 
         IsShowing = true;
+        pausedByResult = true;
         if (panel != null) panel.SetActive(true);
         Time.timeScale = 0f;
     }
@@ -66,9 +73,16 @@ public class ResultPanel : MonoBehaviour
     public void Confirm()
     {
         if (!IsShowing) return;
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
 
         IsShowing = false;
-        Time.timeScale = 1f;
+        bool viaTransition = sceneTransition != null && !string.IsNullOrEmpty(titleSceneName);
+        // 有轉場時保持暫停直到場景卸載 (OnDisable 還原 timeScale)，避免回標題轉場期間戰鬥還在跑
+        if (!viaTransition)
+        {
+            pausedByResult = false;
+            Time.timeScale = 1f;
+        }
         OnConfirmed?.Invoke();
         if (string.IsNullOrEmpty(titleSceneName)) return;
 

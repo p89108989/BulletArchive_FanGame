@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// 全域遊戲滑鼠游標管理器：
@@ -22,8 +24,9 @@ public class GameCursorManager : MonoBehaviour
 
     private const string ResourceFolder = "Cursors/";
     private const int CooldownStepCount = 12; // 0 = 剛衝刺最暗，12 = 冷卻完畢全亮
-    private static readonly Vector2 ArrowHotspot = new Vector2(5f, 5f);
-    private static readonly Vector2 CrosshairHotspot = new Vector2(32f, 32f);
+    private const float ReferenceCursorSize = 64f;
+    private static readonly Vector2 ArrowPivot = new Vector2(5f / 64f, 1f - 5f / 64f);
+    private static readonly Vector2 CrosshairPivot = new Vector2(0.5f, 0.5f);
 
     public static GameCursorManager Instance { get; private set; }
 
@@ -37,6 +40,13 @@ public class GameCursorManager : MonoBehaviour
     private Texture2D[] yellowCooldownFrames;
     private Texture2D[] neutralCooldownFrames;
 
+    // 使用最頂層 Overlay UI RawImage 繪製自訂游標（取代 Cursor.SetCursor Hardware HCURSOR 快取，
+    // 徹底根治 Windows 系統 HCURSOR 快取在大量動態 Texture2D 間雜湊碰撞造成「藍變黃／黃倒退」的問題）
+    private Canvas cursorCanvas;
+    private RectTransform cursorRect;
+    private RawImage cursorImage;
+    private bool appFocused = true;
+
     private PlayerPolarity trackedPolarity;
     private PlayerHealth trackedHealth;
     private PlayerMovement trackedMovement;
@@ -45,6 +55,7 @@ public class GameCursorManager : MonoBehaviour
     public CursorKind CurrentKind { get; private set; } = CursorKind.None;
     public int CurrentCooldownStep { get; private set; } = CooldownStepCount;
     public float CurrentDashRecovery { get; private set; } = 1f;
+    public Texture CurrentDisplayedTexture => cursorImage != null ? cursorImage.texture : null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -64,10 +75,13 @@ public class GameCursorManager : MonoBehaviour
         }
         Instance = this;
         LoadCursorTextures();
+        BuildCursorOverlay();
     }
 
     private void OnDestroy()
     {
+        Cursor.visible = true;
+        Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
         DestroyFrameCache(blueCooldownFrames);
         DestroyFrameCache(yellowCooldownFrames);
         DestroyFrameCache(neutralCooldownFrames);
@@ -79,12 +93,21 @@ public class GameCursorManager : MonoBehaviour
         SceneManager.sceneLoaded += HandleSceneLoaded;
         BindSceneComponents();
         RefreshCursor(force: true);
+        SyncCursorOverlayTransform();
     }
 
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         UnbindSceneComponents();
+        Cursor.visible = true;
+        if (cursorImage != null) cursorImage.enabled = false;
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        appFocused = hasFocus;
+        SyncCursorOverlayTransform();
     }
 
     private void Update()
@@ -96,6 +119,60 @@ public class GameCursorManager : MonoBehaviour
             trackedMovement = trackedPolarity.GetComponent<PlayerMovement>();
 
         RefreshCursor(force: false);
+        SyncCursorOverlayTransform();
+    }
+
+    private void LateUpdate()
+    {
+        SyncCursorOverlayTransform();
+    }
+
+    private void BuildCursorOverlay()
+    {
+        GameObject canvasObj = new GameObject("CursorCanvas", typeof(RectTransform));
+        canvasObj.transform.SetParent(transform, false);
+        cursorCanvas = canvasObj.AddComponent<Canvas>();
+        cursorCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        cursorCanvas.sortingOrder = 32767;
+        cursorCanvas.pixelPerfect = false;
+
+        GameObject imgObj = new GameObject("CursorImage", typeof(RectTransform));
+        imgObj.transform.SetParent(canvasObj.transform, false);
+        cursorRect = (RectTransform)imgObj.transform;
+        cursorRect.anchorMin = Vector2.zero;
+        cursorRect.anchorMax = Vector2.zero;
+        cursorRect.sizeDelta = new Vector2(ReferenceCursorSize, ReferenceCursorSize);
+        cursorImage = imgObj.AddComponent<RawImage>();
+        cursorImage.raycastTarget = false;
+        cursorImage.color = Color.white;
+        cursorImage.enabled = false;
+
+        // 清除任何先前註冊的系統 HCURSOR，完全交由 Overlay RawImage 精準繪製
+        Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+    }
+
+    private void SyncCursorOverlayTransform()
+    {
+        if (cursorImage == null || cursorRect == null) return;
+
+        Mouse mouse = Mouse.current;
+        bool hasTex = cursorImage.texture != null;
+        if (!appFocused || mouse == null || !hasTex)
+        {
+            cursorImage.enabled = false;
+            Cursor.visible = true;
+            return;
+        }
+
+        Vector2 pos = mouse.position.ReadValue();
+        bool inside = pos.x >= 0f && pos.x <= Screen.width && pos.y >= 0f && pos.y <= Screen.height;
+        cursorImage.enabled = inside;
+        Cursor.visible = !inside;
+        if (!inside) return;
+
+        float size = Mathf.Clamp(Screen.height * (ReferenceCursorSize / 1080f), 40f, 76f);
+        cursorRect.sizeDelta = new Vector2(size, size);
+        cursorRect.anchoredPosition = pos;
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -204,32 +281,33 @@ public class GameCursorManager : MonoBehaviour
         CurrentCooldownStep = step;
 
         Texture2D tex;
-        Vector2 hotspot;
+        Vector2 pivot;
 
         switch (desired)
         {
             case CursorKind.CrosshairBlue:
                 tex = PickFrame(crosshairBlueTex, blueCooldownFrames, step);
-                hotspot = CrosshairHotspot;
+                pivot = CrosshairPivot;
                 break;
             case CursorKind.CrosshairYellow:
                 tex = PickFrame(crosshairYellowTex, yellowCooldownFrames, step);
-                hotspot = CrosshairHotspot;
+                pivot = CrosshairPivot;
                 break;
             case CursorKind.CrosshairNeutral:
                 tex = PickFrame(crosshairNeutralTex != null ? crosshairNeutralTex : crosshairBlueTex,
                                 neutralCooldownFrames != null ? neutralCooldownFrames : blueCooldownFrames, step);
-                hotspot = CrosshairHotspot;
+                pivot = CrosshairPivot;
                 break;
             default:
                 tex = menuArrowTex;
-                hotspot = ArrowHotspot;
+                pivot = ArrowPivot;
                 break;
         }
 
-        if (tex != null)
+        if (cursorImage != null && tex != null)
         {
-            Cursor.SetCursor(tex, hotspot, CursorMode.Auto);
+            cursorImage.texture = tex;
+            if (cursorRect != null) cursorRect.pivot = pivot;
         }
     }
 

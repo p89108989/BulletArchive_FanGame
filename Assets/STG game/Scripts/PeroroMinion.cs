@@ -94,6 +94,8 @@ public class PeroroMinion : MonoBehaviour
         patrolMinX = Mathf.Min(minX, maxX);
         patrolMaxX = Mathf.Max(minX, maxX);
         patrolDirection = Random.value < 0.5f ? -1f : 1f;
+
+        if (boss != null && boss.IsDead) HandleBossDied();
     }
 
     // 召喚時指定屬性盾的顏色 (沒有 ColorShield 時忽略)
@@ -146,7 +148,15 @@ public class PeroroMinion : MonoBehaviour
 
         health.OnHealthChanged += HandleHealthChanged;
         health.OnDied += HandleDied;
-        if (boss != null) boss.OnDied += HandleBossDied;
+        if (boss != null)
+        {
+            boss.OnDied += HandleBossDied;
+            if (boss.IsDead)
+            {
+                HandleBossDied();
+                return;
+            }
+        }
         if (!IsGone) StartCoroutine(BehaviourLoop());
     }
 
@@ -159,10 +169,18 @@ public class PeroroMinion : MonoBehaviour
         StopAllCoroutines();
     }
 
-    // Boss 被擊倒時小怪跟著倒下 (Boss 已死亡，轉過去的傷害會被忽略)
+    // 判斷這隻小雞是否屬於指定 Boss，並在 Boss 死亡時立刻強制清掉
+    public void KillIfOwnedBy(EnemyHealth owner)
+    {
+        if (owner == null || boss != owner) return;
+        HandleBossDied();
+    }
+
+    // Boss 被擊倒時小怪強制跟著消滅：移除屬性盾並呼叫 Demolish 繞過護盾阻擋（避免紅盾／滿盾小雞在無盡模式中殘留移動）
     private void HandleBossDied()
     {
-        if (!health.IsDead) health.TakeDamage(health.CurrentHealth);
+        if (TryGetComponent(out ColorShield shield)) shield.Remove();
+        if (health != null && !health.IsDead) health.Demolish();
     }
 
     // 消失時一併清掉還在飛或在池中的子彈，避免每波小怪都留下閒置物件
@@ -260,10 +278,15 @@ public class PeroroMinion : MonoBehaviour
         if (lost > 0 && boss != null) boss.TakeDamage(lost);
     }
 
-    // 擊倒獎勵：Boss 額外受到小 Peroro 最大血量的傷害 (剩餘血量已在 HandleHealthChanged 同步扣過)
+    // 擊倒獎勵：Boss 還活著時額外受到小 Peroro 最大血量的傷害 (剩餘血量已在 HandleHealthChanged 同步扣過)
     private void HandleDied()
     {
-        if (boss != null) boss.TakeDamage(health.MaxHealth);
+        if (TryGetComponent(out ColorShield shield)) shield.Remove();
+        foreach (Collider col in GetComponentsInChildren<Collider>(true))
+        {
+            if (col != null) col.enabled = false;
+        }
+        if (boss != null && !boss.IsDead) boss.TakeDamage(health.MaxHealth);
         StopAllCoroutines();
         SetWalking(false);
         if (animator != null) animator.SetBool(IsDeadHash, true);

@@ -258,12 +258,8 @@ public class PerorozillaRedesignBuildTests
     {
         GameObject beam = Load(BeamPath);
         Material eyeBall = beam.transform.Find("Muzzle/EyeBall").GetComponent<Renderer>().sharedMaterial;
-        // 保留卡通光球風格；周圍透明、往中間漸層到完全不透明，漸層集中在外圈 (使用者 2026-12-09：像 0/20/80/100)
-        Assert.AreEqual("STG/ToonBeam", eyeBall.shader.name);
+        // 光球材質由使用者換成新美術 (2026-12-13，STG/AnimeOrbFlare)：只確認是透明佇列、且不和 Toki / Arisu 共用
         Assert.GreaterOrEqual(eyeBall.renderQueue, 3000, "transparent rim, eyes show through there");
-        Assert.AreEqual(1f, eyeBall.GetFloat("_Alpha"), 0.001f, "centre fully opaque");
-        Assert.That(eyeBall.GetFloat("_EdgeFade"), Is.InRange(0.3f, 0.8f), "only the outer ring fades");
-        Assert.AreEqual(0f, eyeBall.GetColor("_OutlineColor").a, 0.001f, "no dark outline around a see-through rim");
         Assert.AreNotEqual("Battle_LaserBall", eyeBall.name, "Toki / Arisu share that material");
 
         // 放在 MuzzleGlow 底下：BossBeamVisual 只播 muzzleParticles (含子物件)，放旁邊不會播

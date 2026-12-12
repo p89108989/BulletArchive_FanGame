@@ -50,21 +50,25 @@ public class TitleScreen : MonoBehaviour
 
     public void StartGame()
     {
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
+
         OnStartRequested?.Invoke();
         if (string.IsNullOrEmpty(nextSceneName)) return;
 
-        if (sceneTransition != null) sceneTransition.LoadScene(nextSceneName, false);
+        if (sceneTransition != null) sceneTransition.LoadScene(nextSceneName, true);
         else SceneManager.LoadScene(nextSceneName);
     }
 
     // 教學：寫入「Rio + 教學模式」後直接進戰鬥場景 (不經過選角)
     public void StartTutorial()
     {
+        if (sceneTransition != null && SceneTransition.IsBusy) return;
+
         if (gameSelection != null) gameSelection.SelectTutorial(tutorialCharacterId);
         OnTutorialRequested?.Invoke();
         if (string.IsNullOrEmpty(tutorialSceneName)) return;
 
-        if (sceneTransition != null) sceneTransition.LoadScene(tutorialSceneName, false);
+        if (sceneTransition != null) sceneTransition.LoadScene(tutorialSceneName, true);
         else SceneManager.LoadScene(tutorialSceneName);
     }
 

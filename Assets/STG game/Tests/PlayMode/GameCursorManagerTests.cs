@@ -128,4 +128,39 @@ public class GameCursorManagerTests
             Object.Destroy(playerGo);
         }
     }
+
+    // 確認藍／黃衝刺冷卻每一幀的顏色嚴格保持對應極性（不混色）且亮度單調遞增（不倒退）
+    [Test]
+    public void CooldownFrames_KeepPurePolarityColor_AndIncreaseMonotonically()
+    {
+        Texture2D blueSrc = Resources.Load<Texture2D>("Cursors/Cursor_Crosshair_Blue");
+        Texture2D yellowSrc = Resources.Load<Texture2D>("Cursors/Cursor_Crosshair_Yellow");
+
+        float prevBlueLum = -1f;
+        float prevYellowLum = -1f;
+        for (int i = 0; i < 12; i++)
+        {
+            Texture2D fb = GameCursorManager.GenerateCooldownCursorFrame(blueSrc, i / 12f);
+            Texture2D fy = GameCursorManager.GenerateCooldownCursorFrame(yellowSrc, i / 12f);
+            try
+            {
+                Color cb = fb.GetPixel(32, 50);
+                Color cy = fy.GetPixel(32, 50);
+                Assert.Greater(cb.b, cb.r, "blue cooldown frame " + i + " must remain blue");
+                Assert.Greater(cy.r, cy.b, "yellow cooldown frame " + i + " must remain yellow");
+
+                float lumB = cb.r * 0.299f + cb.g * 0.587f + cb.b * 0.114f;
+                float lumY = cy.r * 0.299f + cy.g * 0.587f + cy.b * 0.114f;
+                Assert.GreaterOrEqual(lumB, prevBlueLum - 0.001f, "blue brightness must not go backwards");
+                Assert.GreaterOrEqual(lumY, prevYellowLum - 0.001f, "yellow brightness must not go backwards");
+                prevBlueLum = lumB;
+                prevYellowLum = lumY;
+            }
+            finally
+            {
+                Object.DestroyImmediate(fb);
+                Object.DestroyImmediate(fy);
+            }
+        }
+    }
 }

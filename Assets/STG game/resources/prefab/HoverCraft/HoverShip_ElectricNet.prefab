@@ -48,7 +48,7 @@ MonoBehaviour:
   duration: 5
   creepSpeed: 3
   stopDistance: 6
-  lineHalfWidth: 1.5
+  lineHalfWidth: 2.2
   tickInterval: 0.5
   damagePerTick: 1
   lineMaterial: {fileID: 2100000, guid: 8fd6a30a74aa78445828bf989d815433, type: 2}

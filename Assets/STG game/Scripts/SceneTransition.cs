@@ -72,14 +72,23 @@ public class SceneTransition : MonoBehaviour
         if (material != null) Destroy(material);
     }
 
-    // 轉場到指定場景 (要在 Build Settings 裡)
+    // 轉場到指定場景 (要在 Build Settings 裡)；轉場進行中重複觸發一律忽略，避免連點導致重疊載入場景與材質資源競態
     public void LoadScene(string sceneName, bool fromBlack)
     {
-        Play(() => SceneManager.LoadScene(sceneName), fromBlack, true);
+        if (IsBusy || isRunning || string.IsNullOrEmpty(sceneName)) return;
+
+        PlayAsync(() => LoadSceneAsyncRoutine(sceneName), fromBlack, true);
     }
 
     // whileCovered 在畫面完全被蓋住時執行一次 (例如換場景)；persistAcrossScenes = 換場景後繼續播完
     public void Play(Action whileCovered, bool fromBlack, bool persistAcrossScenes)
+    {
+        if (isRunning || (persistAcrossScenes && IsBusy)) return;
+
+        PlayAsync(() => InvokeAndWaitOneFrame(whileCovered), fromBlack, persistAcrossScenes);
+    }
+
+    private void PlayAsync(Func<IEnumerator> whileCoveredRoutine, bool fromBlack, bool persistAcrossScenes)
     {
         if (persistAcrossScenes)
         {
@@ -88,10 +97,27 @@ public class SceneTransition : MonoBehaviour
         }
 
         StopAllCoroutines();
-        StartCoroutine(Run(whileCovered, fromBlack, persistAcrossScenes));
+        StartCoroutine(Run(whileCoveredRoutine, fromBlack, persistAcrossScenes));
     }
 
-    private IEnumerator Run(Action whileCovered, bool fromBlack, bool destroyAfter)
+    private static IEnumerator InvokeAndWaitOneFrame(Action action)
+    {
+        action?.Invoke();
+        yield return null;
+    }
+
+    // 非同步載入並等新場景完整完成卸載、材質與貼圖初始化後再多等一幀才揭開轉場，防止快速切換場景破圖
+    private static IEnumerator LoadSceneAsyncRoutine(string sceneName)
+    {
+        AsyncOperation op = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        if (op != null)
+        {
+            while (!op.isDone) yield return null;
+        }
+        yield return null;
+    }
+
+    private IEnumerator Run(Func<IEnumerator> whileCoveredRoutine, bool fromBlack, bool destroyAfter)
     {
         SetRunning(true);
         try
@@ -102,18 +128,15 @@ public class SceneTransition : MonoBehaviour
             SetBlack(0f);
             if (fromBlack)
             {
-                // 壓黑 (稜鏡在 0.5 之前不畫)，全黑時藍白頁面瞬間蓋上
-                yield return Animate(blackDuration, SetBlack);
-                SetProgress(0.5f);
+                // 直接淡入淡藍白底背景 (不壓黑)，到 0.5 完全蓋住後載入場景，載完再裂開成稜鏡
+                yield return Animate(blackDuration, t => SetProgress(t * 0.5f));
             }
             else
             {
                 yield return Animate(coverDuration, t => SetProgress(t * 0.5f));
             }
 
-            whileCovered?.Invoke();
-            // 等新場景載入完成 (LoadScene 在下一幀生效)
-            yield return null;
+            if (whileCoveredRoutine != null) yield return whileCoveredRoutine();
             SetBlack(0f);
             yield return Animate(fromBlack ? shatterDuration : revealDuration, t => SetProgress(0.5f + t * 0.5f));
             SetVisible(false);
@@ -156,7 +179,15 @@ public class SceneTransition : MonoBehaviour
 
     private void SetVisible(bool visible)
     {
-        if (prism != null) prism.enabled = visible;
-        if (blackout != null) blackout.enabled = visible;
+        if (prism != null)
+        {
+            prism.enabled = visible;
+            prism.raycastTarget = visible;
+        }
+        if (blackout != null)
+        {
+            blackout.enabled = visible;
+            blackout.raycastTarget = visible;
+        }
     }
 }

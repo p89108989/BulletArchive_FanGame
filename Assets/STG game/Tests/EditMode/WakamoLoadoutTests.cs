@@ -149,21 +149,15 @@ public class WakamoLoadoutTests
 
     // 引爆的煙霧太大 → 整體縮小，使用者 2026-12-07 兩次各縮一半 = 0.25
     [Test]
-    public void Detonation_IsAQuarterOfTheEnemyExplosion()
+    // 使用者 2026-12-13 換成新美術：引爆特效是自己的一套 (緋紅斬擊、花瓣、衝擊環)，不再是敵人爆炸的縮小版
+    public void Detonation_HasItsOwnEffect_SmallerThanTheEnemyExplosion()
     {
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/EnemyExplosion.prefab");
         GameObject blast = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/Characters/Wakamo_Detonation.prefab");
-        ParticleSystem[] a = source.GetComponentsInChildren<ParticleSystem>(true);
+        Assert.IsNotNull(blast);
         ParticleSystem[] b = blast.GetComponentsInChildren<ParticleSystem>(true);
-        Assert.AreEqual(a.Length, b.Length);
-        for (int i = 0; i < a.Length; i++)
-        {
-            // 整體炸開的範圍 = 粒子大小、噴出範圍、速度、重力一起縮
-            Assert.AreEqual(a[i].main.startSizeMultiplier * 0.25f, b[i].main.startSizeMultiplier, 0.001f, b[i].name + " size");
-            Assert.AreEqual(a[i].shape.radius * 0.25f, b[i].shape.radius, 0.001f, b[i].name + " spawn radius");
-            Assert.AreEqual(a[i].main.startSpeedMultiplier * 0.25f, b[i].main.startSpeedMultiplier, 0.001f, b[i].name + " speed");
-            Assert.AreEqual(a[i].main.gravityModifierMultiplier * 0.25f, b[i].main.gravityModifierMultiplier, 0.001f, b[i].name + " gravity");
-        }
+        Assert.Greater(b.Length, 0);
+        Assert.Less(blast.GetComponent<ParticleSystem>().main.startSizeMultiplier, source.GetComponent<ParticleSystem>().main.startSizeMultiplier);
     }
 
     // 使用者 2026-12-07：特寫帶的顏色跟著角色 (Rio 紅、Toki 靛、Arisu 天藍、Wakamo 紫)。

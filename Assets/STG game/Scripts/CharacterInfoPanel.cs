@@ -72,6 +72,14 @@ public class CharacterInfoPanel : MonoBehaviour
             int index = i;
             if (skillButtons[i] != null) skillButtons[i].onClick.AddListener(() => SelectSkill(index));
         }
+
+        if (videoPlayer != null)
+        {
+            videoPlayer.prepareCompleted -= OnVideoPrepared;
+            videoPlayer.prepareCompleted += OnVideoPrepared;
+            videoPlayer.loopPointReached -= OnVideoLoopPointReached;
+            videoPlayer.loopPointReached += OnVideoLoopPointReached;
+        }
     }
 
     private void OnDisable()
@@ -80,7 +88,12 @@ public class CharacterInfoPanel : MonoBehaviour
         {
             if (skillButtons[i] != null) skillButtons[i].onClick.RemoveAllListeners();
         }
-        if (videoPlayer != null) videoPlayer.Stop();
+        if (videoPlayer != null)
+        {
+            videoPlayer.prepareCompleted -= OnVideoPrepared;
+            videoPlayer.loopPointReached -= OnVideoLoopPointReached;
+            videoPlayer.Stop();
+        }
     }
 
     // pickedOnLeft：選到的角色在左半邊 → 面板放右邊
@@ -160,14 +173,58 @@ public class CharacterInfoPanel : MonoBehaviour
             return;
         }
 
-        videoPlayer.clip = clip;
+        videoPlayer.Stop();
+        videoPlayer.source = VideoSource.VideoClip;
+        videoPlayer.renderMode = VideoRenderMode.RenderTexture;
+        videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+        videoPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+        videoPlayer.skipOnDrop = true;
         videoPlayer.isLooping = true;
-        videoPlayer.Play();
+
+        if (videoPlayer.targetTexture != null)
+        {
+            if (!videoPlayer.targetTexture.IsCreated()) videoPlayer.targetTexture.Create();
+            ClearRenderTexture(videoPlayer.targetTexture);
+            if (videoImage != null) videoImage.texture = videoPlayer.targetTexture;
+        }
+
+        videoPlayer.clip = clip;
+        videoPlayer.Prepare();
+    }
+
+    private void OnVideoPrepared(VideoPlayer source)
+    {
+        if (!isActiveAndEnabled || source == null || source.clip == null) return;
+        source.isLooping = true;
+        source.Play();
+    }
+
+    private void OnVideoLoopPointReached(VideoPlayer source)
+    {
+        if (!isActiveAndEnabled || source == null || source.clip == null) return;
+        source.isLooping = true;
+        if (!source.isPlaying)
+        {
+            source.frame = 0;
+            source.Play();
+        }
+    }
+
+    private static void ClearRenderTexture(RenderTexture rt)
+    {
+        RenderTexture prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        GL.Clear(true, true, Color.black);
+        RenderTexture.active = prev;
     }
 
     private void StopVideo()
     {
-        if (videoPlayer != null) videoPlayer.Stop();
+        if (videoPlayer != null)
+        {
+            videoPlayer.Stop();
+            videoPlayer.clip = null;
+        }
     }
 
     private void Place(Vector2 x)
