@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Bullet_Body_Red
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: c4ed87f7f022cc14ba46ec78bffaa189, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,8 +30,7 @@ Material:
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap:
-    RenderType: Opaque
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -119,6 +118,7 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _AxisHalfLength: 0.055
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BlendOp: 0
@@ -134,9 +134,12 @@ Material:
     - _DstBlendAlpha: 0
     - _EmissionChannel: 4
     - _EnvironmentReflections: 1
+    - _FlowSpeed: 6.5
     - _FresnelMax: 1.5
     - _FresnelMin: 0
     - _GlossMapScale: 1
+    - _GlossPower: 46
+    - _GlossStrength: 1.35
     - _Glossiness: 0
     - _GlossyReflections: 1
     - _IndirectIntensity: 1
@@ -156,8 +159,9 @@ Material:
     - _OutlinePixelSizeType: 0
     - _OutlineTextureLOD: 5
     - _OutlineTextureType: 0
-    - _OutlineWidth: 1
+    - _OutlineWidth: 0.16
     - _Parallax: 0.02
+    - _PulseSpeed: 8
     - _QueueOffset: 0
     - _RampBands: 4
     - _RampBandsSmoothing: 0.1
@@ -173,6 +177,7 @@ Material:
     - _RenderingMode: 0
     - _RimMax: 2
     - _RimMin: 0.06
+    - _RimPower: 2.3
     - _SampleGI: 0
     - _ShadowColorLightAtten: 1
     - _SingleIndirectColor: 0
@@ -205,16 +210,22 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.12, b: 0.08, a: 1}
+    - _BaseColor: {r: 0.95, g: 0.13999996, b: 0.15999997, a: 1}
+    - _BlackMetalColor: {r: 0.13, g: 0.15, b: 0.19, a: 1}
+    - _BlackShadowColor: {r: 0.03, g: 0.04, b: 0.06, a: 1}
+    - _BodyColor: {r: 2.05, g: 0.08, b: 0.14, a: 1}
     - _Color: {r: 1, g: 0.11999995, b: 0.079999976, a: 1}
-    - _EmissionColor: {r: 2, g: 0.24, b: 0.16, a: 2}
+    - _CoreColor: {r: 2.55, g: 1.65, b: 1.75, a: 1}
+    - _EmissionColor: {r: 0.95, g: 0.1, b: 0.12, a: 1}
     - _HColor: {r: 1, g: 1, b: 1, a: 1}
     - _MatCapColor: {r: 1, g: 1, b: 1, a: 1}
-    - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
+    - _OutlineColor: {r: 0.14, g: 0.01, b: 0.03, a: 1}
     - _ReflectionColor: {r: 1, g: 1, b: 1, a: 1}
-    - _RimColor: {r: 1, g: 1, b: 1, a: 0.5}
+    - _RimColor: {r: 2.45, g: 0.32, b: 0.35, a: 1}
     - _SColor: {r: 0.5943396, g: 0.41211286, b: 0.41211286, a: 1}
+    - _ShadowColor: {r: 0.32, g: 0.03, b: 0.05, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SpecularColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+    - _TintColor: {r: 0.95, g: 0.14, b: 0.16, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

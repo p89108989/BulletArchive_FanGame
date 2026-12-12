@@ -94,7 +94,11 @@ public class BinahCannonMechanic : MonoBehaviour
     // 場上還在 (沒被打掉) 的沙丘數量
     public int ActiveDuneCount => duneField != null ? duneField.ActiveCount : 0;
 
-    private readonly Vector3[] beamVertices = new Vector3[5];
+    private const int ConeEdgeSubdivisions = 8;
+    private const int ConePerimeterCount = ConeEdgeSubdivisions * 4;
+    // 頂點配置：每個邊界點一組 (嘴部 apex + 邊緣 base) 讓 uv.x 無縫環繞，外加 4 個底面角點
+    private readonly Vector3[] beamVertices = new Vector3[(ConePerimeterCount + 1) * 2 + 4];
+    private readonly Vector3[] coneCorners = new Vector3[4];
     private Mesh beamMesh;
     private Renderer beamRenderer;
     private MaterialPropertyBlock beamBlock;
@@ -351,7 +355,8 @@ public class BinahCannonMechanic : MonoBehaviour
         return new Vector3(centerPosition.x, 0f, pushZ);
     }
 
-    // 光炮外觀：從嘴到整個場地四角的光錐 (四面三角形)，整片場地都在光炮裡；頂點陣列重複使用，不產生垃圾
+    // 光炮外觀：從嘴到整個場地四周的細分光錐 (帶環繞 uv.x 與 0→1 的 uv.y，給 STG/BinahCannonCone 畫能量流與黑雷)；
+    // 頂點陣列重複使用，不產生 GC
     private void PlaceBeam()
     {
         if (beamEffect == null || muzzle == null) return;
@@ -359,11 +364,25 @@ public class BinahCannonMechanic : MonoBehaviour
 
         // 光炮外觀掛在 Binah 底下，Binah 會換位；頂點是世界座標，所以每次都把外觀物件放回世界原點
         beamEffect.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-        beamVertices[0] = muzzle.position;
-        beamVertices[1] = new Vector3(fieldMin.x, floorHeight, fieldMin.y);
-        beamVertices[2] = new Vector3(fieldMax.x, floorHeight, fieldMin.y);
-        beamVertices[3] = new Vector3(fieldMax.x, floorHeight, fieldMax.y);
-        beamVertices[4] = new Vector3(fieldMin.x, floorHeight, fieldMax.y);
+        Vector3 apex = muzzle.position;
+        coneCorners[0] = new Vector3(fieldMin.x, floorHeight, fieldMin.y);
+        coneCorners[1] = new Vector3(fieldMax.x, floorHeight, fieldMin.y);
+        coneCorners[2] = new Vector3(fieldMax.x, floorHeight, fieldMax.y);
+        coneCorners[3] = new Vector3(fieldMin.x, floorHeight, fieldMax.y);
+
+        for (int i = 0; i <= ConePerimeterCount; i++)
+        {
+            int wrapped = i % ConePerimeterCount;
+            int edge = wrapped / ConeEdgeSubdivisions;
+            float edgeT = (wrapped % ConeEdgeSubdivisions) / (float)ConeEdgeSubdivisions;
+            Vector3 edgePoint = Vector3.Lerp(coneCorners[edge], coneCorners[(edge + 1) % 4], edgeT);
+            beamVertices[i * 2] = apex;
+            beamVertices[i * 2 + 1] = edgePoint;
+        }
+
+        int floorStart = (ConePerimeterCount + 1) * 2;
+        for (int c = 0; c < 4; c++) beamVertices[floorStart + c] = coneCorners[c];
+
         beamMesh.vertices = beamVertices;
         beamMesh.RecalculateBounds();
     }
@@ -378,16 +397,41 @@ public class BinahCannonMechanic : MonoBehaviour
         beamEffect.transform.localScale = Vector3.one;
         beamMesh = new Mesh { name = "CannonBeamVolume" };
         beamMesh.MarkDynamic();
-        beamMesh.vertices = beamVertices;
-        // 雙面：四個側面 + 底面 (相機在上方，從哪一面看都要看得到)
-        beamMesh.triangles = new[]
+
+        Vector2[] uvs = new Vector2[beamVertices.Length];
+        for (int i = 0; i <= ConePerimeterCount; i++)
         {
-            0, 1, 2, 0, 2, 1,
-            0, 2, 3, 0, 3, 2,
-            0, 3, 4, 0, 4, 3,
-            0, 4, 1, 0, 1, 4,
-            1, 2, 3, 1, 3, 4, 1, 3, 2, 1, 4, 3,
-        };
+            float u = i / (float)ConePerimeterCount;
+            uvs[i * 2] = new Vector2(u, 0f);
+            uvs[i * 2 + 1] = new Vector2(u, 1f);
+        }
+
+        int floorStart = (ConePerimeterCount + 1) * 2;
+        uvs[floorStart] = new Vector2(0f, 1f);
+        uvs[floorStart + 1] = new Vector2(0.25f, 1f);
+        uvs[floorStart + 2] = new Vector2(0.5f, 1f);
+        uvs[floorStart + 3] = new Vector2(0.75f, 1f);
+
+        // 側面 (每格雙面三角形) + 底面四邊形 (雙面)
+        int[] triangles = new int[ConePerimeterCount * 6 + 12];
+        int t = 0;
+        for (int i = 0; i < ConePerimeterCount; i++)
+        {
+            int a = i * 2;
+            int b = a + 1;
+            int c = a + 3;
+            triangles[t++] = a; triangles[t++] = b; triangles[t++] = c;
+            triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
+        }
+
+        triangles[t++] = floorStart; triangles[t++] = floorStart + 1; triangles[t++] = floorStart + 2;
+        triangles[t++] = floorStart; triangles[t++] = floorStart + 2; triangles[t++] = floorStart + 3;
+        triangles[t++] = floorStart; triangles[t++] = floorStart + 2; triangles[t++] = floorStart + 1;
+        triangles[t++] = floorStart; triangles[t++] = floorStart + 3; triangles[t++] = floorStart + 2;
+
+        beamMesh.vertices = beamVertices;
+        beamMesh.uv = uvs;
+        beamMesh.triangles = triangles;
         filter.sharedMesh = beamMesh;
         return true;
     }

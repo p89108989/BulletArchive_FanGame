@@ -7,7 +7,7 @@ using UnityEngine;
 // 由 PlayerOrbLauncher 從物件池取出後 Begin，結束時呼叫回呼歸還
 public class ShockwaveRing : MonoBehaviour
 {
-    private const int HitBufferSize = 32;
+    private const int HitBufferSize = 128;
 
     [Header("Visual")]
     [SerializeField, Tooltip("光環外觀 (直徑 1 的平面環，依半徑縮放)，可留空")] private Transform ring;
@@ -89,7 +89,14 @@ public class ShockwaveRing : MonoBehaviour
 
     private void HitEnemies()
     {
-        int count = Physics.OverlapSphereNonAlloc(center, CurrentRadius, hits, enemyLayers, QueryTriggerInteraction.Collide);
+        // 用垂直膠囊覆蓋整個高度 (-4m ~ +45m)，避免浮空小怪或大型 Boss 碰撞體中心較高時球形判定漏打！
+        int count = Physics.OverlapCapsuleNonAlloc(
+            center + Vector3.down * 4f,
+            center + Vector3.up * 45f,
+            CurrentRadius,
+            hits,
+            enemyLayers,
+            QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             EnemyHealth enemy = hits[i].GetComponentInParent<EnemyHealth>();
@@ -103,7 +110,13 @@ public class ShockwaveRing : MonoBehaviour
     {
         if (bulletLayers.value == 0) return;
 
-        int count = Physics.OverlapSphereNonAlloc(center, CurrentRadius, hits, bulletLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.OverlapCapsuleNonAlloc(
+            center + Vector3.down * 2f,
+            center + Vector3.up * 20f,
+            CurrentRadius,
+            hits,
+            bulletLayers,
+            QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             EnemyBullet bullet = hits[i].GetComponent<EnemyBullet>();

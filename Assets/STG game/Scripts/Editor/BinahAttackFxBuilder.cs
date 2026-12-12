@@ -57,6 +57,11 @@ public static class BinahAttackFxBuilder
 
     public static GameObject BuildEnergyBall()
     {
+        return BinahVfxUpgradeBuilder.BuildEnergyBall();
+    }
+
+    public static GameObject BuildLegacyEnergyBall()
+    {
         GameObject root = new GameObject("Binah_EnergyBall");
         try
         {
@@ -122,13 +127,10 @@ public static class BinahAttackFxBuilder
         return beam;
     }
 
-    // 卡通風格的光炮 (參考蔚藍檔案 Binah 的吐息)：中間一根實心的卡通光柱 (STG/ToonBeam 橘黃配色，不波動)，
-    // 外面套一層稍粗的透明圓管畫黑色雷電環繞 (STG/BeamDarkLightning)；重做既有 prefab 時也呼叫這裡
+    // 動畫風格 HDR 光炮 (高熱白金集束 + 雙層立體分岔黑雷 + 嘴口漆黑彎月能量環)；重做既有 prefab 時也呼叫這裡
     public static void AddToonLaneBeam(Transform beam)
     {
-        Material core = ToonBeamMaterials.GetOrCreate("Battle_Cannon", ToonBeamMaterials.Fire, ToonBeamMaterials.AxisY);
-        AddCylinderLayer(beam, "Beam", LaneBeamToonScale, core);
-        AddCylinderLayer(beam, "DarkLightning", LaneBeamToonScale * LaneLightningScale, GetOrCreateLightningMaterial());
+        AnimeBeamVfxBuilder.RebuildBinahLaneBeamChildren(beam);
     }
 
     private static void AddCylinderLayer(Transform parent, string name, float width, Material material)
@@ -209,6 +211,11 @@ public static class BinahAttackFxBuilder
 
     // 地面火焰 Prefab：Visual 依長條的 (寬, 1, 長) 縮放；火焰粒子只縮放發射範圍 (粒子大小不變)
     public static GroundFireZone BuildFireZone()
+    {
+        return BinahVfxUpgradeBuilder.BuildFireZone();
+    }
+
+    public static GroundFireZone BuildLegacyFireZone()
     {
         GameObject root = new GameObject("Binah_FireZone");
         try

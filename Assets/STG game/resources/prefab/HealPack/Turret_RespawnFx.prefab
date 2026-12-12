@@ -103,23 +103,23 @@ MonoBehaviour:
     erodeStart: 1
     flatOnGround: 0
   - material: {fileID: 2100000, guid: 209fa7b00ab776f47aa59cdcc5f1347c, type: 2}
-    colorA: {r: 1, g: 1, b: 1, a: 1}
-    colorB: {r: 1, g: 1, b: 1, a: 1}
-    count: 8
+    colorA: {r: 1, g: 0.94, b: 0.98, a: 0.92}
+    colorB: {r: 0.98, g: 0.84, b: 0.93, a: 0.88}
+    count: 12
     delay: 0.18
-    lifetime: 1.4
-    startRadius: {x: 2.5, y: 4}
-    startHeight: 1.5
-    outwardSpeed: {x: 4, y: 7}
-    upwardSpeed: {x: 1, y: 3}
+    lifetime: 1.05
+    startRadius: {x: 1.4, y: 2.8}
+    startHeight: 1.1
+    outwardSpeed: {x: 7.5, y: 13.5}
+    upwardSpeed: {x: 1.8, y: 4.6}
     gravity: 0
-    drag: 3
-    startSize: {x: 3.2, y: 4.4}
-    endScale: 1.35
-    popTime: 0.12
-    spinSpeed: 20
-    fadeStart: 0.85
-    erodeStart: 0.35
+    drag: 4.2
+    startSize: {x: 3, y: 5.2}
+    endScale: 1.48
+    popTime: 0.05
+    spinSpeed: 38
+    fadeStart: 0.72
+    erodeStart: 0.24
     flatOnGround: 0
   finish: 0
   playbackSpeed: 1

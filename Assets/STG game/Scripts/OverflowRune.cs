@@ -21,6 +21,7 @@ public class OverflowRune : MonoBehaviour, IDamageGate, IDamageScale, IBossShotT
     [SerializeField, Min(0f), Tooltip("Wakamo 子彈打得到的範圍 (水平半徑，m)")] private float hitRadius = 2.5f;
 
     [Header("Drop")]
+    [SerializeField, Tooltip("破掉時是否生成地面道具 (false = 改由飛向玩家的綠色能量球直接賦予 Buff)")] private bool spawnPickupOnBreak = false;
     [SerializeField, Tooltip("buff 道具 Prefab，依 PlayerStatKind 順序 (射速、移速、傷害)")] private BuffPickup[] pickupPrefabs = Array.Empty<BuffPickup>();
     [SerializeField, Tooltip("道具生成在符文位置往上多高 (m)")] private float pickupHeight = 0f;
 
@@ -143,7 +144,7 @@ public class OverflowRune : MonoBehaviour, IDamageGate, IDamageScale, IBossShotT
     {
         if (IsBroken) return;
 
-        Break(kind == RuneKind.Buff ? SpawnPickup() : null);
+        Break(kind == RuneKind.Buff && spawnPickupOnBreak ? SpawnPickup() : null);
     }
 
     private void Break(BuffPickup pickup)

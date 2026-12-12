@@ -144,10 +144,32 @@ Shader "STG/FxSprite"
                 }
                 else if (_Shape < 5.5)
                 {
-                    float coreLine = exp(-pow(p.x / 0.18, 2));
-                    float glowLine = exp(-pow(p.x / 0.55, 2));
-                    a = saturate(coreLine + glowLine * 0.7);
-                    core = coreLine;
+                    // 保留原本「純白細核 + 飽和彩色外暈」的招牌光柱特色，加入高速下墜動畫光絲、底部接觸光暈與柔和頂端漸隱
+                    float t = input.uv.y; // 0 = 底部觸地端, 1 = 頂端高空
+                    float ax = abs(p.x);
+
+                    // 輕微高頻能量脈動的核心寬度（俐落的白熱光芯）
+                    float pulse = 1.0 + 0.08 * sin(_Time.y * 30.0 + t * 14.0);
+                    float coreLine = exp(-pow(p.x / (0.155 * pulse), 2.0));
+                    float crispInner = smoothstep(0.26, 0.12, ax) * 0.65;
+
+                    // 俐落的動漫風格中層能量帶 + 柔和外暈
+                    float midBand = smoothstep(0.46, 0.20, ax) * 0.56;
+                    float glowLine = exp(-pow(p.x / 0.60, 2.0));
+
+                    // 沿光柱高速往下流動的細緻動畫光絲（兩條對稱外側光絲 + 細碎能量流）
+                    float lane1 = exp(-pow((ax - 0.34) / 0.055, 2.0));
+                    float lane2 = exp(-pow((ax - 0.52) / 0.045, 2.0));
+                    float flow1 = saturate(sin(t * 20.0 + _Time.y * 22.0) * 0.5 + 0.5);
+                    float flow2 = saturate(sin(t * 34.0 + _Time.y * 34.0 + 1.8) * 0.5 + 0.5);
+                    float streaks = (lane1 * pow(flow1, 1.8) * 0.72 + lane2 * pow(flow2, 2.2) * 0.55);
+
+                    // 底部接觸亮點 + 頂端柔和收尾
+                    float bottomFlare = exp(-t * 13.0) * exp(-pow(p.x / 0.54, 2.0)) * 0.55;
+                    float endFade = smoothstep(0.0, 0.016, t) * smoothstep(1.0, 0.88, t);
+
+                    a = saturate((coreLine + crispInner * 0.45 + midBand * 0.52 + glowLine * 0.58 + streaks + bottomFlare) * endFade);
+                    core = saturate((coreLine + crispInner * 0.55 + streaks * 0.65 + bottomFlare * 0.85) * endFade);
                 }
                 else
                 {

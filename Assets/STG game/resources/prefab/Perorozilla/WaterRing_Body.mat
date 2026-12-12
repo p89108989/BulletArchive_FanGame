@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
+  m_CustomRenderQueue: 3019
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -25,12 +25,16 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _HighlightSize: 0.93
-    - _RimPower: 2.5
+    - _CausticStrength: 0.35
+    - _HighlightSize: 0.88
+    - _RimPower: 1.85
+    - _WobbleAmp: 0.045
+    - _WobbleSpeed: 8.5
     m_Colors:
-    - _Color: {r: 0.45, g: 0.88, b: 1, a: 0.7}
+    - _Color: {r: 0.98, g: 0.58, b: 0.82, a: 0.44}
+    - _DeepTint: {r: 0.72, g: 0.16, b: 0.48, a: 1}
     - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
-    - _HighlightDir: {r: -0.45, g: 0.55, b: 0.7, a: 0}
-    - _RimColor: {r: 0.8, g: 0.97, b: 1, a: 0.95}
+    - _HighlightDir: {r: -0.4, g: 0.55, b: 0.72, a: 0}
+    - _RimColor: {r: 1, g: 0.9, b: 0.98, a: 0.94}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

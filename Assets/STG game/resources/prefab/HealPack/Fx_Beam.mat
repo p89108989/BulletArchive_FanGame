@@ -30,8 +30,8 @@ Material:
     - _RingWidth: 0.18
     - _Shape: 5
     - _Spin: 0
-    - _WhiteCore: 0.7
+    - _WhiteCore: 0.76
     m_Colors:
-    - _Color: {r: 1, g: 0.2, b: 0.62, a: 1}
+    - _Color: {r: 1, g: 0.24, b: 0.64, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

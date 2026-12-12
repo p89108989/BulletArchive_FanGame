@@ -103,12 +103,12 @@ MonoBehaviour:
   tinted:
   - {fileID: 7252023028450050889}
   colors:
-  - {r: 0.3, g: 0.6, b: 1, a: 1}
-  - {r: 1, g: 0.85, b: 0.2, a: 1}
-  - {r: 0.35, g: 1, b: 0.45, a: 1}
-  - {r: 1, g: 0.25, b: 0.2, a: 1}
-  tintBrightness: 1.6
-  glowStrength: 1.5
+  - {r: 0.22, g: 0.62, b: 1, a: 1}
+  - {r: 1, g: 0.78, b: 0.16, a: 1}
+  - {r: 0.18, g: 0.92, b: 0.46, a: 1}
+  - {r: 0.98, g: 0.16, b: 0.24, a: 1}
+  tintBrightness: 1.25
+  glowStrength: 1.35
   floatingModel: {fileID: 4777322159855862045}
   floatHeight: 1
   floatPeriod: 2.4

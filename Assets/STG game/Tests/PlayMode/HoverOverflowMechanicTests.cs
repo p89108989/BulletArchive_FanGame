@@ -255,6 +255,9 @@ public class HoverOverflowMechanicTests
         PlayerHealth player = CreatePlayer(out PlayerStatModifiers stats);
         EnemyHealth boss = CreateBoss();
         HoverOverflowMechanic mechanic = CreateMechanic(boss, player, stats);
+        GameObject bossDet = Track(new GameObject("BossQDetonation"));
+        bossDet.SetActive(false);
+        TestUtil.SetField(mechanic, "bossDetonationPrefab", bossDet);
         int stunned = 0;
         mechanic.OnStunStarted += () => stunned++;
 
@@ -275,6 +278,12 @@ public class HoverOverflowMechanicTests
         Assert.IsFalse(mechanic.IsRunning);
         Assert.IsTrue(mechanic.IsStunned);
         Assert.AreEqual(1, stunned);
+        bool spawnedBossBlast = false;
+        foreach (GameObject go in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
+        {
+            if (go != bossDet && go.name.StartsWith("BossQDetonation")) spawnedBossBlast = true;
+        }
+        Assert.IsTrue(spawnedBossBlast, "spawns Wakamo Q explosion on Boss Wakamo on mechanic success");
         Assert.AreEqual(20, player.CurrentHealth);
         Assert.AreEqual(1.3f, stats.Damage, 0.001f);
         Assert.AreEqual(1.5f, boss.DamageMultiplier, 0.001f);

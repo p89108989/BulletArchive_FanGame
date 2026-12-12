@@ -83,7 +83,11 @@ public class PlayerOrbLauncher : MonoBehaviour
             Flight flight = flights[i];
             flight.elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(flight.elapsed / flightTime);
-            if (flight.orb != null) flight.orb.transform.position = ArcPath.Evaluate(flight.from, flight.to, arcHeight, t);
+            if (flight.orb != null)
+            {
+                flight.orb.transform.position = ArcPath.Evaluate(flight.from, flight.to, arcHeight, t);
+                flight.orb.transform.Rotate(0f, 220f * Time.deltaTime, 90f * Time.deltaTime, Space.Self);
+            }
             if (t < 1f)
             {
                 flights[i] = flight;

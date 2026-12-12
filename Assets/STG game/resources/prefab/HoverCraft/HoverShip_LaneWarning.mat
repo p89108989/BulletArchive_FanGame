@@ -8,18 +8,17 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: HoverShip_LaneWarning
-  m_Shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  m_Shader: {fileID: 4800000, guid: 05a49ce1eeb6c2142807cbc0e6cef947, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
+  m_ValidKeywords: []
+  m_InvalidKeywords:
   - _SURFACE_TYPE_TRANSPARENT
-  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
   m_CustomRenderQueue: 3000
-  stringTagMap:
-    RenderType: Transparent
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   - DepthOnly
@@ -47,14 +46,21 @@ Material:
     - _Cutoff: 0.5
     - _DstBlend: 10
     - _DstBlendAlpha: 10
+    - _PulseAmp: 0.08
     - _QueueOffset: 0
     - _SampleGI: 0
+    - _SheenScale: 0.42
+    - _SheenSpeed: 3.2
+    - _SheenStrength: 0.85
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
+    - _StripeScale: 1.8
+    - _StripeSpeed: 1.8
+    - _StripeStrength: 0.24
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.08, b: 0.04, a: 0.6}
+    - _BaseColor: {r: 1, g: 0.079999976, b: 0.04, a: 0.6}
     - _Color: {r: 1, g: 0.079999976, b: 0.04, a: 0.6}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

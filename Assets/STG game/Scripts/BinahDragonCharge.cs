@@ -197,10 +197,13 @@ public class BinahDragonCharge : MonoBehaviour
         float entry = startMargin;
         float exit = startMargin + warningLengths[index];
         float duration = LaneDuration(index);
+        float prevTravelled = 0f;
         bool hit = false;
         for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
         {
             float travelled = TravelAt(index, elapsed, out float dive);
+            float stepDistance = Mathf.Max(0f, travelled - prevTravelled);
+            prevTravelled = travelled;
             Vector3 head = laneStarts[index] + direction * travelled;
             transform.SetPositionAndRotation(head, rotation);
             bool inside = travelled > entry && travelled < exit && dive < 1f;
@@ -210,12 +213,20 @@ public class BinahDragonCharge : MonoBehaviour
             // 竄出時抬頭、潛入時低頭 (正的 X 角度 = 低頭)
             float pitch = 1f - rise > sunk ? -(1f - rise) * buriedPitch : sunk * buriedPitch;
             Swim(elapsed, Mathf.Max(1f - rise, sunk), pitch);
-            if (!hit) hit = TryHit(head, direction);
+            // 只有 Binah 真正在沙面上衝刺（未完全潛入）時才造成傷害；
+            // 有效判定長度隨潛入深度遞減，並限制在地表可見軀幹範圍（搭配 stepDistance 避免高幀步幅穿透）
+            if (!hit && inside && sunk < 0.75f)
+            {
+                float surfacedLength = Mathf.Min(bodyLength, 40f) * Mathf.Clamp01(1f - sunk);
+                float activeLength = Mathf.Min(bodyLength, Mathf.Max(surfacedLength, stepDistance));
+                hit = TryHit(head, direction, activeLength);
+            }
             UpdateWarningFills(shownAt);
             yield return null;
         }
 
         ShowCharging(false);
+        HideWarning(index);
         IsCharging = false;
     }
 
@@ -260,13 +271,13 @@ public class BinahDragonCharge : MonoBehaviour
         if (trailEffect != null) trailEffect.SetActive(visible);
     }
 
-    // 頭部到後方 bodyLength 之間、路線寬度內的玩家被撞到
-    private bool TryHit(Vector3 head, Vector3 direction)
+    // 頭部到後方 activeLength 之間、路線寬度內的玩家被撞到
+    private bool TryHit(Vector3 head, Vector3 direction, float activeLength)
     {
-        if (playerHealth == null) return false;
+        if (playerHealth == null || activeLength <= 0.01f) return false;
 
-        Vector3 tail = head - direction * bodyLength;
-        if (!LaneGeometry.Contains(tail, direction, bodyLength, laneWidth, playerHealth.transform.position)) return false;
+        Vector3 tail = head - direction * activeLength;
+        if (!LaneGeometry.Contains(tail, direction, activeLength, laneWidth, playerHealth.transform.position)) return false;
 
         int before = playerHealth.CurrentHealth;
         playerHealth.TakeDamage(damage);
@@ -354,7 +365,8 @@ public class BinahDragonCharge : MonoBehaviour
 
             laneDirections[i] = direction;
             laneStarts[i] = entry - direction * startMargin;
-            laneTravels[i] = inside + bodyLength + startMargin * 2f;
+            // 衝刺在 Binah 頭潛回對面邊緣沙裡（exit）的瞬間結束，不再多跑殘留的地底空窗與紅區判定
+            laneTravels[i] = startMargin + inside;
             warningStarts[i] = entry;
             warningLengths[i] = inside;
         }

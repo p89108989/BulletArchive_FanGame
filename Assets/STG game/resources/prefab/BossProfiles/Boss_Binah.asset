@@ -23,3 +23,4 @@ MonoBehaviour:
   playerAreaMin: {x: -104, y: -4}
   playerAreaMax: {x: 3, y: 47}
   skyPreset: 1
+  useSandArena: 1

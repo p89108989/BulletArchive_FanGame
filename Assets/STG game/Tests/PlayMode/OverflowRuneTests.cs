@@ -106,7 +106,7 @@ public class OverflowRuneTests
     }
 
     [Test]
-    public void BlueBuffRune_IgnoresBlue_BreaksFromYellow_AndDropsABuff()
+    public void BlueBuffRune_IgnoresBlue_BreaksFromYellow_WithoutDroppingGroundPickup()
     {
         OverflowRune rune = CreateRune(OverflowRune.RuneKind.Buff, AttackColor.Blue, out EnemyHealth health);
         BuffPickup dropped = null;
@@ -117,9 +117,7 @@ public class OverflowRuneTests
 
         health.TakeDamage(20, AttackColor.Yellow);
         Assert.IsTrue(rune.IsBroken);
-        Assert.IsNotNull(dropped, "a buff item drops where the rune was");
-        Assert.IsTrue(dropped.gameObject.activeSelf);
-        created.Add(dropped.gameObject);
+        Assert.IsNull(dropped, "buff runes now send a green homing orb directly to the player instead of dropping ground pickups");
     }
 
     [Test]

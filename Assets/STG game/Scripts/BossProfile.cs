@@ -26,9 +26,14 @@ public class BossProfile : ScriptableObject
     [SerializeField, Min(-1), Tooltip("Boss 戰的時段 (SkyEnvironment presets 的索引：0 白天、1 黃昏、2 黑夜)；-1 = 用 SkyEnvironment 的預設 Boss 時段")]
     private int skyPreset = -1;
 
+    [Header("Arena")]
+    [SerializeField, Tooltip("Boss 戰時是否將原場地覆蓋為沙漠沙地 (例如 Binah 被沙淹沒的場地)")]
+    private bool useSandArena;
+
     public GameObject BossPrefab => bossPrefab;
     // Boss 戰的時段索引，-1 = 沒有指定
     public int SkyPreset => skyPreset;
+    public bool UseSandArena => useSandArena;
     public string DisplayName => displayName;
     public Sprite Portrait => portrait;
     public Vector3 SpawnPosition => spawnPosition;

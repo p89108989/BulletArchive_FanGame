@@ -31,7 +31,10 @@ public class PlayerShotVolley
         public ParticleSystem trail;
     }
 
-    private const int HitBufferSize = 8;
+    private const int HitBufferSize = 32;
+    // 子彈為水平俯視射擊，判定使用垂直膠囊上下寬容度，避免高度差造成擦身漏判 (水平精準度維持 radius 不變)
+    private const float HitVerticalDown = 3.0f;
+    private const float HitVerticalUp = 4.0f;
     // 一發貫穿子彈最多記幾個打過的敵人 (超過就不再造成傷害，只是穿過去)
     private const int PierceMemory = 16;
 
@@ -79,7 +82,7 @@ public class PlayerShotVolley
     // trail = 跟著子彈頭飛的粒子 (World 空間，留下尾跡)，子彈消失時停止噴出、讓已噴出的自然淡掉
     public void Fire(Vector3 start, Vector3 direction, float speed, float range, float length, int damage, Color color,
         BulletPolarity polarity = BulletPolarity.None, bool cancelsBullets = false, float scale = 1f, Material material = null, bool pierces = false,
-        ParticleSystem trail = null)
+        ParticleSystem trail = null, float visualWidthScale = 1f)
     {
         int index = FindSlot();
         if (shots[index].active) Deactivate(ref shots[index]);
@@ -106,7 +109,7 @@ public class PlayerShotVolley
         // 尾端淡、前端亮，看起來像往前竄的光
         line.startColor = new Color(color.r, color.g, color.b, 0f);
         line.endColor = color;
-        line.widthMultiplier = baseWidth * Mathf.Max(0.01f, scale);
+        line.widthMultiplier = baseWidth * Mathf.Max(0.01f, scale * visualWidthScale);
         Material wanted = material != null ? material : shots[index].defaultMaterial;
         if (line.sharedMaterial != wanted) line.sharedMaterial = wanted;
         UpdateLine(ref shots[index]);
@@ -192,7 +195,7 @@ public class PlayerShotVolley
         hitPoint = from;
         if (distance <= 0f) return false;
 
-        int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.CapsuleCastNonAlloc(from + Vector3.down * HitVerticalDown, from + Vector3.up * HitVerticalUp, radius, direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
         float nearest = float.MaxValue;
         for (int i = 0; i < count; i++)
         {
@@ -216,7 +219,7 @@ public class PlayerShotVolley
     {
         if (distance <= 0f) return false;
 
-        int count = Physics.SphereCastNonAlloc(shot.head, shot.radius, shot.direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.CapsuleCastNonAlloc(shot.head + Vector3.down * HitVerticalDown, shot.head + Vector3.up * HitVerticalUp, shot.radius, shot.direction, hits, distance, enemyLayers, QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             EnemyHealth enemy = GetEnemy(hits[i].collider);

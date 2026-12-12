@@ -23,7 +23,9 @@ public class PlayerDetonationMark : MonoBehaviour, IChargedSkill
 
     [Header("Visuals")]
     [SerializeField, Tooltip("發動時的角色特寫 (HUD)，播完才掛印記；可留空 (立刻掛)")] private SkillCutIn cutIn;
-    [SerializeField, Tooltip("印記期間纏繞在敵人身上的紅煙 (粒子 Prefab)，可留空")] private GameObject markEffectPrefab;
+    [SerializeField, Tooltip("施放 Q 時在 Wakamo 自身位置播放的專屬水墨櫻花特效 Prefab，可留空")] private GameObject castEffectPrefab;
+    [SerializeField, Min(0.1f), Tooltip("施放特效存在多久後移除 (秒)")] private float castEffectLifetime = 2.4f;
+    [SerializeField, Tooltip("印記期間纏繞在敵人身上的櫻花花瓣 (粒子 Prefab)，可留空")] private GameObject markEffectPrefab;
     [SerializeField, Tooltip("引爆時炸開的粒子 Prefab，可留空")] private GameObject detonationEffectPrefab;
     [SerializeField, Min(0.01f), Tooltip("特效縮放 = 敵人水平半徑 × 這個值")] private float effectScalePerRadius = 0.5f;
     [SerializeField, Tooltip("特效縮放的最小 / 最大值 (小砲台也看得到、Boss 不會太誇張)")] private Vector2 effectScaleRange = new Vector2(1f, 6f);
@@ -113,6 +115,12 @@ public class PlayerDetonationMark : MonoBehaviour, IChargedSkill
         }
 
         markSound.Play();
+        if (castEffectPrefab != null)
+        {
+            GameObject castFx = Instantiate(castEffectPrefab, transform.position, transform.rotation);
+            castFx.SetActive(true);
+            Destroy(castFx, castEffectLifetime);
+        }
         detonateAt = Time.time + markDuration;
         for (int i = 0; i < candidates.Count; i++) Mark(candidates[i]);
     }

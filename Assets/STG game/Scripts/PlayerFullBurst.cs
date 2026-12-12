@@ -172,7 +172,7 @@ public class PlayerFullBurst : MonoBehaviour, IChargedSkill
         if (chargeLoop != null) chargeLoop.SetPlaying(false);
         if (beamLoop != null) beamLoop.SetPlaying(true);
         laser.SetWeaponLocked(false);
-        if (beamVisual != null) laser.BeginBeamOverride(beamVisual, beamDamagePerTick, beamTickInterval, beamOriginForward, beamOriginHeight);
+        if (beamVisual != null) laser.BeginBeamOverride(beamVisual, beamDamagePerTick, beamTickInterval, beamOriginForward, beamOriginHeight, duration);
         endTime = Time.time + duration;
         nextMissileTime = Time.time;
     }

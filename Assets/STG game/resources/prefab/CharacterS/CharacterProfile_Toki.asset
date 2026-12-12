@@ -17,6 +17,7 @@ MonoBehaviour:
   animatorController: {fileID: 9100000, guid: 324fad67fe866474c83c65c16f4f748f, type: 2}
   gripClip: {fileID: 7175325791860300603, guid: 51b19aca35c2e944d97878e151aae3fc, type: 3}
   weapon:
+    shotStyle: 2
     shotMode: 1
     shotsPerSecond: 4
     shotDamage: 3

@@ -1,15 +1,24 @@
 using UnityEngine;
 
-// 增益道具 (砲台被打掉時機率掉落，使用者 2026-12-11)：玩家碰到就從 kinds 隨機給一種 buff (攻擊 / 射速 / 移速)，
+// 增益道具 (砲台被打掉時機率掉落，使用者 2026-12-11)：生成時先從 kinds 隨機決定一種 buff
+// (攻擊＝手槍 / 射速＝拉麵 / 移速＝軍靴) 並切換顯示對應模型；玩家碰到就獲得該 buff，
 // 持續 buffDuration 秒 (已經有同一種時重新計時)。跟醫療箱、彈藥箱一樣先播綠色光柱落下 (子物件 SpawnFx)，
 // landDelay 秒後才出現、才撿得到；落地後上下浮動、自轉，掉在地上 lifetime 秒後消失。
 // buff 的倍率與 HUD 顯示都在 PlayerStatModifiers
 [RequireComponent(typeof(Collider))]
 public class BuffBox : MonoBehaviour
 {
+    [System.Serializable]
+    public struct KindModel
+    {
+        public PlayerStatKind kind;
+        public GameObject visual;
+    }
+
     [Header("Buff")]
     [SerializeField, Tooltip("隨機從這幾種裡挑一種")] private PlayerStatKind[] kinds = { PlayerStatKind.Damage, PlayerStatKind.FireRate, PlayerStatKind.MoveSpeed };
     [SerializeField, Min(0.1f), Tooltip("buff 持續幾秒")] private float buffDuration = 10f;
+    [SerializeField, Tooltip("每種 Buff 對應的模型物件（生成時只顯示抽中的那一款）")] private KindModel[] kindModels = System.Array.Empty<KindModel>();
 
     [Header("Drop")]
     [SerializeField, Min(0f), Tooltip("生成後幾秒落地 (光柱打到地面)，之前看不到也撿不到")] private float landDelay;
@@ -27,16 +36,44 @@ public class BuffBox : MonoBehaviour
 
     private float age;
     private Vector3 modelBase;
+    private PlayerStatKind chosenKind;
+    private bool hasChosenKind;
 
     public bool HasLanded => age >= landDelay;
+    public PlayerStatKind ChosenKind => chosenKind;
 
     private void Awake()
     {
         GetComponent<Collider>().isTrigger = true;
+        if (!hasChosenKind && kinds != null && kinds.Length > 0)
+        {
+            chosenKind = kinds[Random.Range(0, kinds.Length)];
+            hasChosenKind = true;
+        }
+        ApplyKindVisual();
+
         if (model == null) return;
 
         modelBase = model.localPosition;
         model.gameObject.SetActive(landDelay <= 0f);
+    }
+
+    // 指定這個道具的 Buff 種類並切換對應模型（測試或特定掉落用）
+    public void SetKind(PlayerStatKind kind)
+    {
+        chosenKind = kind;
+        hasChosenKind = true;
+        ApplyKindVisual();
+    }
+
+    private void ApplyKindVisual()
+    {
+        if (kindModels == null || kindModels.Length == 0) return;
+        for (int i = 0; i < kindModels.Length; i++)
+        {
+            if (kindModels[i].visual != null)
+                kindModels[i].visual.SetActive(kindModels[i].kind == chosenKind);
+        }
     }
 
     private void Update()
@@ -62,12 +99,17 @@ public class BuffBox : MonoBehaviour
         if (stats != null) Collect(stats);
     }
 
-    // 撿起：給一個隨機 buff 並消失；還沒落地時不撿 (回傳 false)
+    // 撿起：給予外觀對應的 buff 並消失；還沒落地時不撿 (回傳 false)
     public bool Collect(PlayerStatModifiers stats)
     {
-        if (!HasLanded || kinds.Length == 0) return false;
+        if (!HasLanded || kinds == null || kinds.Length == 0) return false;
+        if (!hasChosenKind)
+        {
+            chosenKind = kinds[Random.Range(0, kinds.Length)];
+            hasChosenKind = true;
+        }
 
-        stats.ApplyFor(kinds[Random.Range(0, kinds.Length)], true, buffDuration);
+        stats.ApplyFor(chosenKind, true, buffDuration);
         pickupSound.Play();
         if (pickupEffect != null) Instantiate(pickupEffect, transform.position, Quaternion.identity);
         Destroy(gameObject);

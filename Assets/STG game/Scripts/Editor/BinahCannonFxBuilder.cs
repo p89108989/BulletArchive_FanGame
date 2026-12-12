@@ -69,6 +69,11 @@ public static class BinahCannonFxBuilder
 
     public static GameObject BuildDunePrefab()
     {
+        return BinahVfxUpgradeBuilder.BuildAnimeDunePrefab();
+    }
+
+    public static GameObject BuildLegacyDunePrefab()
+    {
         EnsureFolder();
         GameObject root = new GameObject("Binah_Dune");
         try
@@ -137,7 +142,7 @@ public static class BinahCannonFxBuilder
         beam.transform.SetParent(root, false);
         beam.AddComponent<MeshFilter>();
         MeshRenderer renderer = beam.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = GetOrCreateColorMaterial(BeamMaterialPath, BeamColor, true);
+        renderer.sharedMaterial = AnimeBeamVfxBuilder.GetOrCreateBinahCannonConeMaterial();
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         beam.SetActive(false);
         return beam;

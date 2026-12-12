@@ -94,8 +94,8 @@ MonoBehaviour:
   polarity: 0
   visuals:
   - {fileID: 2750994698405527829}
-  blueColor: {r: 0.25, g: 0.6, b: 1, a: 0.55}
-  yellowColor: {r: 1, g: 0.8, b: 0.15, a: 0.55}
+  blueColor: {r: 0.16, g: 0.72, b: 1, a: 0.78}
+  yellowColor: {r: 1, g: 0.78, b: 0.12, a: 0.78}
   reflectedBulletPrefab: {fileID: 3744837953728060953, guid: 37a4f47aae716904da69758c432cc085, type: 3}
   reflectSpeed: 37.5
   reflectDamage: 2
@@ -358,6 +358,11 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ceef68ca5ad6c674a9236db9a921754b, type: 3}
     volume: 0.7
     minInterval: 0
+  appearDuration: 1.65
+  landingDustTime: 0.24
+  shieldAssembleTime: 0.55
+  shieldAssembleDuration: 0.72
+  landingDustPrefab: {fileID: 418133480016152699, guid: 8b9b3b6079f04734e806681ee668a1b5, type: 3}
   removeDelay: 2
   deathEffectPrefab: {fileID: 55826002631732602, guid: 175cc4d6b3690df48aaf6d56a83018eb, type: 3}
   deathEffectScale: 0.6

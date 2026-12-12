@@ -41,9 +41,13 @@ public class HoverOverflowMechanic : MonoBehaviour
     [Header("Stun")]
     [SerializeField, Min(0.1f), Tooltip("引爆失敗時 Wakamo 暈眩幾秒")] private float stunDuration = 6f;
     [SerializeField, Min(1f), Tooltip("暈眩時受到的傷害倍率")] private float stunDamageMultiplier = 1.5f;
+    [SerializeField, Tooltip("機制成功使 Boss Wakamo 暈眩時，在 Boss 身上引爆的玩家 Q 技能爆炸特效 (留空則沿用 detonationPrefab)")] private GameObject bossDetonationPrefab;
+    [SerializeField, Min(0.1f), Tooltip("Boss 身上爆炸特效的縮放倍率")] private float bossDetonationScale = 1.45f;
+    [SerializeField, Tooltip("Boss 身上爆炸特效離腳底的高度 (m)")] private float bossDetonationHeight = 5.5f;
 
     [Header("Status Effects")]
-    [SerializeField, Tooltip("打破紅符文時飛向 Wakamo 的能量球，可留空")] private HomingOrb debuffOrbPrefab;
+    [SerializeField, Tooltip("打破紅符文時飛向 Wakamo 的紅色能量球，可留空")] private HomingOrb debuffOrbPrefab;
+    [SerializeField, Tooltip("打破藍／黃／綠符文時飛向玩家的綠色能量球，可留空")] private HomingOrb buffOrbPrefab;
     [SerializeField, Tooltip("角色身上的狀態箭頭 (buff 往上飄、debuff 往下掉)，Wakamo 和玩家各掛一份，可留空")] private StatusArrows statusArrowsPrefab;
     [SerializeField, Min(0.01f), Tooltip("玩家身上狀態箭頭的大小 (Prefab 以 1.6 m 高的角色為準；場上玩家約 10 m 高，換算掉角色本身的縮放)")] private float statusArrowsScale = 6f;
     [SerializeField, Min(0.01f), Tooltip("Wakamo 身上狀態箭頭的大小 (Boss 約 16 m 高)")] private float bossArrowsScale = 10f;
@@ -268,6 +272,17 @@ public class HoverOverflowMechanic : MonoBehaviour
 
     private IEnumerator Stun()
     {
+        // 機制成功：在 Boss Wakamo 身上引爆玩家 Wakamo 的 Q 技能黑紅櫻花爆炸特效
+        GameObject stunFx = bossDetonationPrefab != null ? bossDetonationPrefab : detonationPrefab;
+        if (stunFx != null && boss != null)
+        {
+            GameObject fx = Instantiate(stunFx, boss.transform.position + Vector3.up * bossDetonationHeight, Quaternion.identity);
+            fx.transform.localScale = stunFx.transform.localScale * bossDetonationScale;
+            fx.SetActive(true);
+            Destroy(fx, 3.5f);
+        }
+        detonationSound.Play();
+
         for (int i = 0; i < storedBuffs.Count; i++) stats?.Apply(storedBuffs[i], true);
         storedBuffs.Clear();
         IsStunned = true;
@@ -362,7 +377,13 @@ public class HoverOverflowMechanic : MonoBehaviour
         if (rune.Kind == OverflowRune.RuneKind.Debuff)
         {
             DebuffStacks++;
-            LaunchDebuffOrb(rune.transform.position);
+            LaunchOrb(debuffOrbPrefab, rune.transform.position, boss != null ? boss.transform : null);
+        }
+        else if (rune.Kind == OverflowRune.RuneKind.Buff)
+        {
+            LaunchOrb(buffOrbPrefab, rune.transform.position, player != null ? player.transform : null);
+            // 符文打破改由綠色能量球飛向玩家，不生成地面道具時直接存一個隨機 Buff
+            if (pickup == null) StoreBuff((PlayerStatKind)UnityEngine.Random.Range(0, 3));
         }
         if (pickup != null)
         {
@@ -373,15 +394,15 @@ public class HoverOverflowMechanic : MonoBehaviour
         OnProgressChanged?.Invoke();
     }
 
-    // 紅符文被打破：一顆能量球從符文飛到 Wakamo 身上 (debuff 疊上去的提示)
-    private void LaunchDebuffOrb(Vector3 from)
+    // 符文被打破：一顆能量球先向外飛出再繞回撞上目標 (紅符文撞 Wakamo、三色符文綠球撞玩家)
+    private static void LaunchOrb(HomingOrb prefab, Vector3 from, Transform destination)
     {
-        if (debuffOrbPrefab == null || boss == null) return;
+        if (prefab == null || destination == null) return;
 
-        HomingOrb orb = Instantiate(debuffOrbPrefab, from, Quaternion.identity);
-        orb.name = debuffOrbPrefab.name;
+        HomingOrb orb = Instantiate(prefab, from, Quaternion.identity);
+        orb.name = prefab.name;
         orb.gameObject.SetActive(true);
-        orb.Launch(boss.transform);
+        orb.Launch(destination);
     }
 
     // 玩家：撿到道具 (還沒生效) 或身上有 buff → 上升箭頭；有 debuff → 下降箭頭。

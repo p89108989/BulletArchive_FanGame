@@ -19,7 +19,8 @@ public class HoverShipWakamoGunner : MonoBehaviour
     [SerializeField, Min(0.1f), Tooltip("動作長度 (秒)")] private float clipLength = 4.03f;
 
     [Header("Pattern")]
-    [SerializeField, Range(0f, 360f), Tooltip("前五發掃過的角度 (面向玩家為中心)")] private float sweepArc = 180f;
+    [SerializeField, Range(0f, 170f), Tooltip("前五發固定在下半場地掃過的角度 (以船正前方為中心)")] private float sweepArc = 140f;
+    [SerializeField, Range(10f, 85f), Tooltip("第六發扇形對準玩家時，距離船正前方的最大偏角 (度)，確保固定射向下半場地")] private float maxLowerHalfYaw = 72f;
     [SerializeField, Min(1), Tooltip("扇形爆裂射擊的發數")] private int fanCount = 7;
     [SerializeField, Range(0f, 180f), Tooltip("扇形的角度")] private float fanAngle = 60f;
     [SerializeField, Min(0f), Tooltip("兩發之間轉向下一發方向的速度 (度/秒)；射出那一刻直接對準")] private float turnSpeed = 720f;
@@ -90,8 +91,8 @@ public class HoverShipWakamoGunner : MonoBehaviour
         IsRunning = true;
         shooter.SetTarget(target);
         Transform aimAt = target != null ? target.transform : null;
-        // 掃射的中心 = 開始時玩家的方向 (整段鎖住，玩家看得出掃過去的路線)
-        Vector3 sweepCenter = ToTarget(aimAt);
+        // 掃射中心固定朝向船正前方 (下半場地)，避免依玩家偏側位置掃到上半場地或船身後方
+        Vector3 sweepCenter = LowerHalfForward();
         bool hasState = layerIndex >= 0 && animator.HasState(layerIndex, stateHash);
         if (hasState) animator.CrossFadeInFixedTime(stateHash, blendTime, layerIndex, 0f);
 
@@ -186,11 +187,23 @@ public class HoverShipWakamoGunner : MonoBehaviour
         shooter.Fire(origin, direction);
     }
 
+    private Vector3 LowerHalfForward()
+    {
+        Vector3 fwd = transform.forward;
+        fwd.y = 0f;
+        return fwd.sqrMagnitude > 0.0001f ? fwd.normalized : Vector3.forward;
+    }
+
     private Vector3 ToTarget(Transform aimAt)
     {
-        Vector3 toTarget = aimAt != null ? aimAt.position - MuzzlePosition : transform.forward;
+        Vector3 fwd = LowerHalfForward();
+        Vector3 toTarget = aimAt != null ? aimAt.position - MuzzlePosition : fwd;
         toTarget.y = 0f;
-        return toTarget.sqrMagnitude > 0.0001f ? toTarget : transform.forward;
+        if (toTarget.sqrMagnitude <= 0.0001f) return fwd;
+
+        float yawFromForward = Vector3.SignedAngle(fwd, toTarget.normalized, Vector3.up);
+        float clampedYaw = Mathf.Clamp(yawFromForward, -maxLowerHalfYaw, maxLowerHalfYaw);
+        return Quaternion.Euler(0f, clampedYaw, 0f) * fwd;
     }
 
     // 目標朝向 = 相對船正前方的角度 (instant = 直接對準，否則依 turnSpeed 慢慢轉)

@@ -84,16 +84,19 @@ public static class ArisuFxBuilder
         }
     }
 
-    // Q 光束：藍色卡通光管，不加波動 (靜止的光管，粗細展開後就維持)
+    // Q 光束：委派給 AnimeBeamVfxBuilder 建立鋼彈風格 HDR 多層光束砲
     public static GameObject BuildBeam()
     {
-        Material beam = ToonBeamMaterials.GetOrCreate("Arisu_FullBurstBeam", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ);
-        Material ball = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
-        return PerorozillaBeamBuilder.BuildToonBeam(BeamPath, beam, ball, BeamWidth, 1f, BeamBallDiameter).gameObject;
+        return AnimeBeamVfxBuilder.BuildArisuBeam().gameObject;
     }
 
-    // 噴射火焰：沿 +Z 的藍色卡通圓錐 (長 1、底半徑 0.5)，掛在噴口節點底下，ThrusterFlames 依技能縮放
+    // 噴射火焰：委派給 ShieldAndThrusterVfxBuilder 建立鋼彈式白青電漿噴射尾焰
     public static GameObject BuildFlame()
+    {
+        return ShieldAndThrusterVfxBuilder.BuildArisuThrusterFlame();
+    }
+
+    public static GameObject BuildLegacyFlame()
     {
         GameObject root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(FlamePath));
         try

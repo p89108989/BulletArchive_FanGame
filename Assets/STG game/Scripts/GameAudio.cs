@@ -83,6 +83,28 @@ public class GameAudio : MonoBehaviour
     // 目前 (最後一次) 播放的角色語音
     public static AudioClip CurrentVoice => instance != null ? instance.voiceSource.clip : null;
 
+    // 角色語音是否正在播放中 (供 CharacterMouthController 即時對嘴動畫使用)
+    public static bool IsVoicePlaying => instance != null && instance.voiceSource != null && instance.voiceSource.isPlaying;
+
+    private static readonly float[] VoiceSampleBuffer = new float[64];
+
+    // 取目前播放中語音的即時音量振幅 (0~1，已對語音音量正規化，即使把語音調小依然能正常對嘴)
+    public static float GetVoiceLoudness()
+    {
+        if (!IsVoicePlaying) return 0f;
+
+        instance.voiceSource.GetOutputData(VoiceSampleBuffer, 0);
+        float sumSq = 0f;
+        for (int i = 0; i < VoiceSampleBuffer.Length; i++)
+        {
+            float s = VoiceSampleBuffer[i];
+            sumSq += s * s;
+        }
+        float rms = Mathf.Sqrt(sumSq / VoiceSampleBuffer.Length);
+        float norm = Mathf.Max(0.15f, instance.voiceSource.volume);
+        return Mathf.Clamp01(rms / norm * 2.6f);
+    }
+
     private static GameAudio Instance()
     {
         if (instance == null) new GameObject("GameAudio").AddComponent<GameAudio>();

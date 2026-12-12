@@ -8,18 +8,17 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: AreaStrike_Ring
-  m_Shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  m_Shader: {fileID: 4800000, guid: 05a49ce1eeb6c2142807cbc0e6cef947, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
+  m_ValidKeywords: []
+  m_InvalidKeywords:
   - _SURFACE_TYPE_TRANSPARENT
-  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 1
   m_CustomRenderQueue: 3000
-  stringTagMap:
-    RenderType: Transparent
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   - DepthOnly
@@ -47,14 +46,21 @@ Material:
     - _Cutoff: 0.5
     - _DstBlend: 10
     - _DstBlendAlpha: 10
+    - _PulseAmp: 0.06
     - _QueueOffset: 0
     - _SampleGI: 0
+    - _SheenScale: 0.55
+    - _SheenSpeed: 3.6
+    - _SheenStrength: 0.95
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
+    - _StripeScale: 1
+    - _StripeSpeed: 1.8
+    - _StripeStrength: 0
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 2, g: 0.15, b: 0.1, a: 1}
+    - _BaseColor: {r: 2, g: 0.14999998, b: 0.09999997, a: 1}
     - _Color: {r: 2, g: 0.14999998, b: 0.09999997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -94,6 +94,36 @@ public class HoverShipWakamoGunnerTests
         Assert.Less(player.CurrentHealth, 30, "the fan in the player's direction hits");
     }
 
+    // 使用者 2026-12-12：即使玩家站在最側邊，氣墊船上 Wakamo 的六連射掃射仍固定在下半場地 (不往船後方掃)
+    [UnityTest]
+    public IEnumerator Gunner_SixShotSweep_StaysStrictlyInLowerHalf_EvenWhenPlayerIsAtTheFarSide()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(-90f, 0.31f, 5f));
+        HoverShipWakamoGunner gunner = CreateGunner(out BossLineShooter shooter);
+
+        bool done = false;
+        var directions = new List<Vector3>();
+        gunner.StartCoroutine(Run(gunner.Attack(player), () => done = true));
+        int seen = 0;
+        float deadline = Time.time + 3f;
+        while (!done && Time.time < deadline)
+        {
+            if (shooter.ShotsFired > seen)
+            {
+                seen = shooter.ShotsFired;
+                directions.Add(shooter.LastDirection);
+            }
+            yield return null;
+        }
+
+        Assert.IsTrue(done);
+        Assert.Greater(directions.Count, 0);
+        foreach (Vector3 dir in directions)
+        {
+            Assert.Greater(dir.z, 0f, "every shot fires forward into the lower half (+Z), never backward");
+        }
+    }
+
     // 迫擊砲普攻時 Wakamo 同時開槍；開完槍才收砲，下一招不會蓋掉她的動作
     [UnityTest]
     public IEnumerator Brain_NormalAttack_WakamoShootsToo()

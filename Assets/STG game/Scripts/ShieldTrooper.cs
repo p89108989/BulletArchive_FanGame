@@ -33,6 +33,13 @@ public class ShieldTrooper : MonoBehaviour
     [SerializeField, Min(0), Tooltip("扇形內的玩家扣多少血")] private int damage = 2;
     [SerializeField, Tooltip("開火的聲音")] private SoundEffect fireSound = new SoundEffect();
 
+    [Header("Appear")]
+    [SerializeField, Min(0f), Tooltip("空降英雄式落地演出時間 (秒)，期間暫停移動與攻擊")] private float appearDuration = 1.65f;
+    [SerializeField, Min(0f), Tooltip("落地瞬間揚塵衝擊波的時間點 (秒)")] private float landingDustTime = 0.24f;
+    [SerializeField, Min(0f), Tooltip("起身舉盾時啟動六邊形能量盾組裝的時間點 (秒)")] private float shieldAssembleTime = 0.55f;
+    [SerializeField, Min(0.05f), Tooltip("六邊形能量盾組裝展開秒數")] private float shieldAssembleDuration = 0.72f;
+    [SerializeField, Tooltip("英雄落地瞬間生成的揚塵衝擊波特效，可留空")] private GameObject landingDustPrefab;
+
     [Header("Death")]
     [SerializeField, Min(0f), Tooltip("倒下後幾秒移除")] private float removeDelay = 2f;
     [SerializeField, Tooltip("倒下時的爆炸特效 Prefab，可留空")] private GameObject deathEffectPrefab;
@@ -42,6 +49,7 @@ public class ShieldTrooper : MonoBehaviour
     private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     private static readonly int AttackHash = Animator.StringToHash("Attack");
     private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
+    private static readonly int AppearHash = Animator.StringToHash("Appear");
 
     private EnemyHealth health;
     private Transform player;
@@ -54,6 +62,7 @@ public class ShieldTrooper : MonoBehaviour
     // 繞圈方向 (+1 逆時針 / -1 順時針，由上往下看)
     public float OrbitSign => orbitSign;
     public bool IsWarning { get; private set; }
+    public bool IsAppearing { get; private set; }
 
     private void Awake()
     {
@@ -84,12 +93,59 @@ public class ShieldTrooper : MonoBehaviour
         health.OnDied -= HandleDied;
         StopAllCoroutines();
         IsWarning = false;
+        IsAppearing = false;
         if (coneWarning != null) coneWarning.Hide();
+    }
+
+    // 場上正式生成時呼叫：播放「空中急墜 → 落地緩衝 → 起身組裝六邊形能量盾」英雄式登場演出
+    public void PlayAppear()
+    {
+        if (!isActiveAndEnabled || appearDuration <= 0f) return;
+        StartCoroutine(AppearRoutine());
+    }
+
+    private IEnumerator AppearRoutine()
+    {
+        IsAppearing = true;
+        SetMoving(false);
+        if (animator != null && animator.isActiveAndEnabled)
+        {
+            if (holdShieldLayer > 0 && holdShieldLayer < animator.layerCount) animator.SetLayerWeight(holdShieldLayer, 0f);
+            animator.SetTrigger(AppearHash);
+        }
+        if (shield != null) shield.SetHiddenForAppear();
+
+        float elapsed = 0f;
+        bool dustSpawned = false;
+        bool assembled = false;
+        while (elapsed < appearDuration && !health.IsDead)
+        {
+            elapsed += Time.deltaTime;
+            if (!dustSpawned && elapsed >= landingDustTime)
+            {
+                dustSpawned = true;
+                if (landingDustPrefab != null)
+                {
+                    GameObject fx = Instantiate(landingDustPrefab, transform.position, Quaternion.identity);
+                    fx.SetActive(true);
+                    Destroy(fx, 3f);
+                }
+            }
+            if (!assembled && elapsed >= shieldAssembleTime)
+            {
+                assembled = true;
+                if (shield != null && !shield.IsBroken) shield.PlayAssemble(shieldAssembleDuration);
+            }
+            yield return null;
+        }
+
+        if (!assembled && shield != null && !shield.IsBroken) shield.PlayAssemble(shieldAssembleDuration);
+        IsAppearing = false;
     }
 
     private void Update()
     {
-        if (health.IsDead || player == null || IsWarning)
+        if (health.IsDead || player == null || IsWarning || IsAppearing)
         {
             SetMoving(false);
             return;
@@ -148,7 +204,7 @@ public class ShieldTrooper : MonoBehaviour
         while (true)
         {
             yield return interval;
-            if (health.IsDead || player == null || EnemyCeasefire.Active) continue;
+            if (health.IsDead || player == null || IsAppearing || EnemyCeasefire.Active) continue;
 
             yield return Attack();
         }

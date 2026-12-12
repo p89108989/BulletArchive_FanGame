@@ -33,6 +33,7 @@ Transform:
   m_Children:
   - {fileID: 2941491572075925692}
   - {fileID: 3743581030266701862}
+  - {fileID: 7557217410953296642}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!135 &6300715469820590642
@@ -75,7 +76,93 @@ MonoBehaviour:
   bobPeriod: 1.6
   spinSpeed: 60
   lifetime: 20
-  pickupEffect: {fileID: 0}
+  pickupEffect: {fileID: 5988815537679924286, guid: 77d7382cd83f1d840afeae18a75864c6, type: 3}
+--- !u!1 &4357888676159320958
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7557217410953296642}
+  - component: {fileID: 7563083638146875804}
+  - component: {fileID: 1681134405523583894}
+  m_Layer: 0
+  m_Name: GroundGlow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7557217410953296642
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4357888676159320958}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.15, z: 0}
+  m_LocalScale: {x: 7, y: 7, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1353246073606794613}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7563083638146875804
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4357888676159320958}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &1681134405523583894
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4357888676159320958}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: b8ae18f597f43e44a99fe4392db758d2, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5241866607549943207
 GameObject:
   m_ObjectHideFlags: 0
@@ -263,23 +350,23 @@ MonoBehaviour:
     erodeStart: 1
     flatOnGround: 0
   - material: {fileID: 2100000, guid: 209fa7b00ab776f47aa59cdcc5f1347c, type: 2}
-    colorA: {r: 1, g: 1, b: 1, a: 1}
-    colorB: {r: 1, g: 1, b: 1, a: 1}
-    count: 8
+    colorA: {r: 0.94, g: 0.99, b: 1, a: 0.94}
+    colorB: {r: 0.82, g: 0.95, b: 1, a: 0.9}
+    count: 12
     delay: 0.18
-    lifetime: 1.4
-    startRadius: {x: 2.5, y: 4}
-    startHeight: 1.5
-    outwardSpeed: {x: 4, y: 7}
-    upwardSpeed: {x: 1, y: 3}
+    lifetime: 1.05
+    startRadius: {x: 1.4, y: 2.8}
+    startHeight: 1.1
+    outwardSpeed: {x: 7.5, y: 13.5}
+    upwardSpeed: {x: 1.8, y: 4.6}
     gravity: 0
-    drag: 3
-    startSize: {x: 3.2, y: 4.4}
-    endScale: 1.35
-    popTime: 0.12
-    spinSpeed: 20
-    fadeStart: 0.85
-    erodeStart: 0.35
+    drag: 4.2
+    startSize: {x: 3, y: 5.2}
+    endScale: 1.48
+    popTime: 0.05
+    spinSpeed: 38
+    fadeStart: 0.72
+    erodeStart: 0.24
     flatOnGround: 0
   finish: 0
   playbackSpeed: 0.5

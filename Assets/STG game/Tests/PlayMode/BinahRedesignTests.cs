@@ -490,6 +490,39 @@ public class BinahRedesignTests
         yield return WaitUntil(() => done, 10f);
     }
 
+    // 使用者 2026-12-12：Binah 龍車潛入地底後，紅區應立刻收起，玩家走進紅區不再受到殘留傷害
+    [UnityTest]
+    public IEnumerator DragonCharge_OnceSubmerged_WarningHidesAndWalkingIntoLaneDealsNoDamage()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(-500f, 0f, -500f)); // 先站在場外避開衝刺
+        GameObject boss = Track(new GameObject("Binah"));
+        BinahDragonCharge charge = CreateStagedCharge(boss, out Renderer body, out Transform[] warnings, out _);
+        TestUtil.SetField(charge, "playerHealth", player);
+        TestUtil.SetField(charge, "chargeSpeed", 150f);
+        TestUtil.SetField(charge, "bodyLength", 110f);
+        TestUtil.SetField(charge, "diveDuration", 0.3f);
+        TestUtil.SetField(charge, "chargeGap", 0.25f);
+        charge.PlanLanes();
+
+        bool done = false;
+        boss.GetComponent<MonoBehaviour>().StartCoroutine(RunAndFlag(charge, () => done = true));
+        yield return WaitUntil(() => charge.IsCharging && body.enabled, 10f);
+
+        // 等第一條衝刺潛下去隱藏模型
+        yield return WaitUntil(() => !body.enabled, 10f);
+
+        // 立刻把玩家移回第一條路線中央（模擬玩家看到 Binah 潛下去就走回紅區）
+        Vector3 midLane0 = charge.GetLaneStart(0) + charge.GetLaneDirection(0) * 55f;
+        player.transform.position = midLane0;
+        int hpBefore = player.CurrentHealth;
+        yield return null;
+        yield return null;
+
+        Assert.IsFalse(warnings[0].gameObject.activeSelf, "red warning clears immediately once Binah submerges");
+        Assert.AreEqual(hpBefore, player.CurrentHealth, "no ghost damage after Binah already submerged");
+        yield return WaitUntil(() => done, 10f);
+    }
+
     // Move_Ing 很短，衝刺時一直重播看起來像抽筋 (使用者 2026-12-09)：衝刺時把動畫定格，改用程式做緩慢的游動擺動
     [UnityTest]
     public IEnumerator DragonCharge_FreezesTheShortLoop_AndSwimsSmoothlyInstead()

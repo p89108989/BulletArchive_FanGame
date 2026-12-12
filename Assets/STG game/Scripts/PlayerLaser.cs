@@ -39,6 +39,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     [SerializeField, Min(1), Tooltip("每發的傷害")] private int shotDamage = 1;
     [SerializeField, Min(0.1f), Tooltip("子彈粗細與命中判定的倍率")] private float shotScale = 1f;
     [SerializeField, Tooltip("一般子彈的材質，留空用子彈 Prefab 原本的 (角色設定檔會覆蓋)")] private Material shotMaterial;
+    [SerializeField, Tooltip("各武器專屬火光細線材質 (依 PlayerShotStyle 索引：1=Rio手槍, 2=Toki步槍, 3=Arisu光束步槍, 4=Wakamo狙擊)")] private Material[] styleMaterials = System.Array.Empty<Material>();
     [SerializeField, Tooltip("藍色極性的子彈顏色 (偏白的淡藍，和敵方子彈區分)")] private Color blueColor = new Color(0.5f, 0.6f, 1f, 1f);
     [SerializeField, Tooltip("黃色極性的子彈顏色 (偏白的淡黃，和敵方子彈區分)")] private Color yellowColor = new Color(1f, 0.93f, 0.55f, 1f);
 
@@ -100,9 +101,13 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
     private int overrideDamagePerTick;
     private float overrideTickInterval;
     private float overrideBeamTime;
+    private float overrideBeamDuration;
     private bool overrideBeamShowing;
     private float overrideOriginForward;
     private float overrideOriginHeight;
+    private PlayerShotStyle shotStyle = PlayerShotStyle.Default;
+    private float defaultShotLength;
+    private bool hasDefaultShotLength;
 
     public bool IsFiring => isFiring;
     // 目前是一組一組射 (三連射角色、F 大招沒開)：動畫每組播一次三連射，不播循環射擊
@@ -208,12 +213,18 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
     public void ApplyWeapon(CharacterWeaponStats stats)
     {
+        if (!hasDefaultShotLength)
+        {
+            defaultShotLength = shotLength;
+            hasDefaultShotLength = true;
+        }
+        shotStyle = stats.shotStyle;
         shotMode = stats.shotMode;
         shotsPerSecond = Mathf.Max(0.1f, stats.shotsPerSecond);
         shotDamage = Mathf.Max(1, stats.shotDamage);
         shotScale = stats.shotScale > 0f ? stats.shotScale : 1f;
         shotMaterial = stats.shotMaterial;
-        if (stats.shotLength > 0f) shotLength = stats.shotLength;
+        shotLength = stats.shotLength > 0f ? stats.shotLength : StyleShotLength(shotStyle, defaultShotLength);
         volleyCount = Mathf.Max(1, stats.volleyCount);
         volleyShotInterval = Mathf.Max(0.01f, stats.volleyShotInterval);
         volleyCooldown = Mathf.Max(0f, stats.volleyCooldown);
@@ -246,13 +257,14 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
     // 攻擊換成卡通光束 (Arisu 的 Q)：不用按，從角色正前方 (originForward、originHeight) 往面向照射，
     // 每 tickInterval 秒對最近的敵人造成傷害、消藍黃彈；F 不能用 (能量球模式中的直接結束)
-    public void BeginBeamOverride(BossBeamVisual visual, int damagePerTick, float tickInterval, float originForward, float originHeight)
+    public void BeginBeamOverride(BossBeamVisual visual, int damagePerTick, float tickInterval, float originForward, float originHeight, float totalDuration = 0f)
     {
         overrideBeam = visual;
         overrideOriginForward = originForward;
         overrideOriginHeight = originHeight;
         overrideDamagePerTick = Mathf.Max(1, damagePerTick);
         overrideTickInterval = Mathf.Max(0.01f, tickInterval);
+        overrideBeamDuration = Mathf.Max(0f, totalDuration);
         tickTimer = 0f;
         burstUntil = 0f;
         orbsRemaining = 0;
@@ -321,6 +333,13 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
             activeMuzzle = armorMuzzles[armorMuzzleIndex % armorMuzzles.Length];
             if (activeMuzzle != null) origin = new Vector3(activeMuzzle.position.x, transform.position.y + originHeight, activeMuzzle.position.z);
         }
+        else if (activeMuzzle != null)
+        {
+            // Wakamo 等角色在後座力舉槍動畫時，槍口 (fire_01) 高度會升至 8~14 m 超過敵人碰撞體頂部：
+            // 水平位置保留槍口，高度上限壓在射擊平面 (originHeight)，避免子彈從敵人頭頂飛過打不到！
+            float maxShotY = transform.position.y + originHeight;
+            if (origin.y > maxShotY) origin.y = maxShotY;
+        }
 
         Vector3 direction = GetAimDirection(origin);
         AimDirection = direction;
@@ -376,7 +395,7 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         }
     }
 
-    // 能量球：每 LaunchInterval 秒射一顆，落點 = 游標指的地面 (夾在射程範圍內)；最後一顆射出就結束大招
+    // 能量球：每 LaunchInterval 秒射一顆，落點 = 游標指的敵人中心或地面 (夾在射程範圍內)；最後一顆射出就結束大招
     private void FireOrb(Vector3 origin, Vector3 direction)
     {
         HideBeam();
@@ -384,26 +403,37 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
 
         Vector3 ground = new Vector3(transform.position.x, transform.position.y, transform.position.z);
         Vector2 limits = orbLauncher.RangeLimits;
-        float distance = Mathf.Clamp(AimDistance(origin, limits.y), limits.x, limits.y);
-        orbLauncher.Launch(origin, ground + direction * distance);
+        Vector3 target = AimOrbTarget(origin, ground, direction, limits);
+        orbLauncher.Launch(origin, target);
         orbsRemaining--;
         nextShotTime = Time.time + orbLauncher.LaunchInterval;
     }
 
-    // 游標指到的點離射擊起點的水平距離；沒有相機或滑鼠時用 fallback
-    private float AimDistance(Vector3 origin, float fallback)
+    // 游標指到的落點：若游標正指著敵人或 Boss，直接精準鎖定該敵人水平中心 (消除俯視角視差落偏!)；否則用與 GetAimDirection 相同的射擊高度平面
+    private Vector3 AimOrbTarget(Vector3 origin, Vector3 ground, Vector3 fallbackDirection, Vector2 limits)
     {
         Camera cam = GetActiveCamera();
         Mouse mouse = Mouse.current;
-        if (cam == null || mouse == null) return fallback * 0.5f;
+        if (cam == null || mouse == null) return ground + fallbackDirection * Mathf.Clamp(limits.y * 0.5f, limits.x, limits.y);
 
         Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
-        Plane ground = new Plane(Vector3.up, transform.position);
-        if (!ground.Raycast(ray, out float enter)) return fallback * 0.5f;
+        if (Physics.Raycast(ray, out RaycastHit enemyHit, 260f, enemyLayers, QueryTriggerInteraction.Collide))
+        {
+            Vector3 toEnemy = enemyHit.collider.bounds.center - ground;
+            toEnemy.y = 0f;
+            float dist = toEnemy.magnitude;
+            Vector3 dir = dist > 0.01f ? toEnemy / dist : fallbackDirection;
+            return ground + dir * Mathf.Clamp(dist, limits.x, limits.y);
+        }
 
-        Vector3 offset = ray.GetPoint(enter) - origin;
+        Plane aimPlane = new Plane(Vector3.up, origin);
+        if (!aimPlane.Raycast(ray, out float enter)) return ground + fallbackDirection * Mathf.Clamp(limits.y * 0.5f, limits.x, limits.y);
+
+        Vector3 offset = ray.GetPoint(enter) - ground;
         offset.y = 0f;
-        return offset.magnitude;
+        float planeDist = offset.magnitude;
+        Vector3 planeDir = planeDist > 0.01f ? offset / planeDist : fallbackDirection;
+        return ground + planeDir * Mathf.Clamp(planeDist, limits.x, limits.y);
     }
 
     // 光束沿角色面向照射 (光束跟著身體轉，不會和姿勢對不上)；按住射擊時讓角色轉向游標，放開就回到移動方向
@@ -435,7 +465,12 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         float length = beamTracer.Trace(start, direction, BulletPolarity.None, out EnemyHealth target);
         overrideBeamTime = overrideBeamShowing ? overrideBeamTime + Time.deltaTime : 0f;
         overrideBeamShowing = true;
-        overrideBeam.SetBeam(start, start + direction * length, Mathf.Clamp01(overrideBeamTime / OverrideBeamGrowTime));
+        float grow = Mathf.Clamp01(overrideBeamTime / OverrideBeamGrowTime);
+        // 結尾前快速收束成細雷射線 (鋼彈光束砲的經典收尾感)
+        float fade = overrideBeamDuration > 0f
+            ? Mathf.Clamp01((overrideBeamDuration - overrideBeamTime) / OverrideBeamFadeTime)
+            : 1f;
+        overrideBeam.SetBeam(start, start + direction * length, Mathf.Min(grow, fade));
 
         tickTimer -= Time.deltaTime;
         if (target != null && tickTimer <= 0f)
@@ -445,7 +480,8 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         }
     }
 
-    private const float OverrideBeamGrowTime = 0.1f;
+    private const float OverrideBeamGrowTime = 0.08f;
+    private const float OverrideBeamFadeTime = 0.22f;
 
     private void HideOverrideBeam()
     {
@@ -538,11 +574,42 @@ public class PlayerLaser : MonoBehaviour, ICombatPhaseListener, IAimSource
         Material materialOverride = null,
         ParticleSystem trail = null)
     {
-        // 角色的子彈材質只套在一般 (藍 / 黃) 子彈；綠色消彈子彈維持原本加亮的光 (除非另外指定)
-        Material material = materialOverride != null ? materialOverride : cancelsBullets ? null : shotMaterial;
-        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, ScaledDamage(damage), color, polarity, cancelsBullets, shotScale, material, pierces, trail);
+        // 優先順序：顯式 materialOverride → 角色自訂 shotMaterial (非消彈) → 依武器風格的專屬火光細線材質 (styleMaterials)
+        Material styleMat = GetStyleMaterial();
+        Material material = materialOverride != null ? materialOverride : (!cancelsBullets && shotMaterial != null) ? shotMaterial : styleMat;
+        volley.Fire(start, direction, shotSpeed, maxRange, shotLength, ScaledDamage(damage), color, polarity, cancelsBullets, shotScale, material, pierces, trail, StyleWidthMultiplier(shotStyle));
         LastShotKind = kind;
         OnShotFired?.Invoke();
+    }
+
+    private Material GetStyleMaterial()
+    {
+        int idx = (int)shotStyle;
+        return idx > 0 && styleMaterials != null && idx < styleMaterials.Length ? styleMaterials[idx] : null;
+    }
+
+    private static float StyleShotLength(PlayerShotStyle style, float fallback)
+    {
+        switch (style)
+        {
+            case PlayerShotStyle.Handgun: return 7.5f;
+            case PlayerShotStyle.AssaultRifle: return 8.8f;
+            case PlayerShotStyle.BeamRifle: return 10.5f;
+            case PlayerShotStyle.SniperPiercing: return 11.0f;
+            default: return fallback;
+        }
+    }
+
+    private static float StyleWidthMultiplier(PlayerShotStyle style)
+    {
+        switch (style)
+        {
+            case PlayerShotStyle.Handgun: return 0.82f;
+            case PlayerShotStyle.AssaultRifle: return 1.05f;
+            case PlayerShotStyle.BeamRifle: return 0.62f;
+            case PlayerShotStyle.SniperPiercing: return 0.84f;
+            default: return 1f;
+        }
     }
 
     private bool WasFirePressedThisFrame()

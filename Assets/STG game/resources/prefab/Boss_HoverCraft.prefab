@@ -422,7 +422,11 @@ MonoBehaviour:
     minInterval: 0
   stunDuration: 6
   stunDamageMultiplier: 1.5
+  bossDetonationPrefab: {fileID: 4550555672009059177, guid: 3454baa63e553904b80dbbe4f36fc4d9, type: 3}
+  bossDetonationScale: 1.45
+  bossDetonationHeight: 5.5
   debuffOrbPrefab: {fileID: 80047462067194169, guid: 71c37dce5a7f2db48ab73147d39f56ff, type: 3}
+  buffOrbPrefab: {fileID: 7423150911368317965, guid: c0cf5e3967881d944b332a11f9d566d1, type: 3}
   statusArrowsPrefab: {fileID: 6285068208414711065, guid: aee0111acafad364c8ea2078c44c9b41, type: 3}
   statusArrowsScale: 6
   bossArrowsScale: 10

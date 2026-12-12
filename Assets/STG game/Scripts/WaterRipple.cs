@@ -14,6 +14,8 @@ public class WaterRipple : MonoBehaviour
     [SerializeField, Tooltip("要淡出的外觀")] private Renderer[] renderers = Array.Empty<Renderer>();
     [SerializeField, Tooltip("材質的顏色屬性 (淡出改它的透明度)")] private string colorProperty = "_BaseColor";
     [SerializeField, Range(0f, 1f), Tooltip("擴散到這個進度後開始淡出")] private float fadeStart = 0.6f;
+    [SerializeField, Tooltip("落地瞬間噴濺的粉色水花粒子，可留空")] private ParticleSystem splashParticles;
+    [SerializeField, Tooltip("水波縮放時保持 Y=1 (供 3D 粉色立體水牆使用，不隨半徑拉高)")] private bool keepUniformHeight = true;
 
     private MaterialPropertyBlock block;
     private Color[] baseColors = Array.Empty<Color>();
@@ -56,6 +58,11 @@ public class WaterRipple : MonoBehaviour
         hasHit = false;
         transform.position = rippleCenter;
         IsExpanding = true;
+        if (splashParticles != null)
+        {
+            splashParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            splashParticles.Play(true);
+        }
         Apply(0f);
     }
 
@@ -92,7 +99,11 @@ public class WaterRipple : MonoBehaviour
 
     private void Apply(float progress)
     {
-        if (ring != null) ring.localScale = Vector3.one * Mathf.Max(0.01f, radius * 2f * progress);
+        if (ring != null)
+        {
+            float diameter = Mathf.Max(0.01f, radius * 2f * progress);
+            ring.localScale = keepUniformHeight ? new Vector3(diameter, 1f, diameter) : Vector3.one * diameter;
+        }
 
         float alpha = progress <= fadeStart ? 1f : 1f - Mathf.InverseLerp(fadeStart, 1f, progress);
         for (int i = 0; i < renderers.Length; i++)

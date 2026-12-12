@@ -401,6 +401,19 @@ public class HoverShipBuildTests
         Assert.IsNotNull(net);
         Assert.IsNotNull(new SerializedObject(net).FindProperty("lineMaterial").objectReferenceValue);
         Assert.AreEqual(5f, new SerializedObject(net).FindProperty("duration").floatValue, "5 seconds, same as the old fields");
+
+        // 砲台蓄力特效 (含所有子粒子) 不可自動播放，只在 Exs_01 施放時開啟
+        SerializedProperty charges = orbs.FindProperty("chargeEffects");
+        Assert.Greater(charges.arraySize, 0);
+        for (int i = 0; i < charges.arraySize; i++)
+        {
+            ParticleSystem chargeRoot = (ParticleSystem)charges.GetArrayElementAtIndex(i).objectReferenceValue;
+            Assert.IsNotNull(chargeRoot);
+            foreach (ParticleSystem ps in chargeRoot.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                Assert.IsFalse(ps.main.playOnAwake, ps.name + " must not play during Idle or Normal Attack");
+            }
+        }
     }
 
     // 2026-12-11：轟炸飛彈維持 14 m；第九輪的巨大飛彈是 missile02 再放大 5 倍 (70 m)

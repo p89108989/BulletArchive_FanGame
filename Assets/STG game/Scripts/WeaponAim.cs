@@ -33,6 +33,11 @@ public class WeaponAim : MonoBehaviour
     private Quaternion modelBase;
     private Vector3 gripPosition;
     private Quaternion gripRotation = Quaternion.identity;
+    // 基準握槍姿勢下，槍骨在父骨座標的位置／旋轉與局部槍管方向：
+    // 用來保留動畫本身的抬槍後坐力與拉栓動作 (例如 Wakamo 射擊後抬槍 50~70 度)，同時仍讓槍穩穩跟著扶正後的手！
+    private Vector3 capturedWeaponLocalPos;
+    private Quaternion capturedWeaponLocalRot = Quaternion.identity;
+    private Vector3 capturedBarrelLocal = Vector3.forward;
     // 握槍姿勢裡「模型的正上方」在骨盆座標的方向：執行時骨盆歪多少，上半身就反向扶回多少
     private Vector3 pelvisUp = Vector3.up;
     private float yawOffset;
@@ -73,6 +78,13 @@ public class WeaponAim : MonoBehaviour
         if (gripClip != null) gripClip.SampleAnimation(gripSampleRoot != null ? gripSampleRoot : gameObject, gripClipTime);
         gripPosition = hand.InverseTransformPoint(weapon.position);
         gripRotation = Quaternion.Inverse(hand.rotation) * weapon.rotation;
+        capturedWeaponLocalPos = weapon.localPosition;
+        capturedWeaponLocalRot = weapon.localRotation;
+        if (muzzle != null)
+        {
+            Vector3 localBarrel = weapon.InverseTransformPoint(muzzle.position);
+            capturedBarrelLocal = localBarrel.sqrMagnitude > 1e-8f ? localBarrel.normalized : Vector3.forward;
+        }
         if (spine != null && spine.parent != null && model != null) pelvisUp = Quaternion.Inverse(spine.parent.rotation) * model.up;
     }
 
@@ -84,15 +96,20 @@ public class WeaponAim : MonoBehaviour
         weight = Mathf.MoveTowards(weight, aiming ? 1f : 0f, blendSpeed * Time.deltaTime);
         if (!aiming && weight <= 0f && Mathf.Approximately(yawOffset, 0f)) return;
 
+        // 先記下本幀動畫算出來的槍枝原始局部姿勢，避免兩次呼叫 Grip() 彼此疊加吃掉抬槍後坐力
+        Vector3 animWeaponLocalPos = weapon.localPosition;
+        Quaternion animWeaponLocalRot = weapon.localRotation;
+
         // 只做一次：扶正量是相對於模型算的，之後模型轉向不影響
         StraightenUpperBody();
         ApplyModelYaw();
-        Grip();
+        Grip(animWeaponLocalPos, animWeaponLocalRot);
 
         float target = 0f;
         if (aiming)
         {
-            Vector3 barrel = Flatten(muzzle.position - weapon.position);
+            // 用基準握槍方向算水平瞄準角，避免 Wakamo 抬槍後坐力 (50~70 度仰角) 期間槍口縮短導致角色偏轉
+            Vector3 barrel = Flatten((hand.rotation * gripRotation) * capturedBarrelLocal);
             Vector3 wanted = Flatten(source.AimDirection);
             if (barrel.sqrMagnitude > 1e-8f && wanted.sqrMagnitude > 1e-8f) target = yawOffset + Vector3.SignedAngle(barrel, wanted, Vector3.up);
             else target = yawOffset;
@@ -100,7 +117,7 @@ public class WeaponAim : MonoBehaviour
 
         yawOffset = Mathf.MoveTowardsAngle(yawOffset, target, turnSpeed * Time.deltaTime);
         ApplyModelYaw();
-        Grip();
+        Grip(animWeaponLocalPos, animWeaponLocalRot);
     }
 
     private void ApplyModelYaw()
@@ -109,13 +126,31 @@ public class WeaponAim : MonoBehaviour
         model.localRotation = Quaternion.AngleAxis(yawOffset, Vector3.up) * modelBase;
     }
 
-    private void Grip()
+    private void Grip(Vector3 animLocalPos, Quaternion animLocalRot)
     {
         if (weight <= 0f) return;
 
-        Vector3 position = hand.TransformPoint(gripPosition);
-        Quaternion rotation = hand.rotation * gripRotation;
-        weapon.SetPositionAndRotation(Vector3.Lerp(weapon.position, position, weight), Quaternion.Slerp(weapon.rotation, rotation, weight));
+        Vector3 handTargetPos = hand.TransformPoint(gripPosition);
+        Quaternion handTargetRot = hand.rotation * gripRotation;
+        Vector3 targetPos = handTargetPos;
+        Quaternion targetRot = handTargetRot;
+        Vector3 currentPos = weapon.position;
+        Quaternion currentRot = weapon.rotation;
+
+        if (weapon.parent != null)
+        {
+            Vector3 baseWorldPos = weapon.parent.TransformPoint(capturedWeaponLocalPos);
+            Quaternion baseWorldRot = weapon.parent.rotation * capturedWeaponLocalRot;
+            currentPos = weapon.parent.TransformPoint(animLocalPos);
+            currentRot = weapon.parent.rotation * animLocalRot;
+
+            // 把基準握槍姿對齊到扶正後的手部，同時完整保留動畫本身的槍枝位移與抬槍後坐力旋轉！
+            Quaternion alignRot = handTargetRot * Quaternion.Inverse(baseWorldRot);
+            targetPos = handTargetPos + alignRot * (currentPos - baseWorldPos);
+            targetRot = alignRot * currentRot;
+        }
+
+        weapon.SetPositionAndRotation(Vector3.Lerp(currentPos, targetPos, weight), Quaternion.Slerp(currentRot, targetRot, weight));
     }
 
     private void StraightenUpperBody()

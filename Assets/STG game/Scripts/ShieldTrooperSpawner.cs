@@ -81,6 +81,7 @@ public class ShieldTrooperSpawner : MonoBehaviour, ICombatPhaseListener
         ShieldTrooper trooper = go.GetComponent<ShieldTrooper>();
         trooper.Initialize(player, polarity, orbitSign, areaMin, areaMax);
         go.SetActive(true);
+        trooper.PlayAppear();
         troopers.Add(trooper);
     }
 

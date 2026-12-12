@@ -20,31 +20,13 @@ public static class TokiCannonFxBuilder
 
     public static GameObject BuildBeam()
     {
-        Material beam = ToonBeamMaterials.GetOrCreate("Toki_Cannon", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ, wave: ToonBeamMaterials.BattleCannonWave);
-        Material ball = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
-        return PerorozillaBeamBuilder.BuildToonBeam(BeamPath, beam, ball, BeamWidth, BeamWidthScale, MuzzleBallDiameter).gameObject;
+        return AnimeBeamVfxBuilder.BuildTokiBeam().gameObject;
     }
 
-    // 蓄力光球：直徑 1 的卡通光球 (PlayerArmorForm 依蓄力進度縮放)
+    // 蓄力光球：HDR 能量核 + 內吸光絲 (PlayerArmorForm / PlayerFullBurst 依蓄力進度縮放)
     public static GameObject BuildChargeOrb()
     {
-        GameObject root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(ChargeOrbPath));
-        try
-        {
-            GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            ball.name = "Ball";
-            Object.DestroyImmediate(ball.GetComponent<Collider>());
-            ball.transform.SetParent(root.transform, false);
-            Renderer renderer = ball.GetComponent<Renderer>();
-            renderer.sharedMaterial = ToonBeamMaterials.GetOrCreate("Battle_LaserBall", ToonBeamMaterials.Laser, ToonBeamMaterials.NoAxis);
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return PrefabUtility.SaveAsPrefabAsset(root, ChargeOrbPath);
-        }
-        finally
-        {
-            Object.DestroyImmediate(root);
-        }
+        return AnimeBeamVfxBuilder.BuildTokiChargeOrb();
     }
 }
 #endif

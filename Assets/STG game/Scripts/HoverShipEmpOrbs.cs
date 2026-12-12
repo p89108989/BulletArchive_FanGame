@@ -34,6 +34,25 @@ public class HoverShipEmpOrbs : MonoBehaviour
     private Vector3[] targets;
     private int orbsInFlight;
 
+    private void Awake()
+    {
+        StopChargingImmediate();
+    }
+
+    private void OnDisable()
+    {
+        StopChargingImmediate();
+    }
+
+    private void StopChargingImmediate()
+    {
+        if (chargeEffects == null) return;
+        for (int i = 0; i < chargeEffects.Length; i++)
+        {
+            if (chargeEffects[i] != null) chargeEffects[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+    }
+
     // 集氣 → 發射 → 等全部落地、電網張開才結束 (電網自己會撐 duration 秒)
     public IEnumerator Fire(PlayerHealth player)
     {

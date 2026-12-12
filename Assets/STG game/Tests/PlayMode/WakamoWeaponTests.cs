@@ -408,5 +408,25 @@ public class WakamoWeaponTests : InputTestFixture
         Assert.AreEqual(20f, Vector3.Distance(shot.GetPosition(0), shot.GetPosition(1)), 0.5f, "20 m streak");
         Object.Destroy(solid);
     }
+
+    // 後座力抬槍時槍口高度可升至 10~14 m，子彈仍必須壓回射擊平面命中地面/砲塔敵人
+    [UnityTest]
+    public IEnumerator HighRecoilMuzzle_StillHitsGroundEnemies()
+    {
+        Transform muzzle = Track(new GameObject("HighMuzzle")).transform;
+        muzzle.SetParent(playerObject.transform, false);
+        muzzle.localPosition = new Vector3(0f, 13f, 2f);
+        laser.SetMuzzle(muzzle);
+
+        EnemyHealth turret = CreateEnemy(new Vector3(0f, 3.8f, 18f));
+        playerObject.SetActive(true);
+        Mouse mouse = InputSystem.AddDevice<Mouse>();
+        Press(mouse.leftButton);
+        yield return null;
+        Release(mouse.leftButton);
+        yield return new WaitForSeconds(0.3f);
+
+        Assert.AreEqual(turret.MaxHealth - 8, turret.CurrentHealth, "high recoil muzzle must still hit ground turret");
+    }
 }
 #endif

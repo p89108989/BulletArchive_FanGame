@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.85, g: 0.86, b: 0.9, a: 1}
+  m_AmbientSkyColor: {r: 0.9, g: 0.89, b: 0.89, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -780,6 +780,7 @@ GameObject:
   - component: {fileID: 180959680}
   - component: {fileID: 180959681}
   - component: {fileID: 180959679}
+  - component: {fileID: 180959682}
   m_Layer: 0
   m_Name: Character_CH0331
   m_TagString: Untagged
@@ -848,6 +849,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8, y: 1.0291384, z: 0.56671137}
   m_Center: {x: 0.17455737, y: 0.5145687, z: -0.08642852}
+--- !u!114 &180959682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 180959678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69482bbeecea0e54c96b5fe9f320bae4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterId: CH0331
+  idleMouth: 103
+  smileMouth: 603
+  talkSmallMouth: 203
+  talkMediumMouth: 501
+  talkWideMouth: 402
+  battleShoutMouth: 501
+  hurtMouth: 401
+  lipSyncFps: 13
+  talkThresholdSmall: 0.04
+  talkThresholdMedium: 0.14
+  talkThresholdWide: 0.3
 --- !u!1 &236132125
 GameObject:
   m_ObjectHideFlags: 0
@@ -3500,6 +3525,7 @@ GameObject:
   - component: {fileID: 740194513}
   - component: {fileID: 740194514}
   - component: {fileID: 740194512}
+  - component: {fileID: 740194515}
   m_Layer: 0
   m_Name: Character_CH0175
   m_TagString: Untagged
@@ -3568,6 +3594,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8, y: 1.3039562, z: 0.94818825}
   m_Center: {x: -0.33194622, y: 0.43023962, z: -0.14396131}
+--- !u!114 &740194515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 740194511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69482bbeecea0e54c96b5fe9f320bae4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterId: CH0175
+  idleMouth: 4
+  smileMouth: 704
+  talkSmallMouth: 503
+  talkMediumMouth: 500
+  talkWideMouth: 600
+  battleShoutMouth: 601
+  hurtMouth: 401
+  lipSyncFps: 13
+  talkThresholdSmall: 0.04
+  talkThresholdMedium: 0.14
+  talkThresholdWide: 0.3
 --- !u!1 &740863154
 GameObject:
   m_ObjectHideFlags: 0
@@ -3596,8 +3646,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 1
-  m_Color: {r: 1, g: 0.98, b: 0.95, a: 1}
-  m_Intensity: 0.8
+  m_Color: {r: 1, g: 0.985, b: 0.965, a: 1}
+  m_Intensity: 0.9
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3659,7 +3709,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 740863154}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.022557583, y: 0.9622502, z: -0.25783417, w: 0.08418604}
+  m_LocalRotation: {x: 0.029849108, y: 0.9695417, z: -0.18845983, w: 0.15356034}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -4801,6 +4851,7 @@ GameObject:
   - component: {fileID: 1094140255}
   - component: {fileID: 1094140256}
   - component: {fileID: 1094140254}
+  - component: {fileID: 1094140257}
   m_Layer: 0
   m_Name: Character_CH0187
   m_TagString: Untagged
@@ -4869,6 +4920,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8, y: 1.1246673, z: 0.6554138}
   m_Center: {x: 0.1538068, y: 0.562263, z: -0.011926333}
+--- !u!114 &1094140257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1094140253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69482bbeecea0e54c96b5fe9f320bae4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterId: CH0187
+  idleMouth: 103
+  smileMouth: 400
+  talkSmallMouth: 203
+  talkMediumMouth: 501
+  talkWideMouth: 600
+  battleShoutMouth: 501
+  hurtMouth: 401
+  lipSyncFps: 13
+  talkThresholdSmall: 0.04
+  talkThresholdMedium: 0.14
+  talkThresholdWide: 0.3
 --- !u!1 &1134685109
 GameObject:
   m_ObjectHideFlags: 0
@@ -7563,6 +7638,7 @@ GameObject:
   - component: {fileID: 1813114641}
   - component: {fileID: 1813114642}
   - component: {fileID: 1813114640}
+  - component: {fileID: 1813114643}
   m_Layer: 0
   m_Name: Character_CH0334
   m_TagString: Untagged
@@ -7631,6 +7707,30 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.8, y: 1.1118053, z: 0.75066096}
   m_Center: {x: 0.116528355, y: 0.5385233, z: -0.23512535}
+--- !u!114 &1813114643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813114639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69482bbeecea0e54c96b5fe9f320bae4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterId: CH0334
+  idleMouth: 400
+  smileMouth: 6
+  talkSmallMouth: 500
+  talkMediumMouth: 600
+  talkWideMouth: 102
+  battleShoutMouth: 601
+  hurtMouth: 3
+  lipSyncFps: 13
+  talkThresholdSmall: 0.04
+  talkThresholdMedium: 0.14
+  talkThresholdWide: 0.3
 --- !u!1 &1817635700
 GameObject:
   m_ObjectHideFlags: 0

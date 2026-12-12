@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3006
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -31,7 +31,10 @@ Material:
     - _Seed: 0
     - _Spin: 0
     m_Colors:
-    - _LightColor: {r: 0.95, g: 0.89, b: 0.78999996, a: 1}
-    - _ShadeColor: {r: 0.8, g: 0.7, b: 0.58, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _LightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _MidColor: {r: 0.94, g: 0.98, b: 0.96, a: 1}
+    - _RimColor: {r: 0.92, g: 1, b: 0.96, a: 1}
+    - _ShadeColor: {r: 0.76, g: 0.86, b: 0.85, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

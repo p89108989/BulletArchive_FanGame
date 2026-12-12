@@ -51,13 +51,13 @@ MonoBehaviour:
   lineHalfWidth: 1.5
   tickInterval: 0.5
   damagePerTick: 1
-  lineMaterial: {fileID: 2100000, guid: ae8c90aa8505ad84ca2facc08b367a3a, type: 2}
-  lineColor: {r: 1, g: 0.04, b: 0.03, a: 1}
-  lineWidth: 1.8
+  lineMaterial: {fileID: 2100000, guid: 8fd6a30a74aa78445828bf989d815433, type: 2}
+  lineColor: {r: 1, g: 0.96, b: 0.98, a: 1}
+  lineWidth: 2.5
   lineHeight: 2
-  pointsPerLine: 10
-  jitter: 0.9
-  jitterInterval: 0.06
+  pointsPerLine: 14
+  jitter: 0.72
+  jitterInterval: 0.05
   breakEffectPrefab: {fileID: 55826002631732602, guid: 175cc4d6b3690df48aaf6d56a83018eb, type: 3}
   breakEffectLifetime: 2
   hum: {fileID: 4318131227570174377}

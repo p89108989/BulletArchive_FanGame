@@ -25,13 +25,17 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BaseAlpha: 0.06
-    - _Inflate: 0.2
-    - _Intensity: 1.6
-    - _PulseAmount: 0.2
-    - _PulseSpeed: 3
-    - _RimPower: 2.5
+    - _BaseAlpha: 0
+    - _Inflate: 0.14
+    - _Intensity: 1.08
+    - _PulseAmount: 0.14
+    - _PulseSpeed: 3.2
+    - _RimPower: 2.95
+    - _ScanDensity: 2.2
+    - _ScanSpeed: 2
+    - _ScanStrength: 0.14
     m_Colors:
-    - _Color: {r: 1, g: 0.78, b: 0.05, a: 1}
+    - _Color: {r: 1.25, g: 0.92, b: 0.24, a: 1}
+    - _CoreColor: {r: 1.55, g: 1.32, b: 0.68, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

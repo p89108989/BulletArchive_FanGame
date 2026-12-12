@@ -26,6 +26,8 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
     [SerializeField, Tooltip("小雞屬性盾的顏色，每波洗牌後依序分配 (數量 = 召喚數量時每種顏色各一隻)")]
     private AttackColor[] shieldColors = { AttackColor.Blue, AttackColor.Yellow, AttackColor.Green, AttackColor.Red };
     [SerializeField, Tooltip("開始召喚的聲音")] private SoundEffect summonSound = new SoundEffect();
+    [SerializeField, Tooltip("吐出膠囊時從嘴巴噴出的口水特效 Prefab (純視覺、無傷害)，可留空")] private GameObject spitEffectPrefab;
+    [SerializeField, Min(0.2f), Tooltip("口水特效自動銷毀秒數")] private float spitEffectLifetime = 1.8f;
 
     [Header("Landing Impact")]
     [SerializeField, Tooltip("落點警示與落地傷害 (AreaStrike Prefab)，倒數時間 = 膠囊飛行時間；留空時不警示也不傷害")]
@@ -107,6 +109,16 @@ public class BossSummonAttack : MonoBehaviour, IBossWaveStep
         BulletPolarity polarity = minionPolarities.Length > 0 ? minionPolarities[index % minionPolarities.Length] : BulletPolarity.None;
         AttackColor shield = shieldColors.Length > 0 ? shieldColors[index % shieldColors.Length] : AttackColor.Green;
         capsule.Launch(mouth.position, landingPoint, capsuleFlightTime, capsuleArcHeight, landed => SpawnMinion(landingPoint, polarity, shield));
+
+        // 吐出小雞膠囊時噴出一點點佩洛洛吉拉口水 (純特效、無傷害)
+        if (spitEffectPrefab != null)
+        {
+            Vector3 toLanding = landingPoint - mouth.position;
+            toLanding.y = -Mathf.Abs(toLanding.magnitude) * 0.22f;
+            Quaternion spitRot = toLanding.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toLanding.normalized, Vector3.up) : mouth.rotation;
+            GameObject spit = Instantiate(spitEffectPrefab, mouth.position, spitRot);
+            Destroy(spit, spitEffectLifetime);
+        }
     }
 
     private void ReturnStrike(AreaStrike strike)

@@ -4,7 +4,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// 使用者 2026-12-10 第三輪：打破紅符文有一顆能量球飛向 Wakamo (buff 不飛)；
+// 使用者 2026-12-12 升級：打破紅符文有一顆紅色能量球先向外甩出再繞回撞上 Wakamo；
+// 打破三色 buff 符文同樣有一顆綠色能量球向外甩出再繞回撞向玩家；
 // 角色身上有 buff 時周圍持續飄上升箭頭 (玩家撿到道具就開始)，有 debuff 時箭頭由上往下，效果結束才消失
 public class HoverStatusEffectTests
 {
@@ -86,36 +87,47 @@ public class HoverStatusEffectTests
     }
 
     [UnityTest]
-    public IEnumerator BreakingARedRune_SendsAnEnergyOrbToWakamo_ButBuffRunesDoNot()
+    public IEnumerator BreakingRunes_SendsOutwardCurvingOrbs_RedToWakamo_AndGreenToPlayer()
     {
         HoverOverflowMechanic mechanic = CreateMechanic(out PlayerHealth player, out PlayerStatModifiers stats, out EnemyHealth boss, 5f);
-        GameObject orbPrefab = Track(new GameObject("DebuffOrb"));
-        orbPrefab.AddComponent<HomingOrb>();
-        orbPrefab.SetActive(false);
-        TestUtil.SetField(mechanic, "debuffOrbPrefab", orbPrefab.GetComponent<HomingOrb>());
+        GameObject debuffPrefab = Track(new GameObject("DebuffOrb"));
+        debuffPrefab.AddComponent<HomingOrb>();
+        debuffPrefab.SetActive(false);
+        GameObject buffPrefab = Track(new GameObject("BuffOrb"));
+        buffPrefab.AddComponent<HomingOrb>();
+        buffPrefab.SetActive(false);
+        TestUtil.SetField(mechanic, "debuffOrbPrefab", debuffPrefab.GetComponent<HomingOrb>());
+        TestUtil.SetField(mechanic, "buffOrbPrefab", buffPrefab.GetComponent<HomingOrb>());
         mechanic.Initialize(boss, player, stats, new Vector2(-100f, -10f), new Vector2(0f, 80f));
         mechanic.Begin();
         yield return null;
 
+        // 打破藍/黃/綠 buff 符文 → 綠色能量球飛向玩家
         OverflowRune buff = FirstRune(mechanic, OverflowRune.RuneKind.Buff);
-        // 第一顆 buff 符文是藍色，黃色攻擊打得破
+        Vector3 buffRunePos = buff.transform.position;
         buff.GetComponent<EnemyHealth>().TakeDamage(999, AttackColor.Yellow);
         Assert.IsTrue(buff.IsBroken);
-        yield return null;
-        Assert.AreEqual(0, Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None).Length, "no orb flies to the player");
+        yield return new WaitForSeconds(0.12f);
+        HomingOrb[] buffOrbs = Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None);
+        Assert.AreEqual(1, buffOrbs.Length, "one green orb flies to the player");
+        float buffStartDist = Vector3.Distance(buffRunePos, player.transform.position);
+        Assert.Greater(Vector3.Distance(buffOrbs[0].transform.position, player.transform.position), buffStartDist, "launches outward before curving back");
+        yield return new WaitForSeconds(1.1f);
+        Assert.AreEqual(0, Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None).Length, "the green orb slams into the player and disappears");
 
+        // 打破紅符文 → 紅色能量球先向外甩出再繞回撞上 Wakamo
         OverflowRune red = FirstRune(mechanic, OverflowRune.RuneKind.Debuff);
         Vector3 runePosition = red.transform.position;
         red.OnBossShotHit();
         red.OnBossShotHit();
-        yield return null;
+        yield return new WaitForSeconds(0.12f);
         HomingOrb[] orbs = Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None);
         Assert.AreEqual(1, orbs.Length, "one orb per red rune");
         float startDistance = Vector3.Distance(runePosition, boss.transform.position);
-        Assert.Less(Vector3.Distance(orbs[0].transform.position, boss.transform.position), startDistance + 0.5f);
+        Assert.Greater(Vector3.Distance(orbs[0].transform.position, boss.transform.position), startDistance, "launches outward before curving back to Wakamo");
 
-        yield return new WaitForSeconds(1.2f);
-        Assert.AreEqual(0, Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None).Length, "the orb lands on Wakamo and disappears");
+        yield return new WaitForSeconds(1.1f);
+        Assert.AreEqual(0, Object.FindObjectsByType<HomingOrb>(FindObjectsSortMode.None).Length, "the orb slams into Wakamo and disappears");
     }
 
     [UnityTest]

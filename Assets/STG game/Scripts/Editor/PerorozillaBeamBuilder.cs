@@ -40,8 +40,8 @@ public static class PerorozillaBeamBuilder
 
     public static BossBeamVisual BuildBeam()
     {
-        Material beam = ToonBeamMaterials.GetOrCreate("Battle_Laser", ToonBeamMaterials.Laser, ToonBeamMaterials.AxisZ, wave: ToonBeamMaterials.BattleLaserWave);
-        return BuildToonBeam(BeamPrefabPath, beam, EyeBallMaterial(), BeamWidth, BeamWidthScale, EyeFlareDiameter, BossRippleColor, CreateBlueFlame);
+        GetOrCreateTubeMesh();
+        return AnimeBeamVfxBuilder.BuildPerorozillaBeam();
     }
 
     // 卡通光束 Prefab (光管 + 發射點卡通光球 + 落點地面波紋與火花)：Boss 雷射與 Toki 的光束砲共用。
@@ -328,7 +328,7 @@ public static class PerorozillaBeamBuilder
     }
 
     // 開口圓管：半徑 0.5、沿 Z 從 0 到 1；三角形朝外 (卡通 shader 正面畫色塊、背面畫描邊)
-    private static Mesh GetOrCreateTubeMesh()
+    internal static Mesh GetOrCreateTubeMesh()
     {
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(TubeMeshPath);
         bool isNew = mesh == null;

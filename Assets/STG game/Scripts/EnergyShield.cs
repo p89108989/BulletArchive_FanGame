@@ -9,8 +9,8 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     [Header("Polarity")]
     [SerializeField, Tooltip("盾的顏色 (生成時由 ShieldTrooper.Initialize 設定)")] private BulletPolarity polarity = BulletPolarity.Blue;
     [SerializeField, Tooltip("盾的外觀 (顏色依極性切換、受擊閃一下)，可留空")] private Renderer[] visuals = System.Array.Empty<Renderer>();
-    [SerializeField, ColorUsage(true, true), Tooltip("藍盾的顏色")] private Color blueColor = new Color(0.25f, 0.6f, 1f, 0.55f);
-    [SerializeField, ColorUsage(true, true), Tooltip("黃盾的顏色")] private Color yellowColor = new Color(1f, 0.8f, 0.15f, 0.55f);
+    [SerializeField, ColorUsage(true, true), Tooltip("藍盾的顏色")] private Color blueColor = new Color(0.16f, 0.72f, 1f, 0.78f);
+    [SerializeField, ColorUsage(true, true), Tooltip("黃盾的顏色")] private Color yellowColor = new Color(1f, 0.78f, 0.12f, 0.78f);
 
     [Header("Reflect")]
     [SerializeField, Tooltip("反彈出去的子彈 Prefab (需帶 EnemyBullet)")] private GameObject reflectedBulletPrefab;
@@ -23,6 +23,8 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     [SerializeField, Tooltip("盾破時生成的特效，可留空")] private GameObject breakEffect;
 
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int AssembleId = Shader.PropertyToID("_Assemble");
+    private static readonly int HitFlashId = Shader.PropertyToID("_HitFlash");
 
     private EnemyHealth health;
     private Collider shieldCollider;
@@ -30,6 +32,9 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     private GameObject bulletHolder;
     private MaterialPropertyBlock block;
     private Transform target;
+    private float assembleProgress = 1f;
+    private float assembleSpeed;
+    private float hitFlash;
 
     public BulletPolarity Polarity => polarity;
     public EnemyHealth Health => health;
@@ -59,7 +64,43 @@ public class EnergyShield : MonoBehaviour, IDamageScale
     private void OnEnable()
     {
         health.OnDied += Break;
-        ApplyColor();
+        assembleProgress = 1f;
+        assembleSpeed = 0f;
+        hitFlash = 0f;
+        ApplyVisualState();
+    }
+
+    private void Update()
+    {
+        bool dirty = false;
+        if (assembleSpeed > 0f && assembleProgress < 1f)
+        {
+            assembleProgress = Mathf.MoveTowards(assembleProgress, 1f, assembleSpeed * Time.deltaTime);
+            if (assembleProgress >= 1f) assembleSpeed = 0f;
+            dirty = true;
+        }
+        if (hitFlash > 0f)
+        {
+            hitFlash = Mathf.MoveTowards(hitFlash, 0f, 4f * Time.deltaTime);
+            dirty = true;
+        }
+        if (dirty) ApplyVisualState();
+    }
+
+    // 隱藏盾面直到落地起身時由六邊形逐塊展開組裝
+    public void SetHiddenForAppear()
+    {
+        assembleProgress = 0f;
+        assembleSpeed = 0f;
+        ApplyVisualState();
+    }
+
+    // 啟動六邊形蜂巢格由中心向外逐塊組裝展開動畫
+    public void PlayAssemble(float duration = 0.72f)
+    {
+        assembleProgress = 0.01f;
+        assembleSpeed = 1f / Mathf.Max(0.05f, duration);
+        ApplyVisualState();
     }
 
     private void OnDisable()
@@ -85,6 +126,8 @@ public class EnergyShield : MonoBehaviour, IDamageScale
         if (IsBroken || shotPolarity == BulletPolarity.None || shotPolarity != polarity) return false;
 
         OnDeflected?.Invoke();
+        hitFlash = 1f;
+        ApplyVisualState();
         reflectSound.Play();
         if (bulletPool == null || target == null) return true;
 
@@ -112,6 +155,11 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
     private void ApplyColor()
     {
+        ApplyVisualState();
+    }
+
+    private void ApplyVisualState()
+    {
         Color color = polarity == BulletPolarity.Yellow ? yellowColor : blueColor;
         for (int i = 0; i < visuals.Length; i++)
         {
@@ -119,6 +167,8 @@ public class EnergyShield : MonoBehaviour, IDamageScale
 
             visuals[i].GetPropertyBlock(block);
             block.SetColor(ColorId, color);
+            block.SetFloat(AssembleId, assembleProgress);
+            block.SetFloat(HitFlashId, hitFlash);
             visuals[i].SetPropertyBlock(block);
         }
     }

@@ -11,6 +11,23 @@ public class LaserBeamVisual : MonoBehaviour
     [SerializeField, Tooltip("命中點特效，只在打中敵人時播放")] private ParticleSystem impactParticles;
     [SerializeField, Tooltip("需要跟著光束變色的粒子")] private ParticleSystem[] tintedParticles;
 
+    [Header("Anime Beam Upgrade (Optional)")]
+    [SerializeField, Tooltip("日系動畫 HDR 光束本體 (沿 +Z 長度 1 的光管)")] private Transform animeCoreBeam;
+    [SerializeField, Tooltip("日系動畫外層電漿絲帶光管 (沿 +Z 長度 1)")] private Transform animeSheathBeam;
+    [SerializeField, Tooltip("槍口高能動畫星芒球")] private Transform animeMuzzleFlare;
+    [SerializeField, Tooltip("命中點高能動畫爆裂星芒")] private Transform animeImpactFlare;
+
+    private static readonly int CoreColorId = Shader.PropertyToID("_CoreColor");
+    private static readonly int MidColorId = Shader.PropertyToID("_MidColor");
+    private static readonly int OuterColorId = Shader.PropertyToID("_OuterColor");
+    private static readonly int RimColorId = Shader.PropertyToID("_RimColor");
+    private static readonly int AccentColorId = Shader.PropertyToID("_AccentColor");
+
+    private MaterialPropertyBlock beamBlock;
+    private Renderer[] coreRenderers = System.Array.Empty<Renderer>();
+    private Renderer[] sheathRenderers = System.Array.Empty<Renderer>();
+    private Renderer[] flareRenderers = System.Array.Empty<Renderer>();
+
     private const int LineVertexCount = 8;
     private const float MinBeamLength = 0.01f;
 
@@ -30,6 +47,13 @@ public class LaserBeamVisual : MonoBehaviour
         if (RequiredReference.IsMissing(impactParticles, nameof(impactParticles), this)) return;
 
         lineMeshFilter = line.GetComponent<MeshFilter>();
+        beamBlock = new MaterialPropertyBlock();
+        coreRenderers = animeCoreBeam != null ? animeCoreBeam.GetComponentsInChildren<Renderer>(true) : System.Array.Empty<Renderer>();
+        sheathRenderers = animeSheathBeam != null ? animeSheathBeam.GetComponentsInChildren<Renderer>(true) : System.Array.Empty<Renderer>();
+        var flares = new System.Collections.Generic.List<Renderer>();
+        if (animeMuzzleFlare != null) flares.AddRange(animeMuzzleFlare.GetComponentsInChildren<Renderer>(true));
+        if (animeImpactFlare != null) flares.AddRange(animeImpactFlare.GetComponentsInChildren<Renderer>(true));
+        flareRenderers = flares.ToArray();
         Hide();
     }
 
@@ -39,6 +63,9 @@ public class LaserBeamVisual : MonoBehaviour
         if (!isVisible)
         {
             line.gameObject.SetActive(true);
+            if (animeCoreBeam != null) animeCoreBeam.gameObject.SetActive(true);
+            if (animeSheathBeam != null) animeSheathBeam.gameObject.SetActive(true);
+            if (animeMuzzleFlare != null) animeMuzzleFlare.gameObject.SetActive(true);
             muzzleParticles.Play(true);
             isVisible = true;
         }
@@ -46,12 +73,47 @@ public class LaserBeamVisual : MonoBehaviour
         if (color != currentColor) ApplyColor(color);
         if (!Mathf.Approximately(width, currentWidth))
         {
-            line.LineWidth = width;
+            line.LineWidth = animeCoreBeam != null ? width * 0.24f : width;
             currentWidth = width;
         }
 
         WriteLineEndpoints(line.transform.InverseTransformPoint(start), line.transform.InverseTransformPoint(end), width);
         muzzleParticles.transform.position = start;
+
+        // 纖細俐落的手槍雷射比例：細白芯 + 緊貼翡翠光鞘 + 精巧科技槍口環，絕不笨重像大砲
+        Vector3 dir = end - start;
+        float len = dir.magnitude;
+        if (len > MinBeamLength)
+        {
+            Quaternion rot = Quaternion.LookRotation(dir / len, Vector3.up);
+            if (animeCoreBeam != null)
+            {
+                animeCoreBeam.SetPositionAndRotation(start, rot);
+                animeCoreBeam.localScale = new Vector3(width * 0.21f, width * 0.21f, len);
+            }
+            if (animeSheathBeam != null)
+            {
+                animeSheathBeam.SetPositionAndRotation(start, rot);
+                animeSheathBeam.localScale = new Vector3(width * 0.40f, width * 0.40f, len);
+            }
+            if (animeMuzzleFlare != null)
+            {
+                animeMuzzleFlare.SetPositionAndRotation(start, rot);
+                float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 42f);
+                animeMuzzleFlare.localScale = Vector3.one * (width * 0.48f * pulse);
+            }
+        }
+        if (animeImpactFlare != null)
+        {
+            if (animeImpactFlare.gameObject.activeSelf != showImpact) animeImpactFlare.gameObject.SetActive(showImpact);
+            if (showImpact)
+            {
+                float pulse = 1f + 0.12f * Mathf.Sin(Time.time * 48f);
+                animeImpactFlare.position = end;
+                if (len > MinBeamLength) animeImpactFlare.rotation = Quaternion.LookRotation(-dir / len, Vector3.up);
+                animeImpactFlare.localScale = Vector3.one * (width * 0.56f * pulse);
+            }
+        }
 
         // 貼著敵人開火時長度可能為 0，此時沿用上一幀的朝向，避免 LookRotation 收到零向量
         Vector3 back = start - end;
@@ -94,6 +156,10 @@ public class LaserBeamVisual : MonoBehaviour
     public void Hide()
     {
         line.gameObject.SetActive(false);
+        if (animeCoreBeam != null) animeCoreBeam.gameObject.SetActive(false);
+        if (animeSheathBeam != null) animeSheathBeam.gameObject.SetActive(false);
+        if (animeMuzzleFlare != null) animeMuzzleFlare.gameObject.SetActive(false);
+        if (animeImpactFlare != null) animeImpactFlare.gameObject.SetActive(false);
         muzzleParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         impactParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         isVisible = false;
@@ -107,6 +173,39 @@ public class LaserBeamVisual : MonoBehaviour
         {
             ParticleSystem.MainModule main = tintedParticles[i].main;
             main.startColor = color;
+        }
+
+        if (beamBlock == null) return;
+        Color coreHdr = Color.Lerp(Color.white, color, 0.20f) * 3.4f;
+        coreHdr.a = 1f;
+        Color midHdr = new Color(color.r * 2.4f, color.g * 2.6f, color.b * 2.4f, 1f);
+        Color outerHdr = new Color(color.r * 1.35f, color.g * 1.75f, color.b * 1.65f, 1f);
+        Color accentHdr = Color.Lerp(midHdr, Color.white * 2.5f, 0.25f);
+        accentHdr.a = 1f;
+
+        ApplyBeamBlock(coreRenderers, coreHdr, midHdr, outerHdr, false);
+        ApplyBeamBlock(sheathRenderers, accentHdr, midHdr * 0.9f, outerHdr * 0.85f, false);
+        ApplyBeamBlock(flareRenderers, coreHdr, midHdr, outerHdr, true);
+    }
+
+    private void ApplyBeamBlock(Renderer[] renderers, Color c0, Color c1, Color c2, bool isFlare)
+    {
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            renderers[i].GetPropertyBlock(beamBlock);
+            beamBlock.SetColor(CoreColorId, c0);
+            if (isFlare)
+            {
+                beamBlock.SetColor(RimColorId, c1);
+                beamBlock.SetColor(AccentColorId, c2);
+            }
+            else
+            {
+                beamBlock.SetColor(MidColorId, c1);
+                beamBlock.SetColor(OuterColorId, c2);
+            }
+            renderers[i].SetPropertyBlock(beamBlock);
         }
     }
 }

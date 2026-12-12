@@ -8,19 +8,18 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Binah_CannonWarningFill
-  m_Shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  m_Shader: {fileID: 4800000, guid: 05a49ce1eeb6c2142807cbc0e6cef947, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _SURFACE_TYPE_TRANSPARENT
+  m_ValidKeywords: []
   m_InvalidKeywords:
   - _FLIPBOOKBLENDING_OFF
+  - _SURFACE_TYPE_TRANSPARENT
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 3000
-  stringTagMap:
-    RenderType: Transparent
+  stringTagMap: {}
   disabledShaderPasses:
   - DepthOnly
   - SHADOWCASTER
@@ -61,16 +60,23 @@ Material:
     - _FlipbookBlending: 0
     - _FlipbookMode: 0
     - _Mode: 0
+    - _PulseAmp: 0.09
     - _QueueOffset: 0
+    - _SheenScale: 0.42
+    - _SheenSpeed: 3.6
+    - _SheenStrength: 0.92
     - _SoftParticlesEnabled: 0
     - _SoftParticlesFarFadeDistance: 1
     - _SoftParticlesNearFadeDistance: 0
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
+    - _StripeScale: 1.7
+    - _StripeSpeed: 1.8
+    - _StripeStrength: 0.26
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.08, b: 0.08, a: 0.38}
+    - _BaseColor: {r: 1, g: 0.079999976, b: 0.079999976, a: 0.38}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
     - _Color: {r: 1, g: 0.079999976, b: 0.079999976, a: 0.38}

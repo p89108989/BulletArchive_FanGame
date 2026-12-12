@@ -12,29 +12,7 @@ public static class ToonBeamPrefabUpdater
     [MenuItem("Tools/STG/Apply Toon Beams To Boss Prefabs")]
     public static void Apply()
     {
-        PerorozillaBeamBuilder.BuildBeam();
-
-        GameObject binah = PrefabUtility.LoadPrefabContents(BinahPrefabBuilder.PrefabPath);
-        try
-        {
-            Transform lane = FindChild(binah.transform, LaneBeamName);
-            if (lane == null)
-            {
-                Debug.LogError("[ToonBeamPrefabUpdater] Boss_Binah 裡找不到 " + LaneBeamName);
-                return;
-            }
-
-            for (int i = lane.childCount - 1; i >= 0; i--) Object.DestroyImmediate(lane.GetChild(i).gameObject);
-            BinahAttackFxBuilder.AddToonLaneBeam(lane);
-            PrefabUtility.SaveAsPrefabAsset(binah, BinahPrefabBuilder.PrefabPath);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(binah);
-        }
-
-        AssetDatabase.SaveAssets();
-        Debug.Log("[ToonBeamPrefabUpdater] 已把 Boss_Beam 與 Boss_Binah 的光炮換成卡通風格");
+        AnimeBeamVfxBuilder.UpgradeAll();
     }
 
     private static Transform FindChild(Transform root, string name)

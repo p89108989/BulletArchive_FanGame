@@ -25,11 +25,15 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Border: 0.06
-    - _FillAlpha: 0.45
-    - _LineCount: 14
-    - _LineSpeed: 0.6
+    - _Assemble: 1
+    - _Border: 0.055
+    - _FillAlpha: 0.36
+    - _HexLine: 0.085
+    - _HexScale: 6.8
+    - _HitFlash: 0
+    - _LineCount: 3
+    - _LineSpeed: 0.85
     m_Colors:
-    - _Color: {r: 0.25, g: 0.6, b: 1, a: 0.55}
+    - _Color: {r: 0.16, g: 0.72, b: 1, a: 0.78}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
