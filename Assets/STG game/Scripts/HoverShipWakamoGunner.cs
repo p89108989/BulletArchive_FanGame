@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 // 氣墊船上的 Wakamo 自己開槍 (使用者 2026-12-11)：迫擊砲普攻時，用第一階段的六連射模組朝玩家開槍 ——
-// 前五發在面向玩家的 180° 內掃射、第六發對準玩家的扇形 (SixShotPattern)，不丟傘。
+// 前五發依序對準玩家當下位置射擊、第六發對準玩家的扇形 (SixShotPattern)，不丟傘。
 // 動作是第一階段 CH0175_Exs 丟傘之後那段，重定向到船上 Wakamo 的骨架，放在只動她骨頭的遮罩層 (layerName)，
 // 船本身的動作 (迫擊砲) 照播；連射段放慢用狀態的速度參數，不能動 animator.speed (會連船一起慢)。
 // 她站在約 20 m 高的甲板上：子彈朝玩家身上往下打 (BossLineShooter.keepVertical)。
@@ -19,8 +19,7 @@ public class HoverShipWakamoGunner : MonoBehaviour
     [SerializeField, Min(0.1f), Tooltip("動作長度 (秒)")] private float clipLength = 4.03f;
 
     [Header("Pattern")]
-    [SerializeField, Range(0f, 170f), Tooltip("前五發固定在下半場地掃過的角度 (以船正前方為中心)")] private float sweepArc = 140f;
-    [SerializeField, Range(10f, 85f), Tooltip("第六發扇形對準玩家時，距離船正前方的最大偏角 (度)，確保固定射向下半場地")] private float maxLowerHalfYaw = 72f;
+    [SerializeField, Range(10f, 85f), Tooltip("六連射對準玩家時，距離船正前方的最大偏角 (度)，確保固定射向下半場地")] private float maxLowerHalfYaw = 72f;
     [SerializeField, Min(1), Tooltip("扇形爆裂射擊的發數")] private int fanCount = 7;
     [SerializeField, Range(0f, 180f), Tooltip("扇形的角度")] private float fanAngle = 60f;
     [SerializeField, Min(0f), Tooltip("兩發之間轉向下一發方向的速度 (度/秒)；射出那一刻直接對準")] private float turnSpeed = 720f;
@@ -91,8 +90,6 @@ public class HoverShipWakamoGunner : MonoBehaviour
         IsRunning = true;
         shooter.SetTarget(target);
         Transform aimAt = target != null ? target.transform : null;
-        // 掃射中心固定朝向船正前方 (下半場地)，避免依玩家偏側位置掃到上半場地或船身後方
-        Vector3 sweepCenter = LowerHalfForward();
         bool hasState = layerIndex >= 0 && animator.HasState(layerIndex, stateHash);
         if (hasState) animator.CrossFadeInFixedTime(stateHash, blendTime, layerIndex, 0f);
 
@@ -108,7 +105,8 @@ public class HoverShipWakamoGunner : MonoBehaviour
 
             while (next < shotTimes.Length && animTime >= shotTimes[next])
             {
-                Vector3 direction = SixShotPattern.SweepDirection(sweepCenter, next, shotTimes.Length, sweepArc);
+                // 前五發改為即時瞄準玩家位置 (仍限制在下半場地偏角內，不往船身後方開槍)
+                Vector3 direction = ToTarget(aimAt);
                 Face(direction, true);
                 Shoot(direction, aimAt);
                 holdUntil = Time.time + holdAfterShot;
@@ -122,10 +120,7 @@ public class HoverShipWakamoGunner : MonoBehaviour
             }
             else if (!burstFired && Time.time >= holdUntil)
             {
-                Vector3 upcoming = next < shotTimes.Length
-                    ? SixShotPattern.SweepDirection(sweepCenter, next, shotTimes.Length, sweepArc)
-                    : ToTarget(aimAt);
-                Face(upcoming, false);
+                Face(ToTarget(aimAt), false);
             }
             yield return null;
         }

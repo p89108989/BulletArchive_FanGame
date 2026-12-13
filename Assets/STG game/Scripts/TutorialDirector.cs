@@ -60,7 +60,7 @@ public class TutorialDirector : MonoBehaviour, IBattleOpening
     [SerializeField, Tooltip("警示圈貼地的高度")] private float warningStrikeHeight = 0.35f;
 
     [Header("Pacing")]
-    [SerializeField, Min(0f), Tooltip("稱讚說完後再停幾秒才進下一階段 (真實時間)")] private float praiseHoldSeconds = 0.8f;
+    [SerializeField, Min(0f), Tooltip("稱讚說完後再停幾秒才進下一階段 (真實時間)")] private float praiseHoldSeconds = 1.2f;
     [SerializeField, Min(0f), Tooltip("UI 介紹時聚光燈框比區域大多少 (px)")] private float spotlightPadding = 16f;
 
     [Header("Lines")]

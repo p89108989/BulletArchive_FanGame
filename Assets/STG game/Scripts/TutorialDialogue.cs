@@ -18,8 +18,8 @@ public class TutorialDialogue : MonoBehaviour
     [SerializeField, Tooltip("點一下推進對話時的 UI 點擊音 (跟按鈕同一個)")] private AudioClip clickSound;
 
     [Header("Timing")]
-    [SerializeField, Min(1f), Tooltip("每秒打出幾個字")] private float charactersPerSecond = 28f;
-    [SerializeField, Min(0f), Tooltip("自動台詞打完字後停幾秒才往下")] private float autoHoldSeconds = 2.2f;
+    [SerializeField, Min(1f), Tooltip("每秒打出幾個字")] private float charactersPerSecond = 16f;
+    [SerializeField, Min(0f), Tooltip("自動台詞打完字後停幾秒才往下")] private float autoHoldSeconds = 4.2f;
 
     private bool advanceRequested;
     private bool waitingForInput;

@@ -124,6 +124,38 @@ public class HoverShipWakamoGunnerTests
         }
     }
 
+    // 氣墊船上 Wakamo 的六連射前五發直接瞄準玩家位置 (即使玩家在側邊，每一發仍對準玩家而非盲掃)
+    [UnityTest]
+    public IEnumerator Gunner_FirstFiveShots_AimAtThePlayerPosition()
+    {
+        PlayerHealth player = CreatePlayer(new Vector3(30f, 0.31f, 60f));
+        HoverShipWakamoGunner gunner = CreateGunner(out BossLineShooter shooter);
+
+        bool done = false;
+        var firstFive = new List<Vector3>();
+        gunner.StartCoroutine(Run(gunner.Attack(player), () => done = true));
+        int seen = 0;
+        float deadline = Time.time + 3f;
+        while (!done && Time.time < deadline)
+        {
+            if (shooter.ShotsFired > seen)
+            {
+                seen = shooter.ShotsFired;
+                if (seen <= 5) firstFive.Add(shooter.LastDirection);
+            }
+            yield return null;
+        }
+
+        Assert.IsTrue(done);
+        Assert.Greater(firstFive.Count, 0);
+        Vector3 expectedFlat = new Vector3(30f, 0f, 60f).normalized;
+        foreach (Vector3 dir in firstFive)
+        {
+            Vector3 flat = new Vector3(dir.x, 0f, dir.z).normalized;
+            Assert.Greater(Vector3.Dot(flat, expectedFlat), 0.99f, "shot aims directly at the player");
+        }
+    }
+
     // 迫擊砲普攻時 Wakamo 同時開槍；開完槍才收砲，下一招不會蓋掉她的動作
     [UnityTest]
     public IEnumerator Brain_NormalAttack_WakamoShootsToo()

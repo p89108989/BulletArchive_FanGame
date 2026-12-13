@@ -39167,7 +39167,7 @@ MonoBehaviour:
     minInterval: 0
   alarm: {fileID: 5616203734094141789}
   bigMissilePrefab: {fileID: 343012442672058116, guid: 45214302a40c8064ebaee4350c2af127, type: 3}
-  approachTime: 20
+  approachTime: 15
   bigMissileInset: 10
   bigMissileEntryDistance: 80
   missileHeight: 30
@@ -39315,7 +39315,6 @@ MonoBehaviour:
   slowUntil: 1.2
   slowSpeed: 0.5
   clipLength: 4.033334
-  sweepArc: 140
   maxLowerHalfYaw: 72
   fanCount: 7
   fanAngle: 60

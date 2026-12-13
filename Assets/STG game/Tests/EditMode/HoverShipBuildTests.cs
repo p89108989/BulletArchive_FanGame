@@ -273,8 +273,8 @@ public class HoverShipBuildTests
     public void Ex03_MissilesAreBackToTheFirstVersion_DeviceBarCountsTheShield_AndSendsSignalWaves()
     {
         SerializedObject attack = Serialized<HoverShipGuidedAttack>(Load(ShipPath));
-        // 第五輪 (2026-12-11)：出現位置維持第一版，但漂 20 s 才開始追蹤
-        Assert.AreEqual(20f, attack.FindProperty("approachTime").floatValue);
+        // 出現位置維持第一版，漂 15 s 後開始追蹤引爆
+        Assert.AreEqual(15f, attack.FindProperty("approachTime").floatValue);
 
         EnemyHealth device = (EnemyHealth)attack.FindProperty("devicePrefab").objectReferenceValue;
         WorldHealthBar bar = device.GetComponentInChildren<WorldHealthBar>(true);

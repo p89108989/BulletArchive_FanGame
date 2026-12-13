@@ -22,6 +22,7 @@ public static class PerorozillaRedesignBuilder
     private const string MinionControllerPath = PrefabFolder + "/Peroro_Minion.controller";
     private const string MinionModelPath = "Assets/STG game/resources/model/Boss_Perorozilla/bundles/Assets/_MX/AddressableAsset/Character/Perorozilla_Peroro_MiddleSize/Perorozilla_Peroro_MiddleSize.glb";
     private const string LaserWarningPath = PrefabFolder + "/Boss_LaserWarning.prefab";
+    private const string BurstBulletPrefabPath = PrefabFolder + "/EnemyBullet_SM05.prefab";
     private const string HudPath = PrefabFolder + "/UI/BattleHUD.prefab";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
 
@@ -151,10 +152,17 @@ public static class PerorozillaRedesignBuilder
         Transform mouth = PerorozillaPrefabBuilder.FindChild(root.transform, MouthBoneName);
         GetOrAdd<BossPower>(root);
 
+        LandingBurst burst = GetOrAdd<LandingBurst>(root);
+        SerializedObject burstSo = new SerializedObject(burst);
+        burstSo.FindProperty("bulletPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(BurstBulletPrefabPath);
+        burstSo.FindProperty("bulletCount").vector2IntValue = new Vector2Int(10, 10);
+        burstSo.ApplyModifiedPropertiesWithoutUndo();
+
         SerializedObject debris = new SerializedObject(root.GetComponent<BossDebrisAttack>());
         debris.FindProperty("debrisPerAttack").intValue = DebrisPerAttack;
         debris.FindProperty("itemBoxPrefab").objectReferenceValue = BuildEnergyBox();
         debris.FindProperty("itemBoxChance").floatValue = ItemBoxChance;
+        debris.FindProperty("landingBurst").objectReferenceValue = burst;
         // 事件與水球佔用攻擊權時不跳過，輪到就丟：普通攻擊不斷 (使用者 2026-12-08)
         debris.FindProperty("waitForTurn").boolValue = true;
         debris.ApplyModifiedPropertiesWithoutUndo();

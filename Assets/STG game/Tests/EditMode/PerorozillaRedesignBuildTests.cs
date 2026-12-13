@@ -43,6 +43,12 @@ public class PerorozillaRedesignBuildTests
         Assert.IsNotNull(((GameObject)box).GetComponentInChildren<Renderer>(), "Kotori box model");
         Assert.That(debris.FindProperty("itemBoxChance").floatValue, Is.InRange(0.05f, 0.95f));
         Assert.IsTrue(debris.FindProperty("waitForTurn").boolValue, "basic attacks never get skipped");
+
+        LandingBurst burst = debris.FindProperty("landingBurst").objectReferenceValue as LandingBurst;
+        Assert.IsNotNull(burst, "debris spawns a Binah-style bullet burst on landing");
+        SerializedObject burstSo = Serialized(burst);
+        Assert.IsNotNull(burstSo.FindProperty("bulletPrefab").objectReferenceValue);
+        Assert.AreEqual(new Vector2Int(10, 10), burstSo.FindProperty("bulletCount").vector2IntValue);
     }
 
     // Kotori 箱子的 glb 是躺著的：模型的 +Z 才是箱子的上方。繞 X 轉 -90 度立起來 = 蓋子直立在後、彈藥在前 (使用者 2026-12-09 附圖確認)；

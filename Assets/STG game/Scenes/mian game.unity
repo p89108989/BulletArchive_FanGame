@@ -15819,8 +15819,8 @@ MonoBehaviour:
   lineLabel: {fileID: 1456302254}
   continueHint: {fileID: 1505002484}
   clickSound: {fileID: 8300000, guid: 72e7ff156aa74f045b950ad1d2c8960a, type: 3}
-  charactersPerSecond: 28
-  autoHoldSeconds: 2.2
+  charactersPerSecond: 16
+  autoHoldSeconds: 4.2
 --- !u!1 &1133615067
 GameObject:
   m_ObjectHideFlags: 0
@@ -35539,7 +35539,7 @@ MonoBehaviour:
   warningFirstDelay: 4
   warningInterval: 1
   warningStrikeHeight: 0.35
-  praiseHoldSeconds: 0.8
+  praiseHoldSeconds: 1.2
   spotlightPadding: 16
   openingLines:
   - "\u8001\u5E2B\uFF0C\u4F60\u4F86\u4E86\u3002\u9019\u88E1\u662F\u5343\u5E74\u79D1\u5B78\u5B78\u5712\u7684\u6A21\u64EC\u8A13\u7DF4\u5834\u3002"

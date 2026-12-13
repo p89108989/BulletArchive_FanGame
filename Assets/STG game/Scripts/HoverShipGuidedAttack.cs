@@ -4,7 +4,7 @@ using UnityEngine;
 
 // 氣墊船 ex03：Wakamo 做完 Exs_03 的開場動作 → 船頭前方 (畫面下方) 出現 0.5 秒路線警示 → 船越開越快衝出畫面，
 // 撞到玩家扣血並推到左右牆邊。船走後玩家可以用整個場地：正中央出現導彈誘導裝置 (會換色的護盾 + 本體)，四個角落各補彈藥箱；
-// 第九輪 (使用者 2026-12-11)：一顆打不掉的巨大飛彈從畫面正上方外面慢慢飛進場，20 秒後到達上緣開始追蹤玩家，引爆是大範圍傷害 (基本躲不掉)；
+// 第九輪 (使用者 2026-12-11)：一顆打不掉的巨大飛彈從畫面正上方外面慢慢飛進場，15 秒後到達上緣開始追蹤玩家，引爆是大範圍傷害 (基本躲不掉)；
 // 同時飛彈從四面八方沿拋物線轟炸 (HoverShipMissileBarrage，每 3 秒 4 顆)。
 // 打掉裝置 → 巨大飛彈爆掉、轟炸停止、Wakamo 從上方開回來時扣血；沒被巨大飛彈打到 → 玩家拿到攻擊 buff。
 // 船的位移由這裡控制 (動作檔裡倒船的位移已拿掉，只留 Wakamo 的動作)；離場期間同物件的 EnemyHealth 透過 IDamageGate 擋掉所有傷害
@@ -51,7 +51,7 @@ public class HoverShipGuidedAttack : MonoBehaviour, IDamageGate
 
     [Header("Missiles")]
     [SerializeField, Tooltip("正上方出現的巨大飛彈 (打不掉)")] private GuidedMissile bigMissilePrefab;
-    [SerializeField, Min(0f), Tooltip("巨大飛彈慢慢飛進場要多久 (秒)，到了才開始追蹤 = 玩家打裝置的時間")] private float approachTime = 20f;
+    [SerializeField, Min(0f), Tooltip("巨大飛彈慢慢飛進場要多久 (秒)，到了才開始追蹤 = 玩家打裝置的時間")] private float approachTime = 15f;
     [SerializeField, Tooltip("巨大飛彈飛到哪裡開始追蹤：離場地上緣多遠 (m，往畫面內)")] private float bigMissileInset = 10f;
     [SerializeField, Min(0f), Tooltip("巨大飛彈從開始追蹤的位置再往畫面上方外面多遠出發 (m)")] private float bigMissileEntryDistance = 80f;
     [SerializeField, Min(0f), Tooltip("巨大飛彈的高度 (m)")] private float missileHeight = 30f;

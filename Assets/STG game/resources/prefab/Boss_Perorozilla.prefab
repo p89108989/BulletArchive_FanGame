@@ -4863,6 +4863,7 @@ GameObject:
   - component: {fileID: 6654978125787118517}
   - component: {fileID: 7325426632650085300}
   - component: {fileID: 3357968204711307845}
+  - component: {fileID: 4928173645019283746}
   m_Layer: 0
   m_Name: Boss_Perorozilla
   m_TagString: Untagged
@@ -4981,6 +4982,24 @@ MonoBehaviour:
   minLandingSeparation: 20
   avoidTargetRadius: 15
   groundHeight: 0.31
+--- !u!114 &4928173645019283746
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037697646570527118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3152391ec6e02414289bab85fb682c48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bulletPrefab: {fileID: 3744837953728060953, guid: 8e79aa150abaaa5408952ac554c0b9a2, type: 3}
+  bulletCount: {x: 10, y: 10}
+  bulletSpeed: 22
+  height: 4
+  polarities: 0000000001000000
+  poolPrewarmCount: 24
 --- !u!114 &1733695840240683495
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5014,7 +5033,7 @@ MonoBehaviour:
   areaMax: {x: -3, y: 44}
   itemBoxPrefab: {fileID: 946242942364453705, guid: 3582c4bd7d1177e4b92958fe32f3b0c1, type: 3}
   itemBoxChance: 0.2
-  landingBurst: {fileID: 0}
+  landingBurst: {fileID: 4928173645019283746}
   strikeRadius: 8
   groundHeight: 0.31
   attackSound:
