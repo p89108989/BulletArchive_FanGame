@@ -28,7 +28,7 @@ public class TankAnimationTests
         player.AddComponent<CapsuleCollider>();
         player.AddComponent<PlayerHealth>();
 
-        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/Tank.prefab");
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/Tank.prefab");
         tank = Object.Instantiate(prefab);
         tank.SetActive(false);
         TankCharge charge = tank.GetComponent<TankCharge>();

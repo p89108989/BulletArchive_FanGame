@@ -51,8 +51,8 @@ public class PlayerArmorFormTests : InputTestFixture
         gun.SetParent(armorBody.transform, false);
         gun.localPosition = new Vector3(0f, 3f, 2f);
 
-        normalController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/resources/model/animation/Toki_BA.controller");
-        armorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/resources/model/animation/Toki_Armor_BA.controller");
+        normalController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/GameAssets/model/animation/Toki_BA.controller");
+        armorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/GameAssets/model/animation/Toki_Armor_BA.controller");
         animator.runtimeAnimatorController = normalController;
 
         armor = playerObject.AddComponent<PlayerArmorForm>();

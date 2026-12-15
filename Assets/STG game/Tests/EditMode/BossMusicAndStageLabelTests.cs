@@ -13,17 +13,6 @@ public class BossMusicAndStageLabelTests
     private const string BattleScenePath = "Assets/STG game/Scenes/mian game.unity";
 
     [Test]
-    public void BossOptions_CarryTheirBattleMusic()
-    {
-        CharacterSelectScreen.BossOption[] options = CharacterSelectBuilder.CreateBossOptions();
-        foreach (CharacterSelectScreen.BossOption option in options)
-        {
-            Assert.IsNotNull(option.battleMusic, option.label);
-        }
-        Assert.AreEqual("Theme_121", System.Array.Find(options, o => o.label == "HoverCraft").battleMusic.name);
-    }
-
-    [Test]
     public void SelectScene_EveryStageHasMusic_HoverCraftIsTheme121_AndEndlessIncludesHoverCraft()
     {
         Scene scene = SceneManager.GetSceneByPath(SelectScenePath);

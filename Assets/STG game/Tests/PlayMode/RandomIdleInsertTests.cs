@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 // 選角待機：Idle 每播完一輪抽一次，抽中就插播一次 Idle_Random (原作的做法)
 public class RandomIdleInsertTests
 {
-    private const string RioSelectController = "Assets/STG game/resources/prefab/CharacterSelect/CH0331_Select.controller";
+    private const string RioSelectController = "Assets/STG game/GameAssets/prefab/CharacterSelect/CH0331_Select.controller";
     private GameObject model;
 
     [TearDown]

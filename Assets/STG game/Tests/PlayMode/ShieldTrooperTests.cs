@@ -171,7 +171,7 @@ public class ShieldTrooperTests
     public IEnumerator Trooper_Moving_HoldsTheShieldSteady_StoppingReleasesIt()
     {
         PlayerHealth player = CreatePlayer(Vector3.zero);
-        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/ShieldTrooper/ShieldTrooper.prefab");
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/ShieldTrooper/ShieldTrooper.prefab");
         Assert.IsNotNull(prefab);
         GameObject go = Track(Object.Instantiate(prefab, new Vector3(0f, 0.31f, 60f), Quaternion.identity));
         ShieldTrooper trooper = go.GetComponent<ShieldTrooper>();
@@ -200,7 +200,7 @@ public class ShieldTrooperTests
     public IEnumerator Trooper_Moving_CrabStepsAlongTheShieldAxis()
     {
         PlayerHealth player = CreatePlayer(Vector3.zero);
-        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/ShieldTrooper/ShieldTrooper.prefab");
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/ShieldTrooper/ShieldTrooper.prefab");
         GameObject go = Track(Object.Instantiate(prefab, new Vector3(0f, 0.31f, 60f), Quaternion.identity));
         ShieldTrooper trooper = go.GetComponent<ShieldTrooper>();
         TestUtil.SetField(trooper, "attackInterval", 100f);
@@ -229,7 +229,7 @@ public class ShieldTrooperTests
     [UnityTest]
     public IEnumerator Trooper_ReflectedBullet_IsTheTurretBulletInRed()
     {
-        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/ShieldTrooper/ShieldTrooper.prefab");
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/ShieldTrooper/ShieldTrooper.prefab");
         EnergyShield shield = prefab.GetComponentInChildren<EnergyShield>(true);
         GameObject bulletPrefab = (GameObject)typeof(EnergyShield)
             .GetField("reflectedBulletPrefab", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(shield);
@@ -254,7 +254,7 @@ public class ShieldTrooperTests
     [UnityTest]
     public IEnumerator Trooper_EnergyShield_IsThickAndSitsOnThePhysicalShield()
     {
-        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/ShieldTrooper/ShieldTrooper.prefab");
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/ShieldTrooper/ShieldTrooper.prefab");
         GameObject go = Track(Object.Instantiate(prefab, new Vector3(0f, 0.31f, 300f), Quaternion.identity));
         go.SetActive(true);
         yield return new WaitForSeconds(0.3f);

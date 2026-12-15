@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 public class ArisuLoadoutTests
 {
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
-    private const string ControllerPath = "Assets/STG game/resources/model/animation/Arisu_BA.controller";
+    private const string ControllerPath = "Assets/STG game/GameAssets/model/animation/Arisu_BA.controller";
 
     private static T FindInScene<T>(Scene scene) where T : Component
     {

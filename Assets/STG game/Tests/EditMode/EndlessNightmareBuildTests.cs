@@ -7,7 +7,7 @@ using UnityEngine;
 public class EndlessNightmareBuildTests
 {
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
-    private const string TurretPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
+    private const string TurretPath = "Assets/STG game/GameAssets/prefab/EnemyTurret.prefab";
 
     [Test]
     public void Turret_HasATenPointShield_RolledPerStage()

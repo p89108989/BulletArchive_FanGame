@@ -41,7 +41,7 @@ public class PlayerAnimationDriverTests
     }
 
 #if UNITY_EDITOR
-    private const string RioControllerPath = "Assets/STG game/resources/model/animation/Rio_BA.controller";
+    private const string RioControllerPath = "Assets/STG game/GameAssets/model/animation/Rio_BA.controller";
 
     // 真正的 Rio 控制器 + 指定元件的玩家
     private GameObject CreateRio(out Animator rioAnimator, System.Action<GameObject> addComponents)
@@ -77,7 +77,7 @@ public class PlayerAnimationDriverTests
         Object.Destroy(enemy);
     }
 
-    private const string TokiControllerPath = "Assets/STG game/resources/model/animation/Toki_BA.controller";
+    private const string TokiControllerPath = "Assets/STG game/GameAssets/model/animation/Toki_BA.controller";
 
     // Toki 三連射：每組從頭播一次射擊動作 (三下後座力)，組與組之間按著板機就舉槍等待 (BA 的 Attack_Delay)
     [UnityTest]

@@ -6,10 +6,10 @@ using UnityEngine;
 // 被打倒後掉的無人機次數道具改用醫療箱模型，紅色部分換成藍色 (和真的補血醫療箱區分)
 public class ShieldTrooperDropTests
 {
-    private const string TrooperPath = "Assets/STG game/resources/prefab/ShieldTrooper/ShieldTrooper.prefab";
-    private const string PickupPath = "Assets/STG game/resources/prefab/DroneStrike/DroneChargePickup.prefab";
-    private const string HealPackPath = "Assets/STG game/resources/prefab/HealPack/HealPack.prefab";
-    private const string HealPackModelPath = "Assets/STG game/resources/model/NP0075_鷲見セリナ/bundles/Assets/_MX/3DObject/Serina_Original_Healpack/Serina_Original_Healpack.glb";
+    private const string TrooperPath = "Assets/STG game/GameAssets/prefab/ShieldTrooper/ShieldTrooper.prefab";
+    private const string PickupPath = "Assets/STG game/GameAssets/prefab/DroneStrike/DroneChargePickup.prefab";
+    private const string HealPackPath = "Assets/STG game/GameAssets/prefab/HealPack/HealPack.prefab";
+    private const string HealPackModelPath = "Assets/STG game/GameAssets/model/NP0075_鷲見セリナ/bundles/Assets/_MX/3DObject/Serina_Original_Healpack/Serina_Original_Healpack.glb";
 
     [Test]
     public void ShieldBreak_PlaysElectric04()

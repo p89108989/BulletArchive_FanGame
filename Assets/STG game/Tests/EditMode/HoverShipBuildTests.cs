@@ -7,9 +7,9 @@ using UnityEngine;
 // HoverCraft 第二階段 (氣墊船，Tools/STG/Build Boss HoverCraft 一起產生) 的 Prefab 設定 (使用者 2026-12-10)
 public class HoverShipBuildTests
 {
-    private const string ShipPath = "Assets/STG game/resources/prefab/Boss_HoverShip.prefab";
-    private const string Phase1Path = "Assets/STG game/resources/prefab/Boss_HoverCraft.prefab";
-    private const string EnergyBoxPath = "Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab";
+    private const string ShipPath = "Assets/STG game/GameAssets/prefab/Boss_HoverShip.prefab";
+    private const string Phase1Path = "Assets/STG game/GameAssets/prefab/Boss_HoverCraft.prefab";
+    private const string EnergyBoxPath = "Assets/STG game/GameAssets/prefab/Perorozilla/EnergyBox.prefab";
     // 場地最上緣 (畫面上方)
     private const float FieldTopZ = -9f;
 
@@ -136,7 +136,7 @@ public class HoverShipBuildTests
     [Test]
     public void RingWarning_IsSolidRed_NotATexturedQuadMaterial()
     {
-        GroundRingWarning warning = Load("Assets/STG game/resources/prefab/HoverCraft/HoverShip_RingWarning.prefab").GetComponent<GroundRingWarning>();
+        GroundRingWarning warning = Load("Assets/STG game/GameAssets/prefab/HoverCraft/HoverShip_RingWarning.prefab").GetComponent<GroundRingWarning>();
         Assert.IsNotNull(warning);
         foreach (MeshRenderer renderer in warning.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -195,7 +195,7 @@ public class HoverShipBuildTests
     [Test]
     public void MortarShell_FliesNoseFirst_LikeAMissile()
     {
-        SerializedObject shell = Serialized<ArcProjectile>(Load("Assets/STG game/resources/prefab/HoverCraft/HoverShip_MortarShell.prefab"));
+        SerializedObject shell = Serialized<ArcProjectile>(Load("Assets/STG game/GameAssets/prefab/HoverCraft/HoverShip_MortarShell.prefab"));
         Assert.IsTrue(shell.FindProperty("alignToPath").boolValue);
         Assert.IsTrue(shell.FindProperty("vanishOnLanding").boolValue);
     }

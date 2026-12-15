@@ -7,13 +7,13 @@ using UnityEngine;
 // Binah 第二版關卡設計 (使用者 2026-12-09) 的 Prefab 設定 (Tools/STG/Build Boss Binah 產生)
 public class BinahRedesignBuildTests
 {
-    private const string BossPath = "Assets/STG game/resources/prefab/Boss_Binah.prefab";
-    private const string TailPath = "Assets/STG game/resources/prefab/BinahFX/Binah_Tail.prefab";
-    private const string DunePath = "Assets/STG game/resources/prefab/BinahFX/Binah_Dune.prefab";
-    private const string FireZonePath = "Assets/STG game/resources/prefab/BinahFX/Binah_FireZone.prefab";
-    private const string EnergyBoxPath = "Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab";
-    private const string BinahModelPath = "Assets/STG game/resources/model/Boss_Binah/bundles/Assets/_MX/AddressableAsset/Character/Binah_Original/Binah_Original.glb";
-    private const string ChickenPath = "Assets/STG game/resources/prefab/Peroro_Minion.prefab";
+    private const string BossPath = "Assets/STG game/GameAssets/prefab/Boss_Binah.prefab";
+    private const string TailPath = "Assets/STG game/GameAssets/prefab/BinahFX/Binah_Tail.prefab";
+    private const string DunePath = "Assets/STG game/GameAssets/prefab/BinahFX/Binah_Dune.prefab";
+    private const string FireZonePath = "Assets/STG game/GameAssets/prefab/BinahFX/Binah_FireZone.prefab";
+    private const string EnergyBoxPath = "Assets/STG game/GameAssets/prefab/Perorozilla/EnergyBox.prefab";
+    private const string BinahModelPath = "Assets/STG game/GameAssets/model/Boss_Binah/bundles/Assets/_MX/AddressableAsset/Character/Binah_Original/Binah_Original.glb";
+    private const string ChickenPath = "Assets/STG game/GameAssets/prefab/Peroro_Minion.prefab";
 
     private static GameObject Load(string path)
     {

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 public class HealAmountTests
 {
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
-    private const string HealPackPath = "Assets/STG game/resources/prefab/HealPack/HealPack.prefab";
+    private const string HealPackPath = "Assets/STG game/GameAssets/prefab/HealPack/HealPack.prefab";
 
     [Test]
     public void HealPack_Heals3()

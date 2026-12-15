@@ -408,7 +408,7 @@ public class HoverShipTests
         ship.SetActive(false);
         Animator animator = ship.AddComponent<Animator>();
 #if UNITY_EDITOR
-        animator.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/resources/prefab/Boss_HoverShip.controller");
+        animator.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/GameAssets/prefab/Boss_HoverShip.controller");
 #endif
         TestUtil.SetField(mortar, "animator", animator);
         ship.SetActive(true);

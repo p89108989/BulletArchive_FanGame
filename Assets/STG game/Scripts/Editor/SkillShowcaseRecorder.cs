@@ -20,12 +20,12 @@ public static class SkillShowcaseRecorder
     private const string FlagRecording = "STG_SkillRec_Active";
     private const string FlagWireAfter = "STG_SkillRec_WireAfter";
     private const string FlagOnlyFile = "STG_SkillRec_OnlyFile";
-    private const string VideoFolderAsset = "Assets/STG game/resources/Videos/Skills";
+    private const string VideoFolderAsset = "Assets/STG game/GameAssets/Videos/Skills";
     private const string PreviewFrameDir = "C:/Users/p8810/.gemini/antigravity/brain/a1cdbeaa-cbd8-4943-84dc-a21f448a27d2/scratch/skill_video_frames";
 
-    private const string GameSelectionPath = "Assets/STG game/resources/prefab/CharacterSelect/GameSelection.asset";
-    private const string TurretPrefabPath = "Assets/STG game/resources/prefab/EnemyTurret.prefab";
-    private const string BulletPrefabPath = "Assets/STG game/resources/prefab/EnemyBullet_SM05.prefab";
+    private const string GameSelectionPath = "Assets/STG game/GameAssets/prefab/CharacterSelect/GameSelection.asset";
+    private const string TurretPrefabPath = "Assets/STG game/GameAssets/prefab/EnemyTurret.prefab";
+    private const string BulletPrefabPath = "Assets/STG game/GameAssets/prefab/EnemyBullet_SM05.prefab";
 
     private const int VideoWidth = 1280;
     private const int VideoHeight = 720;
@@ -114,7 +114,7 @@ public static class SkillShowcaseRecorder
                 continue;
             }
 
-            string profilePath = "Assets/STG game/resources/prefab/CharacterS/CharacterProfile_" + job.charKey + ".asset";
+            string profilePath = "Assets/STG game/GameAssets/prefab/CharacterS/CharacterProfile_" + job.charKey + ".asset";
             CharacterProfile profile = AssetDatabase.LoadAssetAtPath<CharacterProfile>(profilePath);
             if (profile == null)
             {

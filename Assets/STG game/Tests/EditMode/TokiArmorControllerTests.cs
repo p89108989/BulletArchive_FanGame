@@ -7,7 +7,7 @@ using UnityEngine;
 // 射擊層要蓋到外骨骼的手臂 (機槍裝在外骨骼上)
 public class TokiArmorControllerTests
 {
-    private const string Path = "Assets/STG game/resources/model/animation/Toki_Armor_BA.controller";
+    private const string Path = "Assets/STG game/GameAssets/model/animation/Toki_Armor_BA.controller";
 
     [Test]
     public void ArmorController_UsesTheArmorFormAnimations()
@@ -23,7 +23,7 @@ public class TokiArmorControllerTests
 
     // 光柱後的換裝動作：變身 = Exs01 (外骨骼展開)，變回 = FormRelease；播完回 Idle，移動時馬上切到跑步 (變回時已可操作)
     [TestCase(Path, "CH0187_Exs01")]
-    [TestCase("Assets/STG game/resources/model/animation/Toki_BA.controller", "CH0187_FormRelease")]
+    [TestCase("Assets/STG game/GameAssets/model/animation/Toki_BA.controller", "CH0187_FormRelease")]
     public void FormChange_PlaysTheTransformAction_ThenIdles(string controllerPath, string clip)
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
@@ -57,7 +57,7 @@ public class TokiArmorControllerTests
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(Path);
         AnimationClip attack = (AnimationClip)State(controller, 1, "Attack").motion;
-        AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/resources/model/animation/BA_Repaired/CH0187_Public02.anim");
+        AnimationClip source = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/GameAssets/model/animation/BA_Repaired/CH0187_Public02.anim");
         Assert.IsNotNull(source, "Public02 imported from the BA animation");
 
         Assert.AreEqual(2.5f, attack.length, 0.05f);

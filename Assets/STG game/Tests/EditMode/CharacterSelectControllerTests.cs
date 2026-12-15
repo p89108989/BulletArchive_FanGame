@@ -68,7 +68,7 @@ public class CharacterSelectControllerTests
 
     private static AnimatorController Load(string id)
     {
-        string path = "Assets/STG game/resources/prefab/CharacterSelect/" + id + "_Select.controller";
+        string path = "Assets/STG game/GameAssets/prefab/CharacterSelect/" + id + "_Select.controller";
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
         Assert.IsNotNull(controller, path);
         return controller;

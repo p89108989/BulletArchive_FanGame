@@ -6,8 +6,8 @@ using UnityEngine;
 // 若設定的落地時間比動畫晚，畫面上會先看到戰車落地、過一下才揚起煙塵，像是落地了兩次
 public class TankAppearTimingTests
 {
-    private const string TankPrefabPath = "Assets/STG game/resources/prefab/Tank.prefab";
-    private const string ModelPath = "Assets/STG game/resources/model/Enemy_HelmetTank_Cannon/bundles/Assets/_MX/AddressableAsset/Character/HeavyTank01_Helmet_Cannon/HeavyTank01_Helmet_Cannon.glb";
+    private const string TankPrefabPath = "Assets/STG game/GameAssets/prefab/Tank.prefab";
+    private const string ModelPath = "Assets/STG game/GameAssets/model/Enemy_HelmetTank_Cannon/bundles/Assets/_MX/AddressableAsset/Character/HeavyTank01_Helmet_Cannon/HeavyTank01_Helmet_Cannon.glb";
     // 車體離地高度 (模型本地座標) 低於此值視為觸地
     private const float GroundTolerance = 0.05f;
     // 允許的誤差 (秒)，約 3 幀

@@ -7,8 +7,8 @@ using UnityEngine;
 // 看起來像再落地一次。出場動畫必須用不循環的版本，播完停在最後一格
 public class AppearClipLoopingTests
 {
-    [TestCase("Assets/STG game/resources/prefab/Tank.controller")]
-    [TestCase("Assets/STG game/resources/prefab/Peroro_Minion.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/Tank.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/Peroro_Minion.controller")]
     public void AppearState_UsesNonLoopingClip(string controllerPath)
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);

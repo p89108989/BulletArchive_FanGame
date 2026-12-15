@@ -11,11 +11,11 @@ using UnityEngine.SceneManagement;
 // 落地光圈紅色；吸收 / 暈眩；玩家可以變成雞，HUD 有連打進度條
 public class PerorozillaRedesignBuildTests
 {
-    private const string BossPath = "Assets/STG game/resources/prefab/Boss_Perorozilla.prefab";
-    private const string MinionPath = "Assets/STG game/resources/prefab/Peroro_Minion.prefab";
-    private const string BeamPath = "Assets/STG game/resources/prefab/Boss_Beam.prefab";
-    private const string ControllerPath = "Assets/STG game/resources/prefab/Boss_Perorozilla.controller";
-    private const string HudPath = "Assets/STG game/resources/prefab/UI/BattleHUD.prefab";
+    private const string BossPath = "Assets/STG game/GameAssets/prefab/Boss_Perorozilla.prefab";
+    private const string MinionPath = "Assets/STG game/GameAssets/prefab/Peroro_Minion.prefab";
+    private const string BeamPath = "Assets/STG game/GameAssets/prefab/Boss_Beam.prefab";
+    private const string ControllerPath = "Assets/STG game/GameAssets/prefab/Boss_Perorozilla.controller";
+    private const string HudPath = "Assets/STG game/GameAssets/prefab/UI/BattleHUD.prefab";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
 
     private static GameObject Load(string path)
@@ -85,7 +85,7 @@ public class PerorozillaRedesignBuildTests
     [Test]
     public void BuffBox_TenSecondBuff_DropsInWithTheGreenBeam()
     {
-        GameObject box = Load("Assets/STG game/resources/prefab/HealPack/BuffBox.prefab");
+        GameObject box = Load("Assets/STG game/GameAssets/prefab/HealPack/BuffBox.prefab");
         BuffBox buff = box.GetComponent<BuffBox>();
         Assert.IsNotNull(buff);
         SerializedObject so = Serialized(buff);
@@ -101,8 +101,8 @@ public class PerorozillaRedesignBuildTests
     [Test]
     public void EnergyBox_DropsInWithTheHealPacksGreenBeam()
     {
-        GameObject box = Load("Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab");
-        GameObject pack = Load("Assets/STG game/resources/prefab/HealPack/HealPack.prefab");
+        GameObject box = Load("Assets/STG game/GameAssets/prefab/Perorozilla/EnergyBox.prefab");
+        GameObject pack = Load("Assets/STG game/GameAssets/prefab/HealPack/HealPack.prefab");
         Transform spawn = box.transform.Find("SpawnFx");
         Assert.IsNotNull(spawn);
         FxBeamDrop beam = spawn.GetComponent<FxBeamDrop>();
@@ -120,7 +120,7 @@ public class PerorozillaRedesignBuildTests
     [Test]
     public void EnergyBox_Model_IsUpright()
     {
-        GameObject box = Load("Assets/STG game/resources/prefab/Perorozilla/EnergyBox.prefab");
+        GameObject box = Load("Assets/STG game/GameAssets/prefab/Perorozilla/EnergyBox.prefab");
         Transform model = box.transform.Find("Model").GetChild(0);
         Assert.Greater(Vector3.Dot(model.forward, Vector3.up), 0.99f, "the model's +Z (top of the box) points up");
         Assert.Greater(Vector3.Dot(model.up, Vector3.back), 0.99f, "lid behind, ammo facing the camera");
@@ -288,7 +288,7 @@ public class PerorozillaRedesignBuildTests
     [Test]
     public void Turret_SometimesDropsAnEnergyBox()
     {
-        GameObject turret = Load("Assets/STG game/resources/prefab/EnemyTurret.prefab");
+        GameObject turret = Load("Assets/STG game/GameAssets/prefab/EnemyTurret.prefab");
         // 使用者 2026-12-11：一次擲骰 —— 醫療箱 40%、彈藥箱 20%、增益道具 10%
         HealPackDrop[] drops = turret.GetComponents<HealPackDrop>();
         Assert.AreEqual(1, drops.Length, "one roll per turret, not one per item");

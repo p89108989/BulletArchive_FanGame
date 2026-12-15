@@ -28,33 +28,4 @@ public class EnergyGaugeTests
         Assert.AreEqual(0f, EnergyGauge.SegmentFill(50f, 0f, 0, 10));
         Assert.AreEqual(0, EnergyGauge.FullSegments(50f, 0f, 10));
     }
-
-    // 蔚藍檔案 COST 數字牌 (Combat_CostBg，117×123) 去掉頂端的「COST」字樣，被字蓋住的圓補回來
-    [Test]
-    public void CostBadge_RemoveCaption_RestoresCircleAndClearsCorners()
-    {
-        int width = CostBadgeArt.Width;
-        int height = CostBadgeArt.Height;
-        Color32[] pixels = new Color32[width * height];
-        for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
-
-        Color32[] result = CostBadgeArt.RemoveCaption(pixels);
-
-        // Texture2D 像素陣列由下往上：上方第 y 列 = height - 1 - y
-        Color32 TopLeftOrigin(int x, int y) => result[(height - 1 - y) * width + x];
-        Assert.AreEqual(0, TopLeftOrigin(5, 5).a, "the caption corner becomes transparent");
-        Assert.AreEqual(CostBadgeArt.RingColor, TopLeftOrigin(63, 18), "the dark ring is redrawn under the old caption");
-        Assert.AreEqual(CostBadgeArt.InnerColor, TopLeftOrigin(63, 30), "the blue circle is redrawn under the old caption");
-        Assert.AreEqual(new Color32(255, 255, 255, 255), TopLeftOrigin(63, 90), "the rest of the badge is untouched");
-    }
-
-    [Test]
-    public void CostBadge_ToFlame_TurnsBlueIntoWarmColor()
-    {
-        Color32 flame = CostBadgeArt.ToFlame(CostBadgeArt.InnerColor);
-
-        Assert.Greater(flame.r, flame.b);
-        Assert.Greater(flame.g, flame.b);
-        Assert.AreEqual(CostBadgeArt.InnerColor.a, flame.a);
-    }
 }

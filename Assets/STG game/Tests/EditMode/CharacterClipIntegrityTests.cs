@@ -7,12 +7,12 @@ using UnityEngine;
 // 角色實際用到的動畫都必須是從 BA 原始 .anim 修好的版本 (BaClipRepair)，不能直接用 glb 裡的
 public class CharacterClipIntegrityTests
 {
-    [TestCase("Assets/STG game/resources/prefab/CharacterSelect/CH0331_Select.controller")]
-    [TestCase("Assets/STG game/resources/prefab/CharacterSelect/CH0187_Select.controller")]
-    [TestCase("Assets/STG game/resources/prefab/CharacterSelect/CH0334_Select.controller")]
-    [TestCase("Assets/STG game/resources/prefab/CharacterSelect/CH0175_Select.controller")]
-    [TestCase("Assets/STG game/resources/model/animation/Rio_BA.controller")]
-    [TestCase("Assets/STG game/resources/model/animation/Toki_BA.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/CharacterSelect/CH0331_Select.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/CharacterSelect/CH0187_Select.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/CharacterSelect/CH0334_Select.controller")]
+    [TestCase("Assets/STG game/GameAssets/prefab/CharacterSelect/CH0175_Select.controller")]
+    [TestCase("Assets/STG game/GameAssets/model/animation/Rio_BA.controller")]
+    [TestCase("Assets/STG game/GameAssets/model/animation/Toki_BA.controller")]
     public void ControllerClips_DoNotUseTheBrokenGlbCurves(string controllerPath)
     {
         RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
@@ -29,10 +29,10 @@ public class CharacterClipIntegrityTests
     [Test]
     public void RepairedRioIdle_StandsStill()
     {
-        AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/resources/model/animation/BA_Repaired/CH0331_Formation_Idle.anim");
+        AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/GameAssets/model/animation/BA_Repaired/CH0331_Formation_Idle.anim");
         Assert.IsNotNull(clip);
         GameObject model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-            "Assets/STG game/resources/model/CH0331_調月リオ/bundles/Assets/_MX/AddressableAsset/Character/CH0331/Echelon/Echelon_CH0331.glb"));
+            "Assets/STG game/GameAssets/model/CH0331_調月リオ/bundles/Assets/_MX/AddressableAsset/Character/CH0331/Echelon/Echelon_CH0331.glb"));
         try
         {
             Transform root = null;

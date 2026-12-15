@@ -13,7 +13,7 @@ using UnityEngine.UI;
 public class WakamoLoadoutTests
 {
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
-    private const string ControllerPath = "Assets/STG game/resources/model/animation/Wakamo_BA.controller";
+    private const string ControllerPath = "Assets/STG game/GameAssets/model/animation/Wakamo_BA.controller";
 
     private static T FindInScene<T>(Scene scene) where T : Component
     {
@@ -142,7 +142,7 @@ public class WakamoLoadoutTests
         foreach (string file in new[] { "Wakamo_(Kimono)_00.png", "Arisu_(Battle,_wounded)_00.png" })
         {
             byte[] head = new byte[4];
-            using (System.IO.FileStream stream = System.IO.File.OpenRead("Assets/STG game/resources/model/BattleUI/charaterfullimg/" + file)) stream.Read(head, 0, 4);
+            using (System.IO.FileStream stream = System.IO.File.OpenRead("Assets/STG game/GameAssets/model/BattleUI/charaterfullimg/" + file)) stream.Read(head, 0, 4);
             CollectionAssert.AreEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, head, file + " is a real PNG");
         }
     }
@@ -152,8 +152,8 @@ public class WakamoLoadoutTests
     // 使用者 2026-12-13 換成新美術：引爆特效是自己的一套 (緋紅斬擊、花瓣、衝擊環)，不再是敵人爆炸的縮小版
     public void Detonation_HasItsOwnEffect_SmallerThanTheEnemyExplosion()
     {
-        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/EnemyExplosion.prefab");
-        GameObject blast = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/Characters/Wakamo_Detonation.prefab");
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/EnemyExplosion.prefab");
+        GameObject blast = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/Characters/Wakamo_Detonation.prefab");
         Assert.IsNotNull(blast);
         ParticleSystem[] b = blast.GetComponentsInChildren<ParticleSystem>(true);
         Assert.Greater(b.Length, 0);
@@ -371,7 +371,7 @@ public class WakamoLoadoutTests
     // 不直接讀 glb：CH0175.glb 每次載入子資產都會讓 Unity 匯入器報 CompareApproximately 斷言 (測試會當成錯誤)
     private static AnimationClip FindReloadClip()
     {
-        AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/resources/model/animation/CH0175_Normal_Reload_Once.anim");
+        AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/STG game/GameAssets/model/animation/CH0175_Normal_Reload_Once.anim");
         Assert.IsNotNull(clip, "CH0175_Normal_Reload_Once");
         return clip;
     }

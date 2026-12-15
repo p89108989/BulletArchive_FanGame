@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 // 使用者 2026-12-11：選角資訊面板 + Wakamo 上鎖 (標題畫面點她 5 次解鎖)
 public class CharacterInfoBuildTests
 {
-    private const string ProfileFolder = "Assets/STG game/resources/prefab/CharacterS/";
+    private const string ProfileFolder = "Assets/STG game/GameAssets/prefab/CharacterS/";
     private const string SelectScenePath = "Assets/STG game/Scenes/CharacterSelect.unity";
     private const string TitleScenePath = "Assets/STG game/Scenes/Title.unity";
 

@@ -5,7 +5,7 @@ using UnityEngine;
 // 使用者 2026-12-11：HoverCraft 共用的 SFX_Obstacles 爆炸音效也套到其他 Boss / 小怪
 public class ObstacleExplosionSoundTests
 {
-    private const string PrefabFolder = "Assets/STG game/resources/prefab/";
+    private const string PrefabFolder = "Assets/STG game/GameAssets/prefab/";
 
     private static GameObject Load(string name)
     {

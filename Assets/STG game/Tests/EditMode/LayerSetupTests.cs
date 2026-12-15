@@ -5,7 +5,7 @@ using UnityEngine;
 // 物理查詢依賴 Layer 過濾 (否則固定大小的 NonAlloc 緩衝區可能被無關碰撞體擠滿)：確認 prefab 的 Layer 設定沒被改掉
 public class LayerSetupTests
 {
-    private const string PrefabFolder = "Assets/STG game/resources/prefab/";
+    private const string PrefabFolder = "Assets/STG game/GameAssets/prefab/";
 
     private static GameObject Load(string name)
     {

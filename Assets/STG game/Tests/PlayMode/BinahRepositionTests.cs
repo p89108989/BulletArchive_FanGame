@@ -75,7 +75,7 @@ public class BinahRepositionTests
         GameObject modelObject = new GameObject("Model");
         modelObject.transform.SetParent(boss.transform);
         Animator animator = modelObject.AddComponent<Animator>();
-        animator.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/resources/prefab/Boss_Binah.controller");
+        animator.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/STG game/GameAssets/prefab/Boss_Binah.controller");
         TestUtil.SetField(reposition, "animator", animator);
         animator.Play("Attack", 0, 0f);
         yield return null;

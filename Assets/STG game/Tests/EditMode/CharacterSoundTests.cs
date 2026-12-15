@@ -6,7 +6,7 @@ using UnityEngine;
 // 戰鬥場景與語音資產接上使用者指定的 BA 音檔 (2026-12-05)
 public class CharacterSoundTests
 {
-    private const string VoiceFolder = "Assets/STG game/resources/Audio/Voices/Voice_";
+    private const string VoiceFolder = "Assets/STG game/GameAssets/Audio/Voices/Voice_";
 
     [Test]
     public void VoiceSet_PicksTheShotSoundByKind()
@@ -73,7 +73,7 @@ public class CharacterSoundTests
     [Test]
     public void ArisuSingleShotClip_IsOnlyTheFirstShot()
     {
-        AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/STG game/resources/Audio/SFX_Common_AR_CH0334_Shot_01_Single.wav");
+        AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/STG game/GameAssets/Audio/SFX_Common_AR_CH0334_Shot_01_Single.wav");
         Assert.IsNotNull(clip);
         Assert.Less(clip.length, 0.25f);
         Assert.Greater(clip.length, 0.1f);

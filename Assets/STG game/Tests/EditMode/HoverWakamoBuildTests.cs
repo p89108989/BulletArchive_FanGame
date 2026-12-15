@@ -7,9 +7,9 @@ using UnityEngine;
 // Boss Wakamo HoverCraft 第一階段 (Tools/STG/Build Boss HoverCraft 產生) 的 Prefab 設定 (使用者 2026-12-10)
 public class HoverWakamoBuildTests
 {
-    private const string BossPath = "Assets/STG game/resources/prefab/Boss_HoverCraft.prefab";
-    private const string ControllerPath = "Assets/STG game/resources/prefab/Boss_HoverWakamo.controller";
-    private const string ProfilePath = "Assets/STG game/resources/prefab/BossProfiles/Boss_HoverCraft.asset";
+    private const string BossPath = "Assets/STG game/GameAssets/prefab/Boss_HoverCraft.prefab";
+    private const string ControllerPath = "Assets/STG game/GameAssets/prefab/Boss_HoverWakamo.controller";
+    private const string ProfilePath = "Assets/STG game/GameAssets/prefab/BossProfiles/Boss_HoverCraft.asset";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
 
     private static GameObject Load(string path)
@@ -66,7 +66,7 @@ public class HoverWakamoBuildTests
     [Test]
     public void FireRatePickup_RamenBowl_StandsUpright()
     {
-        BuffPickup pickup = AssetDatabase.LoadAssetAtPath<BuffPickup>("Assets/STG game/resources/prefab/HoverCraft/HoverBuff_FireRate.prefab");
+        BuffPickup pickup = AssetDatabase.LoadAssetAtPath<BuffPickup>("Assets/STG game/GameAssets/prefab/HoverCraft/HoverBuff_FireRate.prefab");
         Assert.IsNotNull(pickup);
         Transform model = pickup.transform.Find("Model");
         Transform glb = model.GetChild(0);
@@ -80,8 +80,8 @@ public class HoverWakamoBuildTests
     {
         SerializedObject mechanic = Serialized<HoverOverflowMechanic>(Load(BossPath));
         Assert.IsNull(mechanic.FindProperty("auraPrefab"), "the flame aura field is gone");
-        Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/Characters/Wakamo_AuraBurst.prefab"));
-        Assert.IsNull(AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/STG game/resources/prefab/Characters/Textures/Wakamo_FlameTongue.png"));
+        Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/Characters/Wakamo_AuraBurst.prefab"));
+        Assert.IsNull(AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/STG game/GameAssets/prefab/Characters/Textures/Wakamo_FlameTongue.png"));
     }
 
     [Test]
@@ -146,7 +146,7 @@ public class HoverWakamoBuildTests
             Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha, renderer.sharedMaterial.GetFloat("_DstBlend"), renderer.name + " is additive");
         }
 
-        Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/resources/prefab/HoverCraft/HoverShip_ElectricField.prefab"), "old field prefab deleted");
+        Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/STG game/GameAssets/prefab/HoverCraft/HoverShip_ElectricField.prefab"), "old field prefab deleted");
         Assert.IsNull(System.Type.GetType("ElectricField, Assembly-CSharp"), "old field script deleted");
     }
 

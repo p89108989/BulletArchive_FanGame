@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 // 0.57 秒起淡出 (原作 AniEvt_EnableDitherLines)，1.5 秒後消失
 public class ReleasedArmorShellTests
 {
-    private const string MotionPath = "Assets/STG game/resources/model/CH0187_飛鳥馬トキ/FormRelease/CH0187_FormRelease_Machine.anim";
+    private const string MotionPath = "Assets/STG game/GameAssets/model/CH0187_飛鳥馬トキ/FormRelease/CH0187_FormRelease_Machine.anim";
     private GameObject root;
     private Transform shell;
 
