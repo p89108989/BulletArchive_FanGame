@@ -16,6 +16,22 @@ public class CharacterHaloTrackingTests
     private const string GameSelectionPath = "Assets/STG game/resources/prefab/CharacterSelect/GameSelection.asset";
     private const string CaptureDir = "C:/Users/p8810/.gemini/antigravity/brain/a1cdbeaa-cbd8-4943-84dc-a21f448a27d2/scratch/halo_playmode_verify";
 
+    // 這裡的測試用 Single 模式載入真的戰鬥 / 選角場景：結束後還原成空場景 (見 SceneSnapshot)，避免污染後面的測試
+    private SceneSnapshot sceneSnapshot;
+
+    [SetUp]
+    public void CaptureScene()
+    {
+        sceneSnapshot = SceneSnapshot.Capture();
+    }
+
+    [UnityTearDown]
+    public IEnumerator RestoreScene()
+    {
+        if (sceneSnapshot != null) yield return sceneSnapshot.Restore();
+        sceneSnapshot = null;
+    }
+
     [UnityTest]
     public IEnumerator All4Characters_InMainGame_MovingAndShooting_HaloFollowsHeadWithoutClipping()
     {

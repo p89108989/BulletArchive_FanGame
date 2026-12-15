@@ -1467,6 +1467,7 @@ GameObject:
   - component: {fileID: 118681634}
   - component: {fileID: 118681636}
   - component: {fileID: 118681635}
+  - component: {fileID: 118681637}
   m_Layer: 0
   m_Name: FacingRing
   m_TagString: Untagged
@@ -1542,6 +1543,25 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 118681633}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &118681637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 118681633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a7e91c2b8f543d09e62a1d8c305f4b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ringRenderer: {fileID: 118681635}
+  playerPolarity: {fileID: 5866666020161329610}
+  playerMovement: {fileID: 5866666020161329604}
+  blueColor: {r: 0.14, g: 0.72, b: 1, a: 0.68}
+  yellowColor: {r: 1, g: 0.78, b: 0.14, a: 0.72}
+  suppressedColor: {r: 0.78, g: 0.84, b: 0.92, a: 0.52}
+  readyFlashDuration: 0.18
 --- !u!1 &120398857
 GameObject:
   m_ObjectHideFlags: 0

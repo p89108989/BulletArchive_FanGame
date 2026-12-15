@@ -12,6 +12,16 @@ public class CharacterInfoPanelTests
     private const string TestUnlockId = "TEST_CH_LOCK";
     private readonly List<Object> created = new List<Object>();
 
+    // 只有載入真實選角場景的測試會設定：結束後還原成空場景 (見 SceneSnapshot)，避免污染後面的測試
+    private SceneSnapshot sceneSnapshot;
+
+    [UnityTearDown]
+    public IEnumerator RestoreScene()
+    {
+        if (sceneSnapshot != null) yield return sceneSnapshot.Restore();
+        sceneSnapshot = null;
+    }
+
     [TearDown]
     public void TearDown()
     {
@@ -237,6 +247,7 @@ public class CharacterInfoPanelTests
     [UnityTest]
     public IEnumerator CharacterSelectScene_PickingCharacter_AutoPlaysAndLoopsSkillVideo()
     {
+        sceneSnapshot = SceneSnapshot.Capture();
         UnityEngine.SceneManagement.SceneManager.LoadScene("CharacterSelect");
         yield return null;
         yield return null;

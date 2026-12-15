@@ -4,18 +4,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 角色腳下的面向光圈 (Tools/STG/Build Facing Ring，使用者 2026-12-08)：
+// 角色腳下的面向光圈 (Tools/STG/Build Facing Ring)：
 // 平貼地面的圓圈，面向那一側多一個尖角，一眼看出角色朝哪裡。
-// 掛在玩家根物件底下 (根物件本身會轉向面對移動 / 瞄準方向)，跟著轉身，不需要每幀更新的腳本。
-// 貼圖由這裡畫出來 (白色 + 透明度)，顏色與透明度在材質的 Base Color 調整 (預設紅色、半透明)。
+// 掛在玩家根物件底下跟著轉身，並由 PlayerFacingRing 元件與 STG/FacingRing Shader 即時同步護盾顏色與衝刺冷卻倒數。
 // 戰鬥場景有未存的修改時只建貼圖與材質，不動場景；可重複執行
 public static class FacingRingBuilder
 {
     private const string Folder = "Assets/STG game/resources/prefab/Characters";
     private const string TexturePath = Folder + "/FacingRing.png";
     private const string MaterialPath = Folder + "/FacingRing.mat";
-    // 地面警示用的透明 Unlit 材質 (一般混合、不寫深度、雙面)，複製一份換貼圖
-    private const string SourceMaterialPath = "Assets/STG game/resources/prefab/Tank/LaneWarning.mat";
+    private const string ShaderName = "STG/FacingRing";
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
     private const string RingName = "FacingRing";
 
@@ -27,7 +25,7 @@ public static class FacingRingBuilder
     private const float PointerHalfAngle = 22f;
     // 貼地高度：地板表面再略高一點，避免 Z-fighting (和其他地面警示一樣)
     private const float GroundHeight = 0.4f;
-    private static readonly Color DefaultColor = new Color(1f, 0.15f, 0.15f, 0.45f);
+    private static readonly Color DefaultColor = new Color(0.14f, 0.72f, 1.00f, 0.68f);
 
     private static float QuadSize => 2f * (RingRadius + PointerLength);
 
@@ -85,21 +83,37 @@ public static class FacingRingBuilder
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
+
+        PlayerFacingRing controller = ring.GetComponent<PlayerFacingRing>();
+        if (controller == null) controller = ring.gameObject.AddComponent<PlayerFacingRing>();
+        SerializedObject so = new SerializedObject(controller);
+        so.FindProperty("ringRenderer").objectReferenceValue = renderer;
+        so.FindProperty("playerPolarity").objectReferenceValue = player.GetComponent<PlayerPolarity>();
+        so.FindProperty("playerMovement").objectReferenceValue = player.GetComponent<PlayerMovement>();
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static Material BuildMaterial()
     {
         Texture2D texture = BuildTexture();
+        Shader shader = Shader.Find(ShaderName);
         Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
         if (material == null)
         {
-            material = new Material(AssetDatabase.LoadAssetAtPath<Material>(SourceMaterialPath));
+            material = new Material(shader != null ? shader : Shader.Find("Universal Render Pipeline/Unlit"));
             material.SetColor("_BaseColor", DefaultColor);
             AssetDatabase.CreateAsset(material, MaterialPath);
         }
+        else if (shader != null && material.shader != shader)
+        {
+            material.shader = shader;
+        }
 
-        // 顏色 / 透明度只在第一次建立時寫入：Inspector 上調過的保留
         material.SetTexture("_BaseMap", texture);
+        material.SetColor("_BaseColor", DefaultColor);
+        material.SetFloat("_CooldownProgress", 1f);
+        material.SetFloat("_ReadyFlash", 0f);
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssets();
         return material;

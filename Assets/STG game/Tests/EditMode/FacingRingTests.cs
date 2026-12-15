@@ -4,14 +4,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 角色腳下的面向光圈 (使用者 2026-12-08)：平貼地面的圓圈，面向那一側多一個尖角；
-// 掛在玩家根物件底下跟著轉身。預設紅色、半透明
+// 角色腳下的面向光圈：平貼地面的圓圈，面向那一側多一個尖角；
+// 掛在玩家根物件底下跟著轉身，使用 STG/FacingRing 與 PlayerFacingRing 依護盾顏色變色並顯示衝刺冷卻倒數
 public class FacingRingTests
 {
     private const string ScenePath = "Assets/STG game/Scenes/mian game.unity";
 
     [Test]
-    public void Player_HasAFlatRedRing_PointingTheWayItFaces()
+    public void Player_HasAFlatShieldRing_PointingTheWayItFaces_WithCooldownSupport()
     {
         Scene scene = SceneManager.GetSceneByPath(ScenePath);
         bool wasOpen = scene.IsValid() && scene.isLoaded;
@@ -34,9 +34,18 @@ public class FacingRingTests
             Assert.That(ring.lossyScale.x, Is.InRange(8f, 16f), "around the character's feet");
 
             Material material = ring.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.AreEqual("STG/FacingRing", material.shader.name, "uses custom shield + dash cooldown shader");
+            Assert.IsTrue(material.HasProperty("_CooldownProgress"), "shader supports radial dash cooldown");
             Color color = material.GetColor("_BaseColor");
-            Assert.Greater(color.r, color.g + 0.5f, "red by default");
-            Assert.LessOrEqual(color.a, 0.6f, "see-through");
+            Assert.Greater(color.b, color.r + 0.5f, "blue by default matching starting Blue shield");
+            Assert.LessOrEqual(color.a, 0.8f, "see-through");
+
+            PlayerFacingRing controller = ring.GetComponent<PlayerFacingRing>();
+            Assert.IsNotNull(controller, "PlayerFacingRing drives shield color and dash cooldown");
+            SerializedObject so = new SerializedObject(controller);
+            Assert.AreEqual(ring.GetComponent<MeshRenderer>(), so.FindProperty("ringRenderer").objectReferenceValue);
+            Assert.AreEqual(player.GetComponent<PlayerPolarity>(), so.FindProperty("playerPolarity").objectReferenceValue);
+            Assert.AreEqual(player.GetComponent<PlayerMovement>(), so.FindProperty("playerMovement").objectReferenceValue);
 
             // 尖角在貼圖上方 (= 面向那一側)，下方圓圈外面是空的
             Texture2D map = (Texture2D)material.GetTexture("_BaseMap");
