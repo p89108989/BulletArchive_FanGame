@@ -1,46 +1,84 @@
-# Bullet Archive — 3D Bullet Hell Fan Game
+# Bullet Archive — Blue Archive Fan Game
 
-![Unity](https://img.shields.io/badge/Engine-Unity-black?logo=unity)
+![Unity](https://img.shields.io/badge/Engine-Unity%206-black?logo=unity)
 ![C#](https://img.shields.io/badge/Language-C%23-512BD4)
-![Claude](https://img.shields.io/badge/AI-Claude-orange)
+![Claude Code](https://img.shields.io/badge/Main%20Logic-Claude%20Code%20(Opus%205.5)-orange)
+![Antigravity](https://img.shields.io/badge/Art%20%26%20QA-Antigravity%20(Gemini%20Neon%204)-4285F4)
 ![MCP](https://img.shields.io/badge/Integration-Unity%20MCP-blue)
 ![Superpowers](https://img.shields.io/badge/Workflow-Superpowers-purple)
-![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
+![Status](https://img.shields.io/badge/Status-Feature%20Complete-brightgreen)
 
 ## 開發狀態｜Development Status
 
-**Work in Progress — Active Development**
+**主要開發告一段落｜Feature Complete**
 
-本專案目前仍處於開發階段，遊戲玩法、系統架構、美術呈現及功能內容皆可能隨開發進度持續調整。
+遊戲的核心玩法、四名可操作角色、三場 Boss 戰、無盡模式與教學模式皆已完成，並經過後期美術優化、Bug 測試及包體優化。後續以數值平衡與小幅修正為主。
 
 ## 專案簡介｜Overview
 
-Bullet Archive 是一款使用 Unity 開發的 3D 彈幕射擊遊戲，以《蔚藍檔案》（Blue Archive）為靈感所製作的非官方同人遊戲，目前仍處於開發階段。
+Bullet Archive 是一款以《蔚藍檔案》（Blue Archive）為靈感、使用 Unity 開發的非官方 3D 彈幕射擊同人遊戲。
 
-遊戲以傳統彈幕射擊玩法為基礎，加入子彈屬性、彈幕吸收及轉化利用等機制，使玩家除了閃避敵方攻擊之外，也能透過不同屬性的子彈進行策略性的攻防操作。
+遊戲以傳統彈幕射擊為基礎，加入「**屬性護盾吸收**」機制：敵人的攻擊分為不同顏色的屬性，玩家切換對應顏色的護盾即可吸收彈幕、累積能量，再轉化為角色的超頻技能反擊。玩家不只要閃避，更要判斷顏色、選擇吸收或迴避。
 
-本專案延續 Vibe Coding 的開發方式，並進一步導入 Claude Code、Superpowers 及 Unity MCP，探索具備結構化開發流程、軟體工程規範及遊戲引擎操作能力的 AI 輔助遊戲開發模式。
+本專案以 Vibe Coding 為主要開發方式，結合 Claude Code、Superpowers 與 Unity MCP 建立結構化的 AI 輔助開發流程，後期再由 Antigravity 進行美術優化與 Bug 測試，是一次多個 AI Agent 分工協作完成遊戲的實驗。
 
-## 遊戲核心設計｜Core Gameplay
+## 遊戲內容｜Game Content
 
-目前遊戲的主要設計方向包含：
+### 核心機制
 
-- **Bullet Hell Combat**：以彈幕射擊及閃避作為核心戰鬥玩法。
-- **Bullet Attribute System**：建立具有不同屬性的子彈，增加戰鬥策略的多樣性。
-- **Bullet Absorption**：玩家可依據子彈屬性及相應機制吸收敵方彈幕。
-- **Bullet Conversion**：將吸收的子彈轉化為可利用的戰鬥資源。
-- **Character System**：以不同角色及其能力建立具有差異性的遊玩方式。
-- **Enemy & Boss System**：設計具有不同攻擊模式及彈幕生成方式的敵人。
-- **UI/UX Design**：參考《蔚藍檔案》的視覺風格，設計遊戲介面與操作體驗。
-- **3D Visual Presentation**：透過角色模型、動畫、場景打光及視覺特效呈現遊戲內容。
+- **屬性護盾**：敵方攻擊分為三種顏色——藍色「脈衝」、黃色「烈焰」、綠色「超頻」。按 Space 切換藍／黃護盾，吸收同色攻擊；綠色護盾只能用超頻技能破除。
+- **能量與技能**：吸收攻擊累積能量，消耗能量施放 F 超頻技能與 Q 特殊技能。
+- **警示圈**：Boss 與敵人會在地面落下警示圈。紅圈無法吸收，必須移出圈外或衝刺閃避；藍／黃圈可以用同色護盾吸收。
+- **掉落道具**：擊破敵人有機率掉落醫療包、能量箱、增益道具（手槍＝攻擊、拉麵＝射速、軍靴＝移速）與 Q 技能補充道具。
 
-上述內容為目前的遊戲設計與開發方向，實際功能將隨專案進度持續調整。
+### 可操作角色
+
+| 角色 | 特色 |
+|---|---|
+| 調月リオ（Rio） | 初始角色，教學模式的引導者；Q 技能呼叫無人機轟炸 |
+| 飛鳥馬トキ（Toki） | Q 技能切換為裝甲型態，雙機槍與光束砲 |
+| 天童アリス（Arisu） | 光之劍超頻砲擊與火焰攻擊 |
+| 狐坂ワカモ（Wakamo） | 需解鎖；引爆印記與腳下雷光 |
+
+每名角色擁有各自的一般攻擊、F 超頻技能、Q 特殊技能、技能特寫與台詞。
+
+### 關卡與模式
+
+| 模式 | 內容 |
+|---|---|
+| Perorozilla | 石塊、水球變雞、四色護盾雞、吸收暈眩與波次機制 |
+| Binah | 散彈能量球、三道光炮、地底龍車突進、尾巴攻擊與沙漠場地 |
+| HoverCraft（Wakamo） | 氣墊船載具戰，飛彈彈幕、電網、拋物線轟炸與巨大飛彈 |
+| Endless Nightmare | 無盡模式，四個階段的砲台與小兵 Pattern 輪替 |
+| 教學模式 | 由 Rio 引導的 7 個階段：移動、攻擊、護盾、能量與技能、特殊敵人與顏色、警示圈、掉落道具，最後介紹畫面資訊 |
+
+### 操作方式
+
+| 按鍵 | 動作 |
+|---|---|
+| W A S D | 移動 |
+| Shift | 衝刺（瞬間無敵） |
+| 滑鼠左鍵（按住） | 朝滑鼠方向射擊 |
+| Space | 切換藍／黃護盾 |
+| F | 超頻技能（消耗能量） |
+| Q | 特殊技能 |
+| Esc | 暫停選單（設定、撤退） |
+
+## AI 協作分工｜AI Collaboration
+
+本專案由開發者負責遊戲設計、需求定義與成果驗證，並由兩個 AI Agent 分工協作：
+
+| 角色 | AI Agent | 負責內容 |
+|---|---|---|
+| 主程式邏輯 | **Claude Code（Claude Opus 5.5）** | 遊戲系統架構、戰鬥與技能邏輯、角色與 Boss 行為、UI 流程、教學與無盡模式、自動化測試、編輯器工具、包體優化 |
+| 後期美術優化與 Bug 測試 | **Antigravity（Gemini Neon 4）** | 全專案美術與特效重製、Shader 與視覺呈現優化、實機測試與 Bug 修正 |
+| 遊戲設計與驗證 | 開發者 | 玩法與數值設計、需求定義、技術選擇、成果驗收與迭代方向 |
+
+兩個 Agent 在同一個 Git 專案上交接：Antigravity 完成美術重製後，由 Claude Code 重新分析專案、以新美術為準更新測試，並修正交接過程中產生的問題，確保兩邊的修改不會互相覆蓋。
 
 ## AI 輔助開發｜AI-Assisted Development
 
-本專案以 Vibe Coding 作為主要開發方式，由開發者負責遊戲玩法設計、系統需求定義、技術選擇及成果驗證，並透過 Claude Code 輔助程式碼生成、功能實作、問題排查及程式碼重構。
-
-為避免 LLM 在長期開發過程中產生架構不一致、過度設計、非預期修改及技術債務等問題，本專案導入三個不同層級的 AI 輔助開發機制。
+為避免 LLM 在長期開發中產生架構不一致、過度設計、非預期修改及技術債務，本專案導入三個層級的開發機制：
 
 | Development Layer | Tool | Purpose |
 |---|---|---|
@@ -50,111 +88,101 @@ Bullet Archive 是一款使用 Unity 開發的 3D 彈幕射擊遊戲，以《蔚
 
 ### 1. 專案層級開發規範（CLAUDE.md）
 
-透過 [CLAUDE.md](./CLAUDE.md) 建立專案專屬的開發指引，作為 LLM 在程式碼生成及功能修改過程中的共同依據。
-
-規範管理的主要目的包含：
+透過 [CLAUDE.md](./CLAUDE.md) 建立專案專屬的開發指引，作為 LLM 生成與修改程式碼的共同依據：
 
 - 維持程式碼風格與命名方式的一致性。
 - 避免非必要的功能擴充與程式碼修改。
 - 維持遊戲系統的模組化與可維護性。
-- 遵循 Unity 開發相關的技術原則。
-- 降低重複程式碼及不必要的系統複雜度。
+- 遵循 Unity 生命週期、序列化與效能相關原則（避免每幀 GC、在 Awake 快取引用等）。
 - 限制 LLM 的修改範圍，降低對既有功能造成的影響。
 
 ### 2. 結構化開發流程（Superpowers）
 
-本專案導入 [Superpowers](https://github.com/obra/superpowers) 作為 Claude Code 的開發輔助套件，透過 Agent Skills 引導 LLM 遵循較具結構性的軟體工程流程。
-
-相較於直接使用自然語言要求 LLM 生成程式碼，Superpowers 提供從需求分析、設計規劃到實作驗證的工作流程，使 AI 輔助開發更具可控性。
-
-主要採用的開發原則與流程包含：
+本專案導入 [Superpowers](https://github.com/obra/superpowers) 作為 Claude Code 的開發輔助套件，透過 Agent Skills 引導 LLM 遵循較具結構性的軟體工程流程：
 
 | Workflow | Description |
 |---|---|
 | Brainstorming | 在實作前釐清需求、功能目標及設計方向 |
 | Implementation Planning | 將開發需求拆分為具體且可驗證的實作任務 |
 | Incremental Development | 依照規劃逐步實作功能，降低大規模修改的風險 |
-| Test-Driven Development | 引入測試驅動開發原則 |
+| Test-Driven Development | 先寫測試、確認失敗，再實作功能 |
 | Systematic Debugging | 以系統化方式分析問題及追蹤錯誤根本原因 |
 | Code Review | 檢查生成程式碼的品質及需求符合程度 |
 | Verification | 在宣告功能完成前進行必要的驗證 |
-
-透過上述機制，使 LLM 不只是程式碼生成工具，也能在既定的開發流程下協助需求分析、功能設計與軟體實作。
 
 相關設計與開發規劃文件存放於 [`docs/superpowers/`](./docs/superpowers)。
 
 ### 3. Unity MCP 整合（Model Context Protocol）
 
-本專案使用 Unity MCP（Model Context Protocol），建立 AI Agent 與 Unity Editor 之間的互動管道，使 LLM 除了讀取及修改程式碼，也能透過 MCP 工具取得遊戲引擎中的專案資訊，並輔助相關操作。
+透過 Unity MCP 建立 AI Agent 與 Unity Editor 之間的互動管道，使 LLM 除了讀寫程式碼，也能直接操作遊戲引擎：
 
-Unity MCP 的應用方向包含：
+- 讀取場景階層、GameObject 與 Component 資訊。
+- 建立與設定場景物件、Prefab 及遊戲資源。
+- 讀取 Unity Console 的錯誤與警告。
+- 執行 EditMode／PlayMode 自動化測試。
+- 進入 Play Mode 截圖，驗證實際畫面。
 
-- 讀取及分析 Unity 專案狀態。
-- 取得場景階層與 GameObject 資訊。
-- 輔助場景物件建立及設定。
-- 管理 Unity Component 及相關屬性。
-- 輔助 Prefab 與遊戲資源的操作。
-- 取得 Unity Console 的錯誤與警告資訊。
-- 輔助遊戲功能的測試與除錯。
+降低在程式碼編輯器與 Unity Editor 之間反覆手動操作的成本。
 
-實際可執行的操作取決於 MCP Server 所提供的工具與權限設定。
+## 品質與工具｜Quality & Tooling
 
-透過 MCP 整合，降低傳統 AI 輔助 Unity 開發過程中，需要於程式碼編輯器與 Unity Editor 之間反覆進行手動操作的成本。
+- **自動化測試**：以 Unity Test Framework 撰寫 EditMode 318 個、PlayMode 644 個測試，涵蓋戰鬥機制、技能、Boss 行為、UI 流程與場景設定。
+- **數值平衡表**：Unity 編輯器視窗（`Tools/STG/數值平衡表`），集中列出 Prefab、戰鬥場景與設定檔中約 860 個平衡數值，依玩家角色／Boss／一般敵人／道具掉落分類，可直接修改並匯出匯入 CSV，方便用 Excel 做數值平衡。
+- **技能展示模式**：戰鬥中按 6 開啟，能量與 Q 次數無限、所有敵人停火，用於錄製技能展示影片。
+- **包體優化**：分析三個建置場景實際引用的資源，將使用中的素材整理至 `Assets/STG game/GameAssets/`，移除未使用的素材與一次性建置工具，`Assets` 由 2.4GB 降至 1.4GB。
 
 ## 開發流程｜Development Workflow
 
-本專案將傳統 Vibe Coding 的自然語言互動方式與結構化軟體工程流程結合。
-
-開發流程主要包含：
-
-1. 由開發者提出遊戲設計及功能需求。
+1. 開發者提出遊戲設計及功能需求。
 2. 透過 Superpowers 進行需求分析與設計討論。
 3. 確認系統架構、功能範圍及實作方向。
 4. 建立開發計畫並拆分實作任務。
-5. 由 Claude Code 依照 CLAUDE.md 與開發計畫進行實作。
-6. 透過 Unity MCP 輔助遊戲引擎內的相關操作。
-7. 進行功能測試、錯誤分析及程式碼檢查。
-8. 由開發者確認成果並持續迭代。
+5. Claude Code 依照 CLAUDE.md 與開發計畫，以 TDD 方式實作。
+6. 透過 Unity MCP 操作編輯器、執行測試並截圖驗證。
+7. Antigravity 進行美術優化與實機 Bug 測試。
+8. 開發者確認成果並持續迭代。
 
-此開發模式旨在保留 Vibe Coding 快速原型開發的優勢，同時透過明確的規範、開發流程及人工驗證，提高專案的可控性與長期維護能力。
+此模式保留 Vibe Coding 快速原型開發的優勢，同時透過明確的規範、開發流程、自動化測試與人工驗證，提高專案的可控性與長期維護能力。
 
 ## 技術與工具｜Tech Stack
 
 | Category | Technology |
 |---|---|
-| Game Engine | Unity |
+| Game Engine | Unity 6（6000.0.74f1）, Universal Render Pipeline |
 | Programming Language | C# |
+| Input | Unity Input System |
+| Testing | Unity Test Framework（EditMode / PlayMode） |
 | Game Genre | 3D Bullet Hell / Shooting Game |
-| AI Coding Agent | Claude Code |
-| AI Development Methodology | Vibe Coding |
+| Main Logic Agent | Claude Code（Claude Opus 5.5） |
+| Art & QA Agent | Antigravity（Gemini Neon 4） |
 | Agent Skills & Workflow | Superpowers |
 | LLM Instruction Management | CLAUDE.md |
-| Engine Integration | Unity MCP |
-| Communication Protocol | Model Context Protocol (MCP) |
+| Engine Integration | Unity MCP（Model Context Protocol） |
 | Version Control | Git / GitHub |
 
 ## 專案結構｜Project Structure
 
-- `Assets/` — 遊戲場景、程式腳本、角色模型、動畫及相關遊戲資源。
-- `Packages/` — Unity 套件與相依性設定。
-- `ProjectSettings/` — Unity 專案與引擎設定。
-- `docs/superpowers/` — 結構化開發需求、設計及規劃相關文件。
-- `.mcp.json` — MCP Server 連線與相關設定。
-- `CLAUDE.md` — AI Agent 專案背景、開發規範及限制。
+- `Assets/STG game/Scenes/` — 標題、角色選擇、戰鬥三個遊戲場景。
+- `Assets/STG game/Scripts/` — 遊戲程式腳本；`Editor/` 為編輯器工具（數值平衡表、技能影片錄製）。
+- `Assets/STG game/Shaders/` — 自訂 Shader（角色卡通渲染、護盾、光束、特效等）。
+- `Assets/STG game/GameAssets/` — 遊戲實際使用的模型、動畫、Prefab、音效、影片等資源。
+- `Assets/STG game/Tests/` — EditMode／PlayMode 自動化測試。
+- `Packages/`、`ProjectSettings/` — Unity 套件與專案設定。
+- `docs/superpowers/` — 結構化開發的需求、設計及規劃文件。
+- `.mcp.json` — MCP Server 連線設定。
+- `CLAUDE.md` — AI Agent 的專案規範及限制。
 
 ## 個人開發內容｜My Contributions
 
 本專案為個人開發專案，主要負責：
 
-- 遊戲核心玩法與戰鬥機制設計。
-- 子彈屬性、彈幕吸收及資源利用機制規劃。
-- 遊戲系統架構與模組化設計。
-- Unity 遊戲介面與視覺呈現設計。
-- AI 輔助開發環境建置。
-- Claude Code 與 Superpowers 開發流程整合。
-- Unity MCP 環境設定與應用。
+- 遊戲核心玩法、屬性護盾與能量機制設計。
+- 角色、Boss、關卡與教學內容規劃。
+- 數值設計與遊玩體驗調整。
+- AI 輔助開發環境建置（Claude Code、Superpowers、Unity MCP、Antigravity）。
+- 多 AI Agent 的分工規劃與交接管理。
 - LLM 開發規範及限制條件制定。
-- AI 生成程式碼的檢查、測試與功能驗證。
+- AI 產出內容的檢查、實機測試與功能驗收。
 
 ## 相關工具｜References
 
@@ -162,10 +190,11 @@ Unity MCP 的應用方向包含：
 - [Claude Code](https://code.claude.com/)
 - [Superpowers](https://github.com/obra/superpowers)
 - [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Google Antigravity](https://antigravity.google/)
 
 ## 素材來源｜Asset Sources
 
-本專案使用部分《蔚藍檔案》（Blue Archive）的原作遊戲素材，包含角色模型、貼圖及動畫等資源，作為同人遊戲開發、視覺呈現及技術研究用途。
+本專案使用部分《蔚藍檔案》（Blue Archive）的原作遊戲素材，包含角色模型、貼圖、動畫及音效等資源，作為同人遊戲開發、視覺呈現及技術研究用途。
 
 相關素材透過以下第三方開源工具取得：
 
